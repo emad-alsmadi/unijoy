@@ -136,8 +136,9 @@ async function start() {
     logger.info(`Server running on port ${PORT}`);
   });
 
-  // Hourly job that frees halls whose reservations have ended.
+  // Hourly jobs: free halls whose reservations have ended; remind attendees ~24h ahead.
   require('./jobs/freeExpiredHalls');
+  require('./jobs/eventReminders').start();
 
   const shutdown = (signal) => {
     logger.info(`${signal} received, shutting down...`);

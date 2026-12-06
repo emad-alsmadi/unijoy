@@ -16,6 +16,7 @@ const HallReservation = require('../models/HallReservation');
 const Payment = require('../models/Payment');
 
 const { checkReservationConflict } = require('../util/conflictChecker');
+const notificationService = require('../services/notificationService');
 
 exports.manageHostApproval = (req, res, next) => {
   const errors = validationResult(req);
@@ -28,6 +29,7 @@ exports.manageHostApproval = (req, res, next) => {
 
   const hostId = req.params.hostId;
   const hostStatus = req.body.hostStatus;
+  let previousStatus;
 
   if (
     !hostId ||
@@ -66,11 +68,15 @@ exports.manageHostApproval = (req, res, next) => {
         throw error;
       }
 
+      previousStatus = user.hostStatus;
       user.hostStatus = hostStatus;
 
       return user.save();
     })
     .then((updatedUser) => {
+      if (previousStatus !== hostStatus) {
+        notificationService.hostStatusChanged(updatedUser._id, hostStatus);
+      }
       res.status(200).json({
         message: `Host status updated to ${hostStatus}`,
         user: updatedUser,
@@ -84,134 +90,92 @@ exports.manageHostApproval = (req, res, next) => {
     });
 };
 
-exports.approveEvent = (req, res, next) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) {
-    const error = new Error('Validation failed');
-    error.statusCode = 422;
-    error.data = errors.array();
-    return next(error);
-  }
+exports.approveEvent = async (req, res, next) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      const error = new Error('Validation failed');
+      error.statusCode = 422;
+      error.data = errors.array();
+      throw error;
+    }
 
-  if (req.userRole !== 'admin') {
-    const error = new Error('Not authorized. Only admins can approve events.');
-    error.statusCode = 403;
-    return next(error);
-  }
+    if (req.userRole !== 'admin') {
+      const error = new Error('Not authorized. Only admins can approve events.');
+      error.statusCode = 403;
+      throw error;
+    }
 
-  const eventId = req.params.eventId;
-  let currentEvent; // Will hold the event after finding it
+    const event = await Event.findById(req.params.eventId);
+    if (!event) {
+      const error = new Error('Event not found');
+      error.statusCode = 404;
+      throw error;
+    }
+    if (event.status === 'approved') {
+      const error = new Error('Event is already approved');
+      error.statusCode = 400;
+      throw error;
+    }
 
-  Event.findById(eventId)
-    .then((event) => {
-      if (!event) {
-        const error = new Error('Event not found');
-        error.statusCode = 404;
-        throw error;
-      }
-      if (event.status === 'approved') {
-        const error = new Error('Event is already approved');
-        error.statusCode = 400;
-        throw error;
-      }
+    // No hall: nothing to reserve.
+    if (!event.hall) {
+      event.status = 'approved';
+      await event.save();
+      notificationService.eventStatusChanged(event._id, 'approved');
+      return res.status(200).json({
+        message: 'Event approved (no hall reservation needed)',
+        event,
+      });
+    }
 
-      currentEvent = event;
-      // If no hall is reserved for this event,
-      // just approve the event without hall reservation
-      if (!event.hall) {
-        event.status = 'approved';
-        return event.save().then((savedEvent) => {
-          res.status(200).json({
-            message: 'Event approved (no hall reservation needed)',
-            event: savedEvent,
-          });
-          return null;
-        });
-      }
-      // Check if the requested hall is free for the event's time slot
-      return checkReservationConflict(
-        event.hall,
-        event.startDate,
-        event.endDate,
-        event._id
+    // The hall must be free for the event's time slot...
+    const conflict = await checkReservationConflict(event.hall, event.startDate, event.endDate, event._id);
+    if (conflict) {
+      const error = new Error('Hall is already reserved for the requested time range');
+      error.statusCode = 409;
+      throw error;
+    }
+
+    // ...and big enough.
+    const hall = await Hall.findById(event.hall);
+    if (!hall) {
+      const error = new Error('Associated hall not found');
+      error.statusCode = 404;
+      throw error;
+    }
+    if (event.capacity > hall.capacity) {
+      const error = new Error(
+        `Event capacity (${event.capacity}) exceeds hall capacity (${hall.capacity}).`
       );
-    })
-    .then((conflict) => {
-      if (conflict) {
-        // Conflict found - the hall is already reserved for the overlapping time
-        const error = new Error(
-          'Hall is already reserved for the requested time range'
-        );
-        error.statusCode = 409; // Conflict
-        throw error;
-      }
+      error.statusCode = 422;
+      throw error;
+    }
 
-      // Now check capacity vs hall capacity before reserving hall
-      return Hall.findById(currentEvent.hall).then((hall) => {
-        if (!currentEvent.hall) {
-          // Hall not set - already approved earlier
-          return currentEvent;
-        }
+    // Replace any previous reservation of this event (e.g. after an edit) with a fresh one.
+    await HallReservation.findOneAndDelete({ event: event._id });
+    await new HallReservation({
+      hall: event.hall,
+      event: event._id,
+      startDate: event.startDate,
+      endDate: event.endDate,
+      status: 'reserved',
+    }).save();
 
-        if (!hall) {
-          const error = new Error('Associated hall not found');
-          error.statusCode = 404;
-          throw error;
-        }
+    if (hall.status === 'available') {
+      hall.status = 'reserved';
+      await hall.save();
+    }
 
-        if (currentEvent.capacity > hall.capacity) {
-          const error = new Error(
-            `Event capacity (${currentEvent.capacity}) exceeds hall capacity (${hall.capacity}).`
-          );
-          error.statusCode = 422;
-          throw error;
-        }
+    event.status = 'approved';
+    await event.save();
+    notificationService.eventStatusChanged(event._id, 'approved');
 
-        // Remove any existing reservation linked to this event (important for updates)
-        return HallReservation.findOneAndDelete({
-          event: currentEvent._id,
-        }).then(() => {
-          // Create a new hall reservation for the event
-          const reservation = new HallReservation({
-            hall: currentEvent.hall,
-            event: currentEvent._id,
-            startDate: currentEvent.startDate,
-            endDate: currentEvent.endDate,
-            status: 'reserved',
-          });
-
-          currentEvent.status = 'approved';
-
-          // Update hall status and save all changes
-          const hallUpdatePromise =
-            hall.status === 'available'
-              ? (() => {
-                  hall.status = 'reserved';
-                  return hall.save();
-                })()
-              : Promise.resolve();
-
-          return Promise.all([
-            reservation.save(),
-            hallUpdatePromise,
-            currentEvent.save(),
-          ]);
-        });
-      });
-    })
-    .then((result) => {
-      // Don’t respond again if early return was triggered
-      if (result === null) return;
-
-      res.status(200).json({
-        message: 'Event approved and hall reserved',
-        event: currentEvent,
-      });
-    })
-    .catch((err) => {
-      if (!err.statusCode) err.statusCode = 500;
-      next(err);
-    });
+    res.status(200).json({ message: 'Event approved and hall reserved', event });
+  } catch (err) {
+    if (!err.statusCode) err.statusCode = 500;
+    next(err);
+  }
 };
 
 exports.rejectEvent = (req, res, next) => {
@@ -284,6 +248,7 @@ exports.rejectEvent = (req, res, next) => {
         });
     })
     .then(() => {
+      notificationService.eventStatusChanged(currentEvent._id, 'rejected');
       res.status(200).json({
         message:
           'Event rejected and hall freed if reserved with no other reservations',

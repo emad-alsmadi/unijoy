@@ -4,6 +4,9 @@ const Event = require('../models/Event');
 const User = require('../models/User');
 const Payment = require('../models/Payment');
 const paymentService = require('../services/paymentService');
+const ticketService = require('../services/ticketService');
+const waitlistService = require('../services/waitlistService');
+const Ticket = require('../models/Ticket');
 
 const FRONTEND_BASE_URL =
   process.env.FRONTEND_BASE_URL || 'http://localhost:3000';
@@ -48,13 +51,13 @@ exports.registerForEvent = async (req, res, next) => {
       throw httpError('User already registered for this event', 409);
     }
     if (event.registeredUsers.length >= event.capacity) {
-      throw httpError('Event is fully booked', 409);
+      throw httpError('Event is fully booked. You can join the waitlist.', 409);
     }
 
     // FREE event: register directly (atomic).
     if (!event.price || event.price === 0) {
       const outcome = await paymentService.addRegistration(eventId, userId);
-      if (outcome === 'full') throw httpError('Event is fully booked', 409);
+      if (outcome === 'full') throw httpError('Event is fully booked. You can join the waitlist.', 409);
       if (outcome === 'already') throw httpError('User already registered for this event', 409);
       if (outcome === 'unavailable') {
         throw httpError('Registration is no longer available for this event', 400);
@@ -173,11 +176,15 @@ exports.unregisterForEvent = async (req, res, next) => {
       throw httpError('You are not registered for this event', 400);
     }
 
-    const removeRegistration = () =>
-      Promise.all([
+    // Release the seat, cancel the ticket, then offer the seat to the waitlist.
+    const removeRegistration = async () => {
+      await Promise.all([
         Event.updateOne({ _id: eventId }, { $pull: { registeredUsers: userId } }),
         User.updateOne({ _id: userId }, { $pull: { registeredEvents: eventId } }),
+        ticketService.cancelTicket(eventId, userId),
       ]);
+      await waitlistService.fillFreedSeats(eventId); // never throws
+    };
 
     // Free event: just remove the registration.
     if (!event.price || event.price === 0) {
@@ -339,4 +346,74 @@ exports.getUserRegisteredEvent = (req, res, next) => {
       if (!err.statusCode) err.statusCode = 500;
       next(err);
     });
+};
+
+/**
+ * GET /users/me/events/:eventId/status
+ * The source of truth for the event page: registration, ticket and waitlist state.
+ * Registrations made before tickets existed get their ticket issued here on demand.
+ */
+exports.getMyEventStatus = async (req, res, next) => {
+  try {
+    if (req.userRole !== 'user') {
+      throw httpError('Only users have event registrations', 403);
+    }
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      throw httpError('Validation failed', 422, errors.array());
+    }
+
+    const { eventId } = req.params;
+    const event = await Event.findById(eventId).select('registeredUsers capacity status startDate price');
+    if (!event) throw httpError('Event not found', 404);
+
+    const registered = event.registeredUsers.some((id) => id.equals(req.userId));
+    let ticket = null;
+    if (registered) {
+      ticket = await Ticket.findOne({ event: eventId, user: req.userId, status: { $ne: 'cancelled' } });
+      if (!ticket) ticket = await ticketService.issueTicket(eventId, req.userId);
+    }
+
+    res.status(200).json({
+      registered,
+      ticket: ticketService.toPublic(ticket),
+      waitlist: registered ? null : await waitlistService.statusFor(eventId, req.userId),
+      seatsLeft: Math.max(0, event.capacity - event.registeredUsers.length),
+    });
+  } catch (err) {
+    if (!err.statusCode) err.statusCode = 500;
+    next(err);
+  }
+};
+
+/** POST /users/me/events/:eventId/waitlist */
+exports.joinWaitlist = async (req, res, next) => {
+  try {
+    if (req.userRole !== 'user') {
+      throw httpError('Only users can join a waitlist', 403);
+    }
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      throw httpError('Validation failed', 422, errors.array());
+    }
+    const waitlist = await waitlistService.join(req.params.eventId, req.userId);
+    res.status(200).json({ message: 'You joined the waitlist', waitlist });
+  } catch (err) {
+    if (!err.statusCode) err.statusCode = 500;
+    next(err);
+  }
+};
+
+/** DELETE /users/me/events/:eventId/waitlist */
+exports.leaveWaitlist = async (req, res, next) => {
+  try {
+    if (req.userRole !== 'user') {
+      throw httpError('Only users can leave a waitlist', 403);
+    }
+    await waitlistService.leave(req.params.eventId, req.userId);
+    res.status(200).json({ message: 'You left the waitlist' });
+  } catch (err) {
+    if (!err.statusCode) err.statusCode = 500;
+    next(err);
+  }
 };

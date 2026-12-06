@@ -60,6 +60,8 @@ const EventSchema = new Schema(
         ref: 'User',
       },
     ],
+    // Set by the reminder job once attendees were emailed (prevents duplicates).
+    reminderSentAt: { type: Date },
   },
   { timestamps: true }
 );
@@ -68,5 +70,7 @@ const EventSchema = new Schema(
 EventSchema.index({ status: 1, host: 1 });
 EventSchema.index({ registeredUsers: 1 });
 EventSchema.index({ price: 1, status: 1 });
+// Public listing / search: approved events by date
+EventSchema.index({ status: 1, startDate: 1 });
 
 module.exports = mongoose.model('Event', EventSchema);

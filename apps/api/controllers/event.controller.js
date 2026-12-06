@@ -6,6 +6,7 @@ const Payment = require('../models/Payment');
 const { validationResult } = require('express-validator');
 const ImageUploadService = require('../services/imageUploadService');
 const eventService = require('../services/eventService');
+const ticketService = require('../services/ticketService');
 const { checkReservationConflict } = require('../util/conflictChecker');
 
 const stripe = process.env.STRIPE_SECRET_KEY
@@ -414,4 +415,48 @@ exports.getInvoice = (req, res, next) => {
       }
       next(err);
     });
+};
+/**
+ * POST /host/events/:eventId/check-in   body: { code }
+ * Host (of this event) or admin checks a ticket in at the door. A ticket works once.
+ */
+exports.checkInTicket = async (req, res, next) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      const error = new Error('Validation failed');
+      error.statusCode = 422;
+      error.data = errors.array();
+      throw error;
+    }
+    if (!['host', 'admin'].includes(req.userRole)) {
+      const error = new Error('Only hosts and admins can check in attendees');
+      error.statusCode = 403;
+      throw error;
+    }
+    const result = await ticketService.checkIn(req.params.eventId, req.body.code, {
+      id: req.userId,
+      role: req.userRole,
+    });
+    res.status(200).json({ message: 'Checked in', ...result });
+  } catch (err) {
+    if (!err.statusCode) err.statusCode = 500;
+    next(err);
+  }
+};
+
+/** GET /host/events/:eventId/attendance */
+exports.getAttendance = async (req, res, next) => {
+  try {
+    if (!['host', 'admin'].includes(req.userRole)) {
+      const error = new Error('Only hosts and admins can view attendance');
+      error.statusCode = 403;
+      throw error;
+    }
+    const counts = await ticketService.attendance(req.params.eventId, { id: req.userId, role: req.userRole });
+    res.status(200).json(counts);
+  } catch (err) {
+    if (!err.statusCode) err.statusCode = 500;
+    next(err);
+  }
 };

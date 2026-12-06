@@ -53,4 +53,15 @@ router.get(
   userController.getUserRegisteredEvent
 );
 
+const eventIdParam = [param('eventId').isMongoId().withMessage('Invalid event ID')];
+
+// GET /users/me/events/:eventId/status - registration, ticket and waitlist state
+router.get('/me/events/:eventId/status', isAuth, eventIdParam, userController.getMyEventStatus);
+
+// POST /users/me/events/:eventId/waitlist - join the waitlist of a full event
+router.post('/me/events/:eventId/waitlist', isAuth, eventIdParam, userController.joinWaitlist);
+
+// DELETE /users/me/events/:eventId/waitlist - leave the waitlist
+router.delete('/me/events/:eventId/waitlist', isAuth, eventIdParam, userController.leaveWaitlist);
+
 module.exports = router;

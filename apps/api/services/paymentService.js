@@ -9,6 +9,9 @@
 const Event = require('../models/Event');
 const User = require('../models/User');
 const Payment = require('../models/Payment');
+const WaitlistEntry = require('../models/WaitlistEntry');
+const ticketService = require('./ticketService');
+const notificationService = require('./notificationService');
 
 const stripe = process.env.STRIPE_SECRET_KEY
   ? require('stripe')(process.env.STRIPE_SECRET_KEY)
@@ -37,10 +40,19 @@ const getStripe = () => {
  *
  * @param {string} eventId
  * @param {string} userId
- * @param {{ requireNotStarted?: boolean }} [options]
+ * On success it also issues the ticket, closes any waitlist entry of the user and
+ * emails the confirmation (fire-and-forget).
+ *
+ * @param {string} eventId
+ * @param {string} userId
+ * @param {{ requireNotStarted?: boolean, fromWaitlist?: boolean }} [options]
  * @returns {Promise<'registered'|'already'|'full'|'unavailable'>}
  */
-const addRegistration = async (eventId, userId, { requireNotStarted = true } = {}) => {
+const addRegistration = async (
+  eventId,
+  userId,
+  { requireNotStarted = true, fromWaitlist = false } = {}
+) => {
   const now = new Date();
   const filter = {
     _id: eventId,
@@ -54,6 +66,15 @@ const addRegistration = async (eventId, userId, { requireNotStarted = true } = {
 
   if (result.modifiedCount === 1) {
     await User.updateOne({ _id: userId }, { $addToSet: { registeredEvents: eventId } });
+    const ticket = await ticketService.issueTicket(eventId, userId);
+    await WaitlistEntry.updateOne(
+      { event: eventId, user: userId, status: { $in: ['waiting', 'notified'] } },
+      { status: 'promoted' }
+    );
+    notificationService.registrationConfirmed(userId, eventId, {
+      ticketCode: ticket.code,
+      fromWaitlist,
+    });
     return 'registered';
   }
 

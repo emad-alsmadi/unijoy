@@ -3,6 +3,9 @@ const User = require('../models/User');
 const Hall = require('../models/Hall');
 const HallReservation = require('../models/HallReservation');
 const Payment = require('../models/Payment');
+const Ticket = require('../models/Ticket');
+const WaitlistEntry = require('../models/WaitlistEntry');
+const notificationService = require('./notificationService');
 const { checkReservationConflict } = require('../util/conflictChecker');
 
 const stripe = process.env.STRIPE_SECRET_KEY
@@ -274,6 +277,11 @@ const updateEvent = async (eventId, updateData, userId, userRole) => {
   event.startDate = newStart;
   event.endDate = newEnd;
 
+  // A new time slot needs a new reminder.
+  if (scheduleChanged) {
+    event.reminderSentAt = undefined;
+  }
+
   // A new hall / time slot must be re-approved by an admin (who re-reserves the hall).
   if (scheduleChanged && event.status === 'approved') {
     event.status = 'pending';
@@ -359,13 +367,23 @@ const deleteEvent = async (eventId, userId, userRole) => {
   });
 
   if (!reservation && event.hall) {
-    await Hall.findById(event.hall).then((hall) => {
-      if (hall) {
-        hall.status = 'available';
-        hall.save();
-      }
-    });
+    await Hall.updateOne({ _id: event.hall }, { status: 'available' });
   }
+
+  // Tell attendees, then remove every trace of the registrations.
+  const attendees = await User.find({ _id: { $in: event.registeredUsers } }).select('name email');
+  if (event.status === 'approved' && attendees.length > 0 && event.endDate > new Date()) {
+    notificationService.eventCancelled(
+      { title: event.title, startDate: event.startDate },
+      attendees,
+      { refunded: event.price > 0 }
+    );
+  }
+  await Promise.all([
+    User.updateMany({ registeredEvents: event._id }, { $pull: { registeredEvents: event._id } }),
+    Ticket.deleteMany({ event: event._id }),
+    WaitlistEntry.deleteMany({ event: event._id }),
+  ]);
 
   // Delete the event
   await Event.findByIdAndDelete(eventId);
@@ -374,32 +392,68 @@ const deleteEvent = async (eventId, userId, userRole) => {
 };
 
 /**
- * Get all approved events with pagination
- * @param {Object} query - Query parameters (page, perPage, type)
- * @returns {Promise<Object>} - Paginated approved events
+ * Public listing of approved events, with search and filters.
+ *
+ * Query parameters (all optional):
+ *  page, perPage        pagination (perPage capped at 50)
+ *  type                 "upcoming" | "past"
+ *  search               text in title, description or location (case-insensitive)
+ *  category             HostCategory id
+ *  from, to             only events starting within this date range (ISO dates)
+ *  price                "free" | "paid"
+ *  sort                 "date" (soonest first, default) | "-date" (latest first) | "newest" (recently added)
  */
+const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 const getAllApprovedEvents = async (query = {}) => {
-  const currentPage = parseInt(query.page) || 1;
-  const perPage = parseInt(query.perPage) || 10;
-  const filterType = query.type; // "upcoming", "past", or undefined
+  const currentPage = Math.max(1, parseInt(query.page) || 1);
+  const perPage = Math.min(50, Math.max(1, parseInt(query.perPage) || 10));
   const now = new Date();
 
-  let filter = { status: 'approved' };
+  const filter = { status: 'approved' };
 
-  if (filterType === 'upcoming') {
-    filter.endDate = { $gte: now };
-  } else if (filterType === 'past') {
-    filter.endDate = { $lt: now };
+  if (query.type === 'upcoming') filter.endDate = { $gte: now };
+  else if (query.type === 'past') filter.endDate = { $lt: now };
+
+  const search = typeof query.search === 'string' ? query.search.trim().slice(0, 100) : '';
+  if (search) {
+    const re = new RegExp(escapeRegex(search), 'i');
+    filter.$or = [{ title: re }, { description: re }, { location: re }];
   }
 
-  let totalItems;
-  const events = await Event.find(filter)
-    .populate('hall', 'name location capacity')
-    .populate('category', 'name')
-    .skip((currentPage - 1) * perPage)
-    .limit(perPage);
+  if (typeof query.category === 'string' && /^[a-f0-9]{24}$/i.test(query.category)) {
+    filter.category = query.category;
+  }
 
-  totalItems = await Event.countDocuments(filter);
+  const from = query.from ? new Date(query.from) : null;
+  const to = query.to ? new Date(query.to) : null;
+  if ((from && !isNaN(from)) || (to && !isNaN(to))) {
+    filter.startDate = {};
+    if (from && !isNaN(from)) filter.startDate.$gte = from;
+    if (to && !isNaN(to)) filter.startDate.$lte = to;
+  }
+
+  if (query.price === 'free') filter.$and = [{ $or: [{ price: 0 }, { price: null }] }];
+  else if (query.price === 'paid') filter.price = { $gt: 0 };
+
+  const sort =
+    query.sort === '-date'
+      ? { startDate: -1 }
+      : query.sort === 'newest'
+        ? { createdAt: -1 }
+        : query.type === 'past'
+          ? { startDate: -1 }
+          : { startDate: 1 };
+
+  const [events, totalItems] = await Promise.all([
+    Event.find(filter)
+      .populate('hall', 'name location capacity')
+      .populate('category', 'name')
+      .sort({ ...sort, _id: 1 })
+      .skip((currentPage - 1) * perPage)
+      .limit(perPage),
+    Event.countDocuments(filter),
+  ]);
 
   return {
     events,

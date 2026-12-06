@@ -1,10 +1,29 @@
 const express = require('express');
-const { body } = require('express-validator');
+const { body, param } = require('express-validator');
 
 const eventController = require('../controllers/event.controller');
 const isAuth = require('../middleware/is-auth');
 
 const router = express.Router();
+
+// POST /host/events/:eventId/check-in  { code } - scan / type a ticket at the door
+router.post(
+  '/events/:eventId/check-in',
+  isAuth,
+  [
+    param('eventId').isMongoId().withMessage('Invalid event ID'),
+    body('code').isString().trim().notEmpty().withMessage('Ticket code is required'),
+  ],
+  eventController.checkInTicket
+);
+
+// GET /host/events/:eventId/attendance - registered vs checked-in counts
+router.get(
+  '/events/:eventId/attendance',
+  isAuth,
+  [param('eventId').isMongoId().withMessage('Invalid event ID')],
+  eventController.getAttendance
+);
 
 // GET /host/events?page=1&perPage=5&type=upcoming
 router.get('/events', isAuth, eventController.getHostEvents);
