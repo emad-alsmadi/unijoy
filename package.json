@@ -7,8 +7,11 @@
     "apps/*"
   ],
   "scripts": {
+    "start": "npm run dev",
+    "dev": "concurrently -n website,dashboard,api -c cyan,magenta,green \"npm run dev:website\" \"npm run dev:dashboard\" \"npm run dev:api\"",
     "dev:api": "npm run dev --workspace=apps/api",
     "dev:website": "npm run dev --workspace=apps/website",
+    "dev:dashboard": "npm run dev --workspace=apps/dashboard",
     "start:api": "npm start --workspace=apps/api",
     "build": "npm run build --workspace=apps/website",
     "lint": "npm run lint --workspace=apps/website",
@@ -19,5 +22,8 @@
   },
   "dependencies": {
     "axios": "^1.13.6"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
   }
 }

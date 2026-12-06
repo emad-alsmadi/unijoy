@@ -13,8 +13,6 @@ import {
   User,
   UserX,
   UserCheck,
-  ChevronDown,
-  ChevronUp,
   Filter,
   Activity,
   Clock,
@@ -28,20 +26,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DataTable, type ColumnDef } from '@/components/ui/DataTable';
 import {
   Select,
   SelectContent,
@@ -79,10 +64,6 @@ const SignupTrendChart = dynamic(
     ),
   },
 );
-const Pagination = dynamic(() => import('@/components/ui/pagination'), {
-  ssr: false,
-  loading: () => <div className='h-10' />,
-});
 const SearchInput = dynamic(() => import('@/components/ui/SearchInput'));
 const Loading = dynamic(
   () => import('@/components/ui/Loading').then((m) => m.Loading),
@@ -123,9 +104,6 @@ export default function AdminUsersClient({
   const { toast } = useToast();
   const { token } = useAuth();
   const [users, setUsers] = useState<User[]>(initialUsers || []);
-  const [filteredUsers, setFilteredUsers] = useState<User[]>(
-    initialUsers || [],
-  );
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isStatusDialogOpen, setIsStatusDialogOpen] = useState(false);
@@ -139,12 +117,7 @@ export default function AdminUsersClient({
   const [debouncedQuery] = useDebounce(searchQuery, 300);
   const [roleFilter, setRoleFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [sortField, setSortField] = useState<keyof User>('name');
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(0);
-  const [totalItems, setTotalItems] = useState(initialUsers?.length || 0);
-  const [usersPerPage] = useState(8);
+  const usersPerPage = 8;
   const queryClient = useQueryClient();
 
   const form = useForm<User>({
@@ -153,13 +126,7 @@ export default function AdminUsersClient({
   });
 
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: [
-      'admin-users',
-      currentPage,
-      usersPerPage,
-      roleFilter,
-      statusFilter,
-    ],
+    queryKey: ['admin-users'],
     queryFn: async () =>
       get<{ users: User[] }>(`/admin/users`, {
         token: token || initialToken,
@@ -178,12 +145,8 @@ export default function AdminUsersClient({
   });
 
   useEffect(() => {
-    const list = data?.users || [];
-    setUsers(list);
-    setFilteredUsers(list);
-    setTotalItems(list.length);
-    setTotalPages(Math.ceil(list.length / usersPerPage));
-  }, [data, usersPerPage]);
+    setUsers(data?.users || []);
+  }, [data]);
 
   const totalUsers = users.length;
   const totalAdmins = users.filter((u) => u.role === 'admin').length;
@@ -208,44 +171,16 @@ export default function AdminUsersClient({
     ),
   }));
 
-  useEffect(() => {
-    let result = users;
-    if (debouncedQuery) {
-      result = result.filter(
+  // Role/status are dropdown filters; text search, sorting and paging are handled by TanStack Table.
+  const filteredUsers = useMemo(
+    () =>
+      users.filter(
         (user) =>
-          user.name.toLowerCase().includes(debouncedQuery.toLowerCase()) ||
-          user.email.toLowerCase().includes(debouncedQuery.toLowerCase()),
-      );
-    }
-    if (roleFilter !== 'all')
-      result = result.filter((user) => user.role === roleFilter);
-    if (statusFilter !== 'all')
-      result = result.filter((user) => user.hostStatus === statusFilter);
-    result?.sort((a, b) => {
-      const av = String((a as any)[sortField] ?? '');
-      const bv = String((b as any)[sortField] ?? '');
-      const cmp = av.localeCompare(bv);
-      return sortDirection === 'asc' ? cmp : -cmp;
-    });
-    setFilteredUsers(result);
-    setCurrentPage(1);
-  }, [
-    users,
-    debouncedQuery,
-    roleFilter,
-    statusFilter,
-    sortField,
-    sortDirection,
-  ]);
-
-  const handleSort = (field: keyof User) => {
-    if (sortField === field)
-      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
-    else {
-      setSortField(field);
-      setSortDirection('asc');
-    }
-  };
+          (roleFilter === 'all' || user.role === roleFilter) &&
+          (statusFilter === 'all' || user.hostStatus === statusFilter),
+      ),
+    [users, roleFilter, statusFilter],
+  );
 
   const statusMutation = useMutation({
     mutationFn: async ({
@@ -319,15 +254,185 @@ export default function AdminUsersClient({
     deleteMutation.mutate(selectedUser._id as string);
   };
 
-  const indexOfLastUser = currentPage * usersPerPage;
-  const indexOfFirstUser = indexOfLastUser - usersPerPage;
-  const currentUsers = filteredUsers?.slice(indexOfFirstUser, indexOfLastUser);
-
   const getInitials = (name: string) =>
     name
       .split(' ')
       .map((n) => n[0])
       .join('');
+
+  const openStatusDialog = (
+    user: User,
+    status?: 'approved' | 'rejected',
+  ) => {
+    setSelectedStatusUser(user);
+    if (status) setNextStatus(status);
+    setIsStatusDialogOpen(true);
+  };
+
+  const columns = useMemo<ColumnDef<User>[]>(
+    () => [
+      {
+        accessorKey: 'name',
+        header: 'Name',
+        cell: ({ row }) => (
+          <div className='flex items-center gap-3 font-medium'>
+            <Avatar>
+              <AvatarFallback className='bg-indigo-100 text-indigo-800'>
+                {getInitials(row.original.name)}
+              </AvatarFallback>
+            </Avatar>
+            <span className='text-gray-900 dark:text-slate-100'>
+              {row.original.name}
+            </span>
+          </div>
+        ),
+      },
+      {
+        accessorKey: 'email',
+        header: 'Email',
+        cell: ({ getValue }) => (
+          <span className='text-gray-700 dark:text-slate-200'>
+            {getValue<string>()}
+          </span>
+        ),
+      },
+      {
+        accessorKey: 'role',
+        header: 'Role',
+        cell: ({ getValue }) => (
+          <Badge className='px-2.5 py-0.5 rounded-full text-xs capitalize'>
+            {getValue<string>()}
+          </Badge>
+        ),
+      },
+      {
+        id: 'joinDate',
+        header: 'Join Date',
+        enableSorting: false,
+        cell: () => <span className='text-gray-600 dark:text-slate-300'>-</span>,
+      },
+      {
+        accessorKey: 'hostStatus',
+        header: 'Host Status',
+        cell: ({ row }) => {
+          const user = row.original;
+          if (user.role !== 'host') return '-';
+          return (
+            <Badge
+              variant={
+                user.hostStatus === 'pending'
+                  ? 'default'
+                  : user.hostStatus === 'approved'
+                    ? 'success'
+                    : user.hostStatus === 'rejected'
+                      ? 'destructive'
+                      : 'secondary'
+              }
+              className='capitalize px-2.5 py-0.5 rounded-full text-xs'
+            >
+              {user.hostStatus}
+            </Badge>
+          );
+        },
+      },
+      {
+        id: 'handleStatus',
+        header: 'Handle Status',
+        enableSorting: false,
+        cell: ({ row }) => {
+          const user = row.original;
+          if (user.role !== 'host') return null;
+          const approveBtn = (
+            <Button
+              variant='outline'
+              size='sm'
+              className='text-green-600 hover:bg-green-50 shadow-sm hover:shadow'
+              onClick={() => openStatusDialog(user, 'approved')}
+            >
+              Approve
+            </Button>
+          );
+          const rejectBtn = (
+            <Button
+              variant='outline'
+              size='sm'
+              className='text-red-600 hover:bg-red-50 shadow-sm hover:shadow'
+              onClick={() => openStatusDialog(user, 'rejected')}
+            >
+              Reject
+            </Button>
+          );
+          if (user.hostStatus === 'pending')
+            return (
+              <div className='flex gap-2'>
+                {approveBtn}
+                {rejectBtn}
+              </div>
+            );
+          return user.hostStatus === 'approved' ? rejectBtn : approveBtn;
+        },
+      },
+      {
+        id: 'actions',
+        header: 'Actions',
+        enableSorting: false,
+        cell: ({ row }) => {
+          const user = row.original;
+          return (
+            <div className='flex gap-2'>
+              {user.role === 'host' && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant='outline'
+                      size='icon'
+                      aria-label='Edit user status'
+                      onClick={() => openStatusDialog(user)}
+                      className={
+                        (user.hostStatus === 'approved'
+                          ? 'text-orange-600 hover:bg-orange-50 '
+                          : 'text-green-600 hover:bg-green-50 ') +
+                        'shadow-sm hover:shadow'
+                      }
+                    >
+                      {user.hostStatus === 'approved' ? (
+                        <UserX className='h-4 w-4' />
+                      ) : (
+                        <UserCheck className='h-4 w-4' />
+                      )}
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Edit State User</p>
+                  </TooltipContent>
+                </Tooltip>
+              )}
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant='outline'
+                    size='icon'
+                    aria-label='Delete user'
+                    onClick={() => {
+                      setSelectedUser(user);
+                      setIsDeleteModalOpen(true);
+                    }}
+                    className='text-red-600 hover:bg-red-50 shadow-sm hover:shadow'
+                  >
+                    <Trash2 className='h-4 w-4' />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>Delete User</p>
+                </TooltipContent>
+              </Tooltip>
+            </div>
+          );
+        },
+      },
+    ],
+    [],
+  );
 
   const adminCount = users.filter((e) => e.role === 'admin').length;
   const hostCount = users.filter((e) => e.role === 'host').length;
@@ -435,13 +540,13 @@ export default function AdminUsersClient({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.3 }}
-          className='grid grid-cols-1 md:grid-cols-4 gap-4 mb-6'
+          className='grid grid-cols-1 md:grid-cols-3 gap-4 mb-6'
         >
           <SearchInput
             name='Users'
             searchQuery={searchQuery}
             setSearchQuery={setSearchQuery}
-            setCurrentPage={() => setCurrentPage(1)}
+            setCurrentPage={() => undefined}
           />
           <Select
             value={roleFilter}
@@ -478,268 +583,30 @@ export default function AdminUsersClient({
               <SelectItem value='pending'>pending</SelectItem>
             </SelectContent>
           </Select>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant='outline'
-                className='w-full'
-              >
-                <span className='flex items-center'>
-                  Sort by: {sortField}{' '}
-                  {sortDirection === 'asc' ? (
-                    <ChevronUp className='ml-1 h-4 w-4' />
-                  ) : (
-                    <ChevronDown className='ml-1 h-4 w-4' />
-                  )}
-                </span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              <DropdownMenuItem onClick={() => handleSort('name')}>
-                Name
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleSort('email')}>
-                Email
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleSort('role')}>
-                Role
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
         </motion.div>
 
-        {/* Users Table */}
+        {/* Users Table (TanStack Table) */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.4 }}
         >
           <Card className='rounded-2xl border border-gray-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-900/50 backdrop-blur p-4 shadow-sm'>
-            <Table>
-              <TableHeader className='bg-white/60 dark:bg-slate-900/40 backdrop-blur text-gray-600 dark:text-slate-300'>
-                <TableRow>
-                  <TableHead className='cursor-pointer py-3 text-xs font-semibold uppercase tracking-wide'>
-                    Name
-                  </TableHead>
-                  <TableHead className='cursor-pointer py-3 text-xs font-semibold uppercase tracking-wide'>
-                    Email
-                  </TableHead>
-                  <TableHead className='cursor-pointer py-3 text-xs font-semibold uppercase tracking-wide'>
-                    Role
-                  </TableHead>
-                  <TableHead className='cursor-pointer py-3 text-xs font-semibold uppercase tracking-wide'>
-                    Join Date
-                  </TableHead>
-                  <TableHead className='cursor-pointer py-3 text-xs font-semibold uppercase tracking-wide'>
-                    Host Status
-                  </TableHead>
-                  <TableHead className='cursor-pointer py-3 text-xs font-semibold uppercase tracking-wide'>
-                    Handle Status
-                  </TableHead>
-                  <TableHead className='cursor-pointer py-3 text-xs font-semibold uppercase tracking-wide'>
-                    Actions
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {!data && users.length === 0 ? (
-                  Array.from({ length: usersPerPage }).map((_, i) => (
-                    <TableRow key={i}>
-                      <TableCell colSpan={7}>
-                        <div className='h-10 w-full rounded bg-gray-200/60 animate-pulse' />
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : currentUsers?.length === 0 ? (
-                  <NotFound message='No users found' />
-                ) : (
-                  currentUsers?.map((user) => (
-                    <motion.tr
-                      key={user._id}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.25 }}
-                      className='group border-b border-gray-200/70 dark:border-white/10 transition-all duration-200 hover:bg-white/60 dark:hover:bg-white/[0.03] hover:-translate-y-[1px] hover:shadow-sm hover:ring-1 hover:ring-purple-200/70 dark:hover:ring-purple-500/20 rounded-md'
-                    >
-                      <TableCell className='font-medium py-3'>
-                        <div className='flex items-center gap-3'>
-                          <Avatar>
-                            <AvatarFallback className='bg-indigo-100 text-indigo-800'>
-                              {getInitials(user.name)}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div className='font-medium text-gray-900 dark:text-slate-100'>
-                            {user.name}
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className='py-3 text-gray-700 dark:text-slate-200'>
-                        {user.email}
-                      </TableCell>
-                      <TableCell className='py-3'>
-                        <Badge className='px-2.5 py-0.5 rounded-full text-xs capitalize'>
-                          {user.role}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className='py-3 text-gray-600 dark:text-slate-300'>
-                        -
-                      </TableCell>
-                      <TableCell className='py-3'>
-                        <div>
-                          {user.role === 'host' ? (
-                            <Badge
-                              variant={
-                                user.hostStatus === 'pending'
-                                  ? 'default'
-                                  : user.hostStatus === 'approved'
-                                    ? 'success'
-                                    : user.hostStatus === 'rejected'
-                                      ? 'destructive'
-                                      : 'secondary'
-                              }
-                              className='capitalize px-2.5 py-0.5 rounded-full text-xs'
-                            >
-                              {user.hostStatus}
-                            </Badge>
-                          ) : (
-                            '-'
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className='py-3'>
-                        {user.role === 'host' && (
-                          <div>
-                            {user.hostStatus === 'pending' ? (
-                              <>
-                                <Button
-                                  variant='outline'
-                                  size='sm'
-                                  className='text-green-600 hover:bg-green-50 shadow-sm hover:shadow'
-                                  onClick={() => {
-                                    setSelectedStatusUser(user);
-                                    setNextStatus('approved');
-                                    setIsStatusDialogOpen(true);
-                                  }}
-                                >
-                                  Approve
-                                </Button>
-                                <Button
-                                  variant='outline'
-                                  size='sm'
-                                  className='ms-2 text-red-600 hover:bg-red-50 shadow-sm hover:shadow'
-                                  onClick={() => {
-                                    setSelectedStatusUser(user);
-                                    setNextStatus('rejected');
-                                    setIsStatusDialogOpen(true);
-                                  }}
-                                >
-                                  Reject
-                                </Button>
-                              </>
-                            ) : user.hostStatus === 'approved' ? (
-                              <Button
-                                variant='outline'
-                                size='sm'
-                                className='text-red-600 hover:bg-red-50 shadow-sm hover:shadow'
-                                onClick={() => {
-                                  setSelectedStatusUser(user);
-                                  setNextStatus('rejected');
-                                  setIsStatusDialogOpen(true);
-                                }}
-                              >
-                                Reject
-                              </Button>
-                            ) : (
-                              <Button
-                                variant='outline'
-                                size='sm'
-                                className='text-green-600 hover:bg-green-50 shadow-sm hover:shadow'
-                                onClick={() => {
-                                  setSelectedStatusUser(user);
-                                  setNextStatus('approved');
-                                  setIsStatusDialogOpen(true);
-                                }}
-                              >
-                                Approve
-                              </Button>
-                            )}
-                          </div>
-                        )}
-                      </TableCell>
-                      <TableCell className='py-3'>
-                        <div className='flex gap-2'>
-                          <TooltipProvider>
-                            {/* Toggle status icon */}
-                            {user.role === 'host' && (
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <div className='flex gap-2'>
-                                    <Button
-                                      variant='outline'
-                                      size='icon'
-                                      onClick={() => {
-                                        setSelectedStatusUser(user);
-                                        setIsStatusDialogOpen(true);
-                                      }}
-                                      className={
-                                        (user.hostStatus === 'approved'
-                                          ? 'text-orange-600 hover:bg-orange-50 '
-                                          : 'text-green-600 hover:bg-green-50 ') +
-                                        'shadow-sm hover:shadow'
-                                      }
-                                    >
-                                      {user.hostStatus === 'approved' ? (
-                                        <UserX className='h-4 w-4' />
-                                      ) : (
-                                        <UserCheck className='h-4 w-4' />
-                                      )}
-                                    </Button>
-                                  </div>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                  <p>Edit State User</p>
-                                </TooltipContent>
-                              </Tooltip>
-                            )}
-                            {/* Delete */}
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant='outline'
-                                  size='icon'
-                                  onClick={() => {
-                                    setSelectedUser(user);
-                                    setIsDeleteModalOpen(true);
-                                  }}
-                                  className='text-red-600 hover:bg-red-50 shadow-sm hover:shadow'
-                                >
-                                  <Trash2 className='h-4 w-4' />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p>Delete User</p>
-                              </TooltipContent>
-                            </Tooltip>
-                          </TooltipProvider>
-                        </div>
-                      </TableCell>
-                    </motion.tr>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+            <TooltipProvider>
+              <DataTable
+                columns={columns}
+                data={filteredUsers}
+                globalFilter={debouncedQuery}
+                pageSize={usersPerPage}
+                getRowId={(user, i) => user._id ?? String(i)}
+                initialSorting={[{ id: 'name', desc: false }]}
+                emptyMessage='No users found'
+                headerClassName='bg-white/60 dark:bg-slate-900/40 backdrop-blur text-gray-600 dark:text-slate-300'
+                rowClassName='border-b border-gray-200/70 dark:border-white/10 transition-colors hover:bg-white/60 dark:hover:bg-white/[0.03]'
+              />
+            </TooltipProvider>
           </Card>
         </motion.div>
-
-        {/* Pagination */}
-        {totalItems >= usersPerPage && (
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            paginate={(p: number) => setCurrentPage(p)}
-          />
-        )}
 
         {/* Stats */}
         <Stats users={users} />

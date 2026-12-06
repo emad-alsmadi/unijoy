@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter as DialogF, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ShieldCheck, SunMoon, KeyRound, RotateCcw, UploadCloud, Plus, RefreshCcw, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { DataTable, type ColumnDef } from "@/components/ui/DataTable";
 
 export default function AdvancedSettingsSection() {
   const { toast } = useToast();
@@ -24,6 +25,28 @@ export default function AdvancedSettingsSection() {
     setKeys((prev) => [{ id, name: `New Key ${prev.length + 1}`, lastUsed: "—" }, ...prev]);
     toast({ title: "تمت الإضافة", description: "تم إنشاء مفتاح API جديد", className: "bg-green-600 text-white border-0" });
   };
+
+  type ApiKey = { id: string; name: string; lastUsed: string };
+  const keyColumns: ColumnDef<ApiKey>[] = [
+    { accessorKey: "id", header: "ID", cell: ({ getValue }) => <span className="font-mono text-xs">{getValue<string>()}</span> },
+    { accessorKey: "name", header: "Name" },
+    { accessorKey: "lastUsed", header: "Last Used", cell: ({ getValue }) => <span className="text-sm text-gray-500">{getValue<string>()}</span> },
+    {
+      id: "actions",
+      header: "Actions",
+      enableSorting: false,
+      cell: ({ row }) => (
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => regenerate(row.original.id)}>
+            <RefreshCcw className="h-4 w-4 mr-1" /> Regenerate
+          </Button>
+          <Button variant="destructive" size="sm" onClick={() => setOpenConfirm("deleteKey")}>
+            <Trash2 className="h-4 w-4 mr-1" /> Delete
+          </Button>
+        </div>
+      ),
+    },
+  ];
 
   const regenerate = (id: string) => {
     toast({ title: "تم التوليد", description: `تم توليد مفتاح جديد لـ ${id}`, className: "bg-green-600 text-white border-0" });
@@ -81,35 +104,12 @@ export default function AdvancedSettingsSection() {
               </Button>
             </div>
             <div className="rounded-xl border border-gray-200 overflow-hidden">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th className="px-4 py-2 text-right text-xs text-gray-500">ID</th>
-                    <th className="px-4 py-2 text-right text-xs text-gray-500">Name</th>
-                    <th className="px-4 py-2 text-right text-xs text-gray-500">Last Used</th>
-                    <th className="px-4 py-2 text-right text-xs text-gray-500">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
-                  {keys.map((k) => (
-                    <tr key={k.id}>
-                      <td className="px-4 py-3 font-mono text-xs">{k.id}</td>
-                      <td className="px-4 py-3">{k.name}</td>
-                      <td className="px-4 py-3 text-sm text-gray-500">{k.lastUsed}</td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          <Button variant="outline" size="sm" onClick={() => regenerate(k.id)}>
-                            <RefreshCcw className="h-4 w-4 mr-1" /> Regenerate
-                          </Button>
-                          <Button variant="destructive" size="sm" onClick={() => setOpenConfirm("deleteKey")}> 
-                            <Trash2 className="h-4 w-4 mr-1" /> Delete
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <DataTable
+                columns={keyColumns}
+                data={keys}
+                getRowId={(k) => k.id}
+                headerClassName="bg-gray-50"
+              />
             </div>
           </CardContent>
         </Card>

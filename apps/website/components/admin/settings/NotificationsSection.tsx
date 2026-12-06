@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Mail, Save, Eye } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -43,11 +44,14 @@ export default function NotificationsSection() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-3">
               <Label>Email Template</Label>
-              <select value={selected} onChange={(e) => { const v = e.target.value as any; setSelected(v); setBody(templates[v]); }} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <option value="approval">Approval</option>
-                <option value="registration">Registration</option>
-                <option value="cancellation">Cancellation</option>
-              </select>
+              <Select value={selected} onValueChange={(v) => { setSelected(v as any); setBody(templates[v as keyof typeof templates]); }}>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="approval">Approval</SelectItem>
+                  <SelectItem value="registration">Registration</SelectItem>
+                  <SelectItem value="cancellation">Cancellation</SelectItem>
+                </SelectContent>
+              </Select>
               <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={10} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
               <div className="flex justify-end">
                 <Button onClick={() => toast({ title: "Saved", description: "Email templates updated", className: "bg-green-600 text-white border-0" })} className="bg-indigo-600 hover:bg-indigo-700 text-white">

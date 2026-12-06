@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DollarSign, CreditCard, Wallet, Save } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -59,11 +60,14 @@ export default function PaymentSettingsSection() {
             </div>
             <div className="space-y-2">
               <Label className="text-gray-700 dark:text-slate-200">Currency</Label>
-              <select value={currency} onChange={(e) => setCurrency(e.target.value as any)} className="w-full rounded-lg border border-gray-300 dark:border-white/10 bg-white dark:bg-slate-800/60 text-gray-900 dark:text-slate-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/80">
-                <option value="USD">USD</option>
-                <option value="EUR">EUR</option>
-                <option value="JOD">JOD</option>
-              </select>
+              <Select value={currency} onValueChange={(v) => setCurrency(v as any)}>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="USD">USD</SelectItem>
+                  <SelectItem value="EUR">EUR</SelectItem>
+                  <SelectItem value="JOD">JOD</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
 

@@ -10,7 +10,7 @@ import { get } from '@/lib/api/base';
 import { useI18n } from '@/context/I18nContext';
 
 const SearchInput = dynamic(() => import('@/components/ui/SearchInput'));
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DataTable, type ColumnDef } from '@/components/ui/DataTable';
 import { Card } from '@/components/ui/Card';
 const NotFound = dynamic(() => import('@/components/ui/NotFound'));
 const Loading = dynamic(() => import('@/components/ui/Loading').then(m => m.Loading), { ssr: false });
@@ -40,6 +40,24 @@ export default function HostRegisteredUsersClient({ initialEvents, initialToken 
   });
 
   const events = data?.events || [];
+
+  type RegisteredUser = { name?: string; email?: string; status?: string };
+  const columns = useMemo<ColumnDef<RegisteredUser>[]>(
+    () => [
+      {
+        accessorKey: 'name',
+        header: t('signup.name', 'Name'),
+        cell: ({ getValue }) => <span className='font-medium'>{getValue<string>() || '-'}</span>,
+      },
+      { accessorKey: 'email', header: t('auth.email', 'Email'), cell: ({ getValue }) => getValue<string>() || '-' },
+      {
+        accessorKey: 'status',
+        header: t('hostRegisteredUsers.status', 'Status'),
+        cell: ({ getValue }) => <span className='capitalize'>{getValue<string>() || '-'}</span>,
+      },
+    ],
+    [t],
+  );
 
   const filtered = useMemo(() => {
     if (!search.trim()) return events;
@@ -75,27 +93,13 @@ export default function HostRegisteredUsersClient({ initialEvents, initialToken 
                 {(ev.registeredUsers || []).length === 0 ? (
                   <NotFound message={t('hostRegisteredUsers.noneForEvent', 'No registered users for this event')} />
                 ) : (
-                  <div className='overflow-x-auto'>
-                    <Table>
-                      <TableHeader className='bg-gray-50'>
-                        <TableRow>
-                          <TableHead>{t('signup.name', 'Name')}</TableHead>
-                          <TableHead>{t('auth.email', 'Email')}</TableHead>
-                          <TableHead>{t('hostRegisteredUsers.status', 'Status')}</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {/* Replace with actual user fields when backend returns details */}
-                        {(ev.registeredUsers as any[])?.map((r: any, idx: number) => (
-                          <motion.tr key={idx} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className='hover:bg-purple-50/50'>
-                            <TableCell className='font-medium'>{r?.name || '-'}</TableCell>
-                            <TableCell>{r?.email || '-'}</TableCell>
-                            <TableCell className='capitalize'>{r?.status || '-'}</TableCell>
-                          </motion.tr>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
+                  <DataTable
+                    columns={columns}
+                    data={(ev.registeredUsers || []) as RegisteredUser[]}
+                    pageSize={10}
+                    headerClassName='bg-gray-50 dark:bg-slate-900/40'
+                    rowClassName='hover:bg-purple-50/50'
+                  />
                 )}
               </Card>
             </motion.div>
