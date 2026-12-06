@@ -5,6 +5,7 @@ import Header from '@/components/ui/Header';
 import Footer from '@/components/layout/Footer';
 import { AuthProvider } from '@/context/AuthContext';
 import { ThemeProvider } from '@/context/ThemeContext';
+import { I18nProvider } from '@/context/I18nContext';
 import Providers from './providers';
 
 export const metadata: Metadata = {
@@ -93,19 +94,28 @@ export const metadata: Metadata = {
 
 const RootLayout = ({ children }: { children: React.ReactNode }) => {
   return (
-    <html lang='en' suppressHydrationWarning>
+    <html lang='ar' suppressHydrationWarning dir='rtl'>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var l=localStorage.getItem('uni_joy_language');if(l!=='en'&&l!=='ar'){var n=(navigator.languages&&navigator.languages[0]||navigator.language||'').split('-')[0];l=n==='en'?'en':'ar';}document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body className='scrollbar-thin'>
-    
-        <Providers>
-          <ThemeProvider>
-            <AuthProvider>
-              <Header />
-              {children}
-              <Toaster />
-              <Footer />
-            </AuthProvider>
-          </ThemeProvider>
-        </Providers>
+
+        <I18nProvider defaultLanguage='ar'>
+          <Providers>
+            <ThemeProvider>
+              <AuthProvider>
+                <Header />
+                {children}
+                <Toaster />
+                <Footer />
+              </AuthProvider>
+            </ThemeProvider>
+          </Providers>
+        </I18nProvider>
       </body>
     </html>
   );

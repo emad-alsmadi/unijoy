@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useI18n } from '@/context/I18nContext';
 
 interface ActionMenuProps {
   role: 'admin' | 'host' | 'user';
@@ -21,6 +22,7 @@ export function ActionMenu({
   onDelete, 
   onDownloadInvoice 
 }: ActionMenuProps) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -48,16 +50,16 @@ export function ActionMenu({
     const items = [];
 
     if (role === 'admin') {
-      if (onApprove) items.push({ label: 'Approve', onClick: onApprove, className: 'text-green-700' });
-      if (onReject) items.push({ label: 'Reject', onClick: onReject, className: 'text-red-700' });
-      if (onStatusChange) items.push({ label: 'Change Status', onClick: onStatusChange, className: 'text-purple-700' });
-      if (onEdit) items.push({ label: 'Edit', onClick: onEdit, className: 'text-gray-800' });
-      if (onDelete) items.push({ label: 'Delete', onClick: onDelete, className: 'text-red-600' });
-      if (onDownloadInvoice) items.push({ label: 'Download Invoice', onClick: onDownloadInvoice, className: 'text-purple-800' });
+      if (onApprove) items.push({ label: t('eventCard.approve', 'Approve'), onClick: onApprove, className: 'text-green-700' });
+      if (onReject) items.push({ label: t('eventCard.reject', 'Reject'), onClick: onReject, className: 'text-red-700' });
+      if (onStatusChange) items.push({ label: t('actionMenu.changeStatus', 'Change Status'), onClick: onStatusChange, className: 'text-purple-700' });
+      if (onEdit) items.push({ label: t('hostDashboard.edit', 'Edit'), onClick: onEdit, className: 'text-gray-800' });
+      if (onDelete) items.push({ label: t('hostDashboard.delete', 'Delete'), onClick: onDelete, className: 'text-red-600' });
+      if (onDownloadInvoice) items.push({ label: t('actionMenu.downloadInvoice', 'Download Invoice'), onClick: onDownloadInvoice, className: 'text-purple-800' });
     } else if (role === 'host') {
-      if (onEdit) items.push({ label: 'Edit', onClick: onEdit, className: 'text-gray-800' });
-      if (onDelete) items.push({ label: 'Delete', onClick: onDelete, className: 'text-red-600' });
-      if (onDownloadInvoice) items.push({ label: 'Download Invoice', onClick: onDownloadInvoice, className: 'text-purple-800' });
+      if (onEdit) items.push({ label: t('hostDashboard.edit', 'Edit'), onClick: onEdit, className: 'text-gray-800' });
+      if (onDelete) items.push({ label: t('hostDashboard.delete', 'Delete'), onClick: onDelete, className: 'text-red-600' });
+      if (onDownloadInvoice) items.push({ label: t('actionMenu.downloadInvoice', 'Download Invoice'), onClick: onDownloadInvoice, className: 'text-purple-800' });
     }
     // يمكن إضافة أدوار أخرى هنا مثل 'moderator', 'user' إلخ
 
@@ -80,7 +82,7 @@ export function ActionMenu({
         onClick={() => setOpen((v) => !v)}
         className='inline-flex items-center justify-center rounded-full bg-purple-600 hover:bg-purple-700 text-white shadow px-3 py-1 text-xs'
       >
-        Manage
+        {t('actionMenu.manage', 'Manage')}
       </button>
         {open && (
           <motion.ul

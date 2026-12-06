@@ -20,6 +20,7 @@ import bgImage from '@/public/bg-events.png';
 import { Gift, DollarSign, Sparkles } from 'lucide-react';
 import { filters } from '@/constants/filters';
 import ErrorState from '@/components/ui/ErrorState';
+import { useI18n } from '@/context/I18nContext';
 
 // Dynamic UI parts
 const EventCard = dynamic(() => import('@/components/ui/EventCard'), {
@@ -72,6 +73,7 @@ export default function EventsClient({
   const { toast } = useToast();
   const { token, userRole } = useAuth();
   const queryClient = useQueryClient();
+  const { t } = useI18n();
 
   const [events, setEvents] = useState<EventCategory[]>(initialEvents || []);
   const [activeFilter, setActiveFilter] = useState<'all' | 'upcoming' | 'past'>(
@@ -158,8 +160,8 @@ export default function EventsClient({
       ),
     onSuccess: (data, eventId) => {
       toast({
-        title: 'Registration successful',
-        description: data?.message || 'Registered.',
+        title: t('events.registerSuccessTitle', 'Registration successful'),
+        description: data?.message || t('events.registered', 'Registered.'),
         className: 'bg-green-500 text-white border-0',
       });
       localStorage.setItem(`registered_${eventId}`, 'true');
@@ -179,8 +181,8 @@ export default function EventsClient({
     },
     onError: (err: any) => {
       toast({
-        title: 'Error',
-        description: err?.message || 'An unexpected error occurred.',
+        title: t('events.errorTitle', 'Error'),
+        description: err?.message || t('events.unexpectedError', 'An unexpected error occurred.'),
         className: 'bg-red-500 text-white border-0',
       });
     },
@@ -193,8 +195,8 @@ export default function EventsClient({
       }),
     onSuccess: (data, eventId) => {
       toast({
-        title: 'Unregistration successful',
-        description: data?.message || 'Unregistered.',
+        title: t('events.unregisterSuccessTitle', 'Unregistration successful'),
+        description: data?.message || t('events.unregistered', 'Unregistered.'),
         className: 'bg-green-500 text-white border-0',
       });
       localStorage.removeItem(`registered_${eventId}`);
@@ -209,8 +211,8 @@ export default function EventsClient({
     },
     onError: (err: any) => {
       toast({
-        title: 'Error',
-        description: err?.message || 'An unexpected error occurred.',
+        title: t('events.errorTitle', 'Error'),
+        description: err?.message || t('events.unexpectedError', 'An unexpected error occurred.'),
         className: 'bg-red-500 text-white border-0',
       });
     },
@@ -231,7 +233,7 @@ export default function EventsClient({
     return (
       <div className='p-6'>
         <ErrorState
-          title='Could not load events'
+          title={t('events.loadError', 'Could not load events')}
           error={error}
           onRetry={() => refetch()}
         />
@@ -245,7 +247,7 @@ export default function EventsClient({
         <div className='absolute inset-0 z-0'>
           <Image
             src={bgImage}
-            alt='Modern Purple Background'
+            alt={t('events.heroAlt', 'Modern Purple Background')}
             layout='fill'
             objectFit='cover'
             className='brightness-75'
@@ -265,7 +267,7 @@ export default function EventsClient({
             transition={{ duration: 6, repeat: Infinity }}
             className='text-5xl md:text-7xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-pink-400 via-purple-400 to-indigo-400 mb-6'
           >
-            All Events
+            {t('events.heroTitle', 'All Events')}
           </motion.h1>
 
           <motion.p
@@ -274,9 +276,10 @@ export default function EventsClient({
             transition={{ delay: 0.8 }}
             className='text-xl text-purple-100/90 font-light max-w-2xl mx-auto px-4 drop-shadow-lg'
           >
-            Discover curated events blending education, networking, and
-            entertainment. Explore unique experiences tailored for modern
-            enthusiasts.
+            {t(
+              'events.heroDescription',
+              'Discover curated events blending education, networking, and entertainment. Explore unique experiences tailored for modern enthusiasts.',
+            )}
           </motion.p>
 
           <motion.div
@@ -304,6 +307,7 @@ export default function EventsClient({
 
           {filters.map(({ label, icon: Icon }, index) => {
             const filterKey = label.toLowerCase() as typeof activeFilter;
+            const filterLabel = t(`events.filter_${filterKey}`, label);
             return (
               <motion.button
                 key={index}
@@ -330,7 +334,7 @@ export default function EventsClient({
                   className='text-cyan-400'
                 />
                 <span className='text-sm font-medium tracking-wide'>
-                  {label}
+                  {filterLabel}
                 </span>
                 {activeFilter === filterKey && (
                   <motion.div
@@ -368,7 +372,7 @@ export default function EventsClient({
               size={20}
               className='text-cyan-400'
             />
-            <span className='text-sm font-medium tracking-wide'>Free</span>
+            <span className='text-sm font-medium tracking-wide'>{t('events.free', 'Free')}</span>
           </motion.button>
 
           <motion.button
@@ -394,7 +398,7 @@ export default function EventsClient({
               size={20}
               className='text-cyan-400'
             />
-            <span className='text-sm font-medium tracking-wide'>Price</span>
+            <span className='text-sm font-medium tracking-wide'>{t('events.price', 'Price')}</span>
           </motion.button>
         </div>
 
@@ -453,13 +457,13 @@ export default function EventsClient({
                             }}
                           >
                             {localStorage.getItem(`registered_${event._id}`)
-                              ? 'Unregister'
-                              : 'Register'}
+                              ? t('events.unregister', 'Unregister')
+                              : t('events.register', 'Register')}
                           </Button>
                         )}
                         {typeof event.price === 'number' && (
                           <span className='bg-purple-50 text-purple-800 font-medium px-3 py-1 rounded-full text-sm shadow-sm'>
-                            {event.price === 0 ? 'FREE' : `${event.price} UE`}
+                            {event.price === 0 ? t('events.freeLabel', 'FREE') : `${event.price} UE`}
                           </span>
                         )}
                       </div>
@@ -475,7 +479,7 @@ export default function EventsClient({
             </AnimatePresence>
           </motion.div>
         ) : (
-          <NotFound message='No events found' />
+          <NotFound message={t('events.notFound', 'No events found')} />
         )}
       </div>
 

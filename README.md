@@ -45,83 +45,96 @@ UniJoy is a modern platform to discover, host, and manage university events acro
 ## Monorepo Structure
 
 ```
-unijoy-events/
-├── frontend/              # Next.js app (App Router)
-│   ├── app/               # Routes, layouts, pages
-│   ├── components/        # UI components (shadcn/ui, Radix)
-│   ├── context/           # Auth, theme providers
-│   ├── hooks/             # Custom React hooks
-│   ├── lib/               # API clients and utilities
-│   ├── types/             # TypeScript types
-│   ├── public/            # Static assets
-│   ├── middleware.ts      # Next middleware
-│   ├── next.config.ts     # Next.js config
-│   └── app/globals.css    # Tailwind v4 styles
+unijoy/
+├── apps/
+│   ├── website/               # Next.js app (App Router)
+│   │   ├── app/               # Routes, layouts, pages (incl. /admin, /host, /user areas)
+│   │   ├── components/        # UI components (shadcn/ui, Radix)
+│   │   ├── context/           # Auth, i18n (ar/en), theme providers
+│   │   ├── lib/               # API client, validation schemas
+│   │   ├── locales/           # ar / en translations
+│   │   ├── middleware.ts      # Role-based route protection
+│   │   └── tests/             # Unit tests (node:test)
+│   │
+│   └── api/                   # Express API
+│       ├── app.cjs            # Server entrypoint (port 8080)
+│       ├── controllers/       # Route handlers
+│       ├── services/          # Business logic (events, payments)
+│       ├── routes/            # API routes
+│       ├── models/            # Mongoose models
+│       ├── middleware/        # Auth, CORS, rate limiting, errors
+│       ├── jobs/              # Scheduled jobs (node-cron)
+│       ├── util/              # Helpers (e.g., hall conflict checks)
+│       └── tests/             # Integration tests (node:test + MongoDB)
 │
-└── backend/               # Express API
-    ├── controllers/       # Route handlers
-    ├── routes/            # API routes
-    ├── models/            # Mongoose models
-    ├── middleware/        # Auth and other middleware
-    ├── jobs/              # Scheduled jobs (node-cron)
-    ├── util/              # Helpers (e.g., conflict checks)
-    ├── images/            # Uploaded images
-    └── app.js             # Server entrypoint (port 8080)
+├── docs/                      # Guides and archived reports
+└── .github/workflows/ci.yml   # CI: tests, lint, typecheck, build, audit
 ```
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js 18+
-- MongoDB running locally (default URI in code: mongodb://127.0.0.1:27017)
+- Node.js 24 (CI uses 24; the website tests rely on Node's built-in TypeScript support)
+- MongoDB running locally (`mongodb://127.0.0.1:27017`), or use `docker compose up` for API + MongoDB
 
-### 1) Backend (Express)
-
-```bash
-cd backend
-npm install
-
-# Create your environment file (.env)
-# Required keys used in code:
-# STRIPE_SECRET_KEY=sk_test_...
-# SENDGRID_API_KEY=SG.XXX...
-# Optional:
-# FRONTEND_BASE_URL=http://localhost:3000
-
-# Start development (with nodemon)
-npm run start
-
-# Or start without nodemon
-# npm run start-server
-```
-
-Server runs on: http://localhost:8080
-
-### 2) Frontend (Next.js)
+### Install (npm workspaces, from the repository root)
 
 ```bash
-cd frontend
 npm install
-
-# Configure local env in .env.local as needed (e.g., API base URL)
-
-npm run dev
 ```
 
-App runs on: http://localhost:3000
+### 1) API (`apps/api`, Express)
+
+```bash
+# Create apps/api/.env from the documented template, then fill in your values
+cp apps/api/.env.example apps/api/.env
+
+npm run dev:api          # nodemon, http://localhost:8080
+# or: npm run start:api
+
+# Optional: create/promote an admin account
+ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD='Strong#Pass1' npm run create-admin --workspace=apps/api
+```
+
+Health check: `GET http://localhost:8080/health` · API docs (non-production): `http://localhost:8080/api/docs`
+
+### 2) Website (`apps/website`, Next.js)
+
+```bash
+npm run dev:website      # http://localhost:3000
+```
+
+In the browser the website calls the API through its own `/api/backend/*` proxy, so no CORS setup is needed locally.
+
+### Payments (Stripe)
+
+Paid registrations are granted only after Stripe confirms the payment. Set `STRIPE_SECRET_KEY`, and for the webhook
+`STRIPE_WEBHOOK_SECRET`, with a webhook endpoint at `POST /webhook` subscribed to
+`checkout.session.completed`, `checkout.session.async_payment_succeeded` and `checkout.session.expired`.
+
+## Quality checks
+
+```bash
+npm test             # API integration tests (needs MongoDB) + website unit tests
+npm run lint         # website ESLint
+npm run typecheck    # website TypeScript
+npm run build        # website production build
+```
+
+API tests create a throwaway database per test file (`TEST_MONGODB_URL`, default `mongodb://127.0.0.1:27017`)
+and never call Stripe or SendGrid. CI (`.github/workflows/ci.yml`) runs all of the above on every push and pull
+request, and every step is blocking.
 
 ## API Overview
 
 - Base URL: `http://localhost:8080`
-- Major route groups: `/auth`, `/events`, `/users`, `/host`, `/halls`, `/host-categories`, `/profile`, `/reports`, `/admin`
+- Major route groups: `/auth`, `/events`, `/users`, `/host`, `/halls`, `/host-categories`, `/profile`, `/reports`, `/admin`, `/webhook`, `/health`
 
 ## Notes
 
-- CORS is enabled to allow the frontend to call the backend in development.
-- MongoDB connection defaults to `mongodb://127.0.0.1:27017` (adjust in code or via config if needed).
-- Some session-related code is present but commented; current auth is JWT-based.
-
+- Authentication is JWT-based (`Authorization: Bearer <token>`); roles are `user`, `host` and `admin`.
+- Login is rate limited (failed attempts only); configure limits with `AUTH_RATE_LIMIT_MAX` / `RATE_LIMIT_MAX`.
 ## License
 
 This project is provided as-is for educational and portfolio use.

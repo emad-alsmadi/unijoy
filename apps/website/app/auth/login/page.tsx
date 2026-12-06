@@ -23,11 +23,13 @@ import { useAuth } from '@/context/AuthContext';
 import { Loading } from '@/components/ui/Loading';
 import { apiLogin } from '@/lib/api/api';
 import { loginFormSchema } from '@/lib/validation/loginSchema';
+import { useI18n } from '@/context/I18nContext';
 
 const Login = () => {
   const { token, login } = useAuth();
   const { toast } = useToast();
   const router = useRouter();
+  const { t } = useI18n();
   const [loading, setLoading] = useState(false);
   const form = useForm<z.infer<typeof loginFormSchema>>({
     resolver: zodResolver(loginFormSchema),
@@ -47,8 +49,8 @@ const Login = () => {
       });
     } catch (error: any) {
       toast({
-        title: 'Error',
-        description: error?.message || 'An unexpected error occurred.',
+        title: t('events.errorTitle', 'Error'),
+        description: error?.message || t('events.unexpectedError', 'An unexpected error occurred.'),
         variant: 'destructive',
       });
     } finally {
@@ -73,10 +75,10 @@ const Login = () => {
           transition={{ delay: 0.1 }}
         >
           <h1 className='text-3xl font-bold text-center text-white mb-2'>
-            Welcome back
+            {t('auth.welcomeBack', 'Welcome back')}
           </h1>
           <p className='text-center text-white/80 mb-8'>
-            Sign in to continue exploring events
+            {t('auth.signInToContinue', 'Sign in to continue exploring events')}
           </p>
 
           <Form {...form}>
@@ -90,7 +92,7 @@ const Login = () => {
                 name='email'
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className='text-white/90'>Email</FormLabel>
+                    <FormLabel className='text-white/90'>{t('auth.email', 'Email')}</FormLabel>
                     <FormControl>
                       <motion.div
                         whileHover={{ scale: 1.01 }}
@@ -98,7 +100,7 @@ const Login = () => {
                       >
                         <Mail className='absolute right-3 top-1/2 -translate-y-1/2 text-white/60' />
                         <Input
-                          placeholder='your@email.com'
+                          placeholder={t('auth.emailPlaceholder', 'your@email.com')}
                           className='w-full rounded-xl p-3 pr-10 bg-white/10 border-white/20 text-white placeholder-white/60 focus-visible:ring-4 focus-visible:ring-white/30'
                           {...field}
                         />
@@ -115,7 +117,7 @@ const Login = () => {
                 name='password'
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className='text-white/90'>Password</FormLabel>
+                    <FormLabel className='text-white/90'>{t('auth.password', 'Password')}</FormLabel>
                     <FormControl>
                       <motion.div
                         whileHover={{ scale: 1.01 }}
@@ -147,10 +149,10 @@ const Login = () => {
                 {form.formState.isSubmitting ? (
                   <div className='flex items-center justify-center'>
                     <Loader2 className='animate-spin mr-2' />
-                    Signing in...
+                    {t('auth.signingIn', 'Signing in...')}
                   </div>
                 ) : (
-                  'Sign In'
+                  t('auth.signIn', 'Sign In')
                 )}
               </motion.button>
             </form>
@@ -161,12 +163,12 @@ const Login = () => {
               whileHover={{ scale: 1.01 }}
               className='text-sm text-white/80'
             >
-              Forgot your password?{' '}
+              {t('auth.forgotPassword', 'Forgot your password?')}{' '}
               <Link
                 href='/auth/reset-password'
                 className='text-white font-medium underline underline-offset-4'
               >
-                Reset it here
+                {t('auth.resetItHere', 'Reset it here')}
               </Link>
             </motion.p>
             <motion.div whileHover={{ scale: 1.01 }}>
@@ -174,8 +176,8 @@ const Login = () => {
                 href='signup/user'
                 className='text-white/90 text-sm'
               >
-                Don't have an account?{' '}
-                <span className='font-semibold text-white'>Register now</span>
+                {t('auth.noAccount', "Don't have an account?")}{' '}
+                <span className='font-semibold text-white'>{t('auth.registerNow', 'Register now')}</span>
               </Link>
             </motion.div>
           </div>

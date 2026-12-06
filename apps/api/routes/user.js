@@ -1,7 +1,7 @@
 const express = require('express');
 const { body, param } = require('express-validator');
 
-const userController = require('../controllers/user');
+const userController = require('../controllers/user.controller');
 
 const isAuth = require('../middleware/is-auth');
 
@@ -21,10 +21,12 @@ router.post(
   isAuth,
   [
     param('eventId').isMongoId().withMessage('Invalid event ID'),
-    body('paymentIntentId')
-      .optional()
+    // Stripe Checkout Session id from the success URL (?session_id=cs_...).
+    // The session is verified server-side with Stripe; nothing else from the client is trusted.
+    body('sessionId')
       .isString()
-      .withMessage('Invalid paymentIntentId'),
+      .matches(/^cs_[A-Za-z0-9_]+$/)
+      .withMessage('A valid Stripe checkout sessionId is required'),
   ],
   userController.confirmRegistration
 );

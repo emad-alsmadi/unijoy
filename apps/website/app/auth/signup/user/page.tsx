@@ -20,17 +20,20 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 
 import { post } from '@/lib/api/base';
+import { useI18n } from '@/context/I18nContext';
+import { strongPasswordSchema } from '@/lib/validation/passwordSchema';
 
 const studentSchema = z.object({
-  name: z.string().min(3, 'Name must contain at least 3 characters'),
+  name: z.string().trim().min(3, 'Name must contain at least 3 characters').max(50),
   email: z.string().email('Invalid email address'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+  password: strongPasswordSchema,
 });
 
 const UserRegisterForm = () => {
   const { toast } = useToast();
   const {setUserId } = useAuth();
   const router = useRouter();
+  const { t } = useI18n();
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -59,7 +62,7 @@ const UserRegisterForm = () => {
       const data = await post<any>(`/auth/signup`, { ...values, role: 'user' });
       if (data) {
         toast({
-          title: '🎉 Registration Successful!',
+          title: t('signup.successTitle', '🎉 Registration Successful!'),
           description: data.message,
           className: 'bg-emerald-600 text-white border-0',
         });
@@ -69,8 +72,8 @@ const UserRegisterForm = () => {
       }
     } catch (error: any) {
       toast({
-        title: 'Registration Failed',
-        description: error.message || 'An unexpected error occurred.',
+        title: t('signup.failedTitle', 'Registration Failed'),
+        description: error.message || t('events.unexpectedError', 'An unexpected error occurred.'),
         variant: 'destructive',
       });
     } finally {
@@ -125,9 +128,9 @@ const UserRegisterForm = () => {
                 animate={{ opacity: 1 }}
                 className='text-3xl font-bold text-white mb-2'
               >
-                Student Registration
+                {t('signup.userTitle', 'Student Registration')}
               </motion.h1>
-              <p className='text-white/80'>Join our academic community</p>
+              <p className='text-white/80'>{t('signup.joinCommunity', 'Join our academic community')}</p>
             </motion.div>
 
             <Form {...form}>
@@ -145,11 +148,11 @@ const UserRegisterForm = () => {
                     name='name'
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className='text-white/80'>Name</FormLabel>
+                        <FormLabel className='text-white/80'>{t('signup.name', 'Name')}</FormLabel>
                         <FormControl>
                           <div className='relative'>
                             <Input
-                              placeholder={'Enter your Name'}
+                              placeholder={t('signup.enterName', 'Enter your Name')}
                               {...field}
                               className='pl-10 bg-white/5 border-white/20 text-white'
                             />
@@ -176,8 +179,8 @@ const UserRegisterForm = () => {
                         <FormItem>
                           <FormLabel className='text-white/80'>
                             {fieldName === 'email'
-                              ? 'University Email'
-                              : 'Password'}
+                              ? t('signup.universityEmail', 'University Email')
+                              : t('auth.password', 'Password')}
                           </FormLabel>
                           <FormControl>
                             <div className='relative'>
@@ -189,7 +192,7 @@ const UserRegisterForm = () => {
                                 }
                                 placeholder={
                                   fieldName === 'email'
-                                    ? 'student@university.edu'
+                                    ? t('signup.universityEmailPlaceholder', 'student@university.edu')
                                     : '••••••••'
                                 }
                                 {...field}
@@ -224,10 +227,10 @@ const UserRegisterForm = () => {
                           transition={{ duration: 1, repeat: Infinity }}
                           className='h-5 w-5 border-2 border-white/50 border-t-transparent rounded-full'
                         />
-                        Processing...
+                        {t('signup.processing', 'Processing...')}
                       </div>
                     ) : (
-                      'Create Account'
+                      t('signup.createAccount', 'Create Account')
                     )}
                   </Button>
                 </motion.div>
@@ -238,7 +241,7 @@ const UserRegisterForm = () => {
                   </div>
                   <div className='relative flex justify-center'>
                     <span className='px-4 bg-transparent text-white/60 text-sm'>
-                      Or continue with
+                      {t('signup.orContinueWith', 'Or continue with')}
                     </span>
                   </div>
                 </div>
@@ -274,23 +277,23 @@ const UserRegisterForm = () => {
                 </div>
 
                 <p className='text-center text-white/70 text-sm'>
-                  Already have an account?{' '}
+                  {t('signup.alreadyHaveAccount', 'Already have an account?')}{' '}
                   <motion.a
                     href='/auth/login'
                     className='text-purple-400 hover:text-purple-300 underline underline-offset-4'
                     whileHover={{ scale: 1.05 }}
                   >
-                    Sign in here
+                    {t('signup.signInHere', 'Sign in here')}
                   </motion.a>
                 </p>
                 <p className='text-center text-white/70 text-sm'>
-                  Are you Host ?{' '}
+                  {t('signup.areYouHost', 'Are you Host?')}{' '}
                   <motion.a
                     href='/auth/signup/host'
                     className='text-purple-400 hover:text-purple-300 underline underline-offset-4'
                     whileHover={{ scale: 1.05 }}
                   >
-                    Sign up here
+                    {t('signup.signUpHere', 'Sign up here')}
                   </motion.a>
                 </p>
               </form>

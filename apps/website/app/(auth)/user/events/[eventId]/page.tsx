@@ -30,12 +30,14 @@ const Loading = dynamic(
   }
 );
 import { fetchEvent } from '@/lib/api/events';
+import { useI18n } from '@/context/I18nContext';
 const NotFound = dynamic(() => import('@/components/ui/NotFound'));
 const EventDetails = dynamic(() => import('@/components/ui/eventDetials'));
 
 export default function EventDetailsPage() {
   const params = useParams();
   const { token, userRole } = useAuth();
+  const { t } = useI18n();
 
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
@@ -62,7 +64,7 @@ export default function EventDetailsPage() {
           userRole={userRole}
         />
       ) : (
-        <NotFound message='Event not found' />
+        <NotFound message={t('events.eventNotFound', 'Event not found')} />
       )}
     </>
   );

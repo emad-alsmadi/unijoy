@@ -10,23 +10,23 @@ import {
 } from 'lucide-react';
 
 export const adminSidbarItems = [
-  { href: '/admin/events', icon: Home, label: 'Home' },
-  { href: '/admin/events', icon: CalendarCheck, label: 'Events' },
+  { href: '/admin/dashboard', icon: Home, label: 'admin.sidebar.home' },
+  { href: '/admin/events', icon: CalendarCheck, label: 'admin.sidebar.events' },
   {
     href: '/admin/categories',
     icon: Building2,
-    label: 'Host Categories',
+    label: 'admin.sidebar.hostCategories',
   },
-  { href: '/admin/users', icon: Users, label: 'Users' },
-  { href: '/admin/hall', icon: University, label: 'Hall' },
-  { href: '/admin/settings', icon: Settings, label: 'Settings' },
+  { href: '/admin/users', icon: Users, label: 'admin.sidebar.users' },
+  { href: '/admin/hall', icon: University, label: 'admin.sidebar.hall' },
+  { href: '/admin/settings', icon: Settings, label: 'admin.sidebar.settings' },
 ];
 export const hostSidbarItems = [
-  { href: '/', icon: Home, label: 'Home' },
-  { href: '/host/events', icon: CalendarCheck, label: 'Events' },
+  { href: '/', icon: Home, label: 'admin.sidebar.home' },
+  { href: '/host/events', icon: CalendarCheck, label: 'admin.sidebar.events' },
   {
     href: '/host/registered-users',
     icon: User,
-    label: 'Registered Users',
+    label: 'admin.sidebar.registeredUsers',
   },
 ];

@@ -3,14 +3,15 @@ require('dotenv').config();
 const path = require('path');
 
 const express = require('express');
-const bodyParser = require('body-parser');
 const mongoose = require('mongoose');
-const session = require('express-session');
-const MongoDBStore = require('connect-mongodb-store')(session);
-const csrf = require('csurf');
-const flash = require('connect-flash');
-const multer = require('multer'); // Re-added for image upload to external services
-const cron = require('node-cron');
+const multer = require('multer');
+const helmet = require('helmet');
+const cors = require('cors');
+
+const logger = require('./utils/loggers/winston');
+const errorHandler = require('./middleware/error-handler');
+const { corsOptions } = require('./middleware/cors.config');
+const { apiLimiter, authLimiter } = require('./middleware/rate-limit');
 
 const adminRoutes = require('./routes/admin');
 const authRoutes = require('./routes/auth');
@@ -21,93 +22,85 @@ const eventRoutes = require('./routes/event');
 const userRoutes = require('./routes/user');
 const profileRoutes = require('./routes/profile');
 const reportRoutes = require('./routes/report');
-
-const User = require('./models/user');
+const webhookHandler = require('./routes/webhook');
 
 const MONGODB_URI =
   process.env.MONGODB_URI ||
   process.env.MONGO_URL ||
-  'mongodb://127.0.0.1:27017';
+  'mongodb://127.0.0.1:27017'; // same default as before the refactor (keeps existing local data)
 
 const PORT = Number(process.env.PORT) || 8080;
+const isProduction = process.env.NODE_ENV === 'production';
+
+// Refuse to boot in production with the insecure fallback JWT secret.
+if (isProduction && !process.env.JWT_SECRET) {
+  logger.error('JWT_SECRET is not set. Refusing to start in production.');
+  process.exit(1);
+}
 
 const app = express();
 
-// OpenAPI documentation — served only in non-production to avoid exposing
-// the API surface in production. Set API_DOCS_ENABLED=true to override.
-if (
-  process.env.NODE_ENV !== 'production' ||
-  process.env.API_DOCS_ENABLED === 'true'
-) {
-  const swaggerUi = require('swagger-ui-express');
-  const YAML = require('yamljs');
-  const swaggerDocument = YAML.load(path.join(__dirname, 'openapi.yaml'));
-  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
-}
+// Behind Render / Vercel / nginx: needed for correct client IPs (rate limiting).
+app.set('trust proxy', 1);
 
-// const store = new MongoDBStore({
-//   uri: MONGODB_URI,
-//   collection: 'sessions'
-// });
-// const csrfProtection = csrf();
+// ---------- Security & CORS (before body parsers so headers survive parser errors) ----------
+app.use(
+  helmet({
+    // Event images under /images are loaded cross-origin by the website.
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  })
+);
+app.use(cors(corsOptions));
 
-// File upload configuration for memory storage (will be uploaded to external services)
-const fileStorage = multer.memoryStorage();
-
-const fileFilter = (req, file, cb) => {
-  if (
-    file.mimetype === 'image/png' ||
-    file.mimetype === 'image/jpg' ||
-    file.mimetype === 'image/jpeg'
-  ) {
-    cb(null, true);
-  } else {
-    cb(null, false);
-  }
-};
-
-// CORS: place before any body parsers so headers are included even on parser errors
-app.use((req, res, next) => {
-  const frontendOrigin =
-    process.env.FRONTEND_ORIGIN ||
-    process.env.FRONTEND_BASE_URL ||
-    'http://localhost:3000';
-
-  // Set CORS headers for all responses
-  res.setHeader('Access-Control-Allow-Origin', frontendOrigin);
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Vary', 'Origin');
-  res.setHeader(
-    'Access-Control-Allow-Methods',
-    'GET, POST, PUT, PATCH, DELETE, OPTIONS'
-  );
-  res.setHeader(
-    'Access-Control-Allow-Headers',
-    'Content-Type, Authorization, X-Requested-With'
-  );
-
-  // Handle preflight requests
-  if (req.method === 'OPTIONS') {
-    return res.status(204).end();
-  }
-  next();
+// ---------- Health check (not rate limited; used by Docker / Render) ----------
+app.get('/health', (req, res) => {
+  const dbUp = mongoose.connection.readyState === 1;
+  res.status(dbUp ? 200 : 503).json({
+    status: dbUp ? 'ok' : 'degraded',
+    db: dbUp ? 'connected' : 'disconnected',
+    uptime: process.uptime(),
+  });
 });
 
-app.use(bodyParser.urlencoded({ extended: true, limit: '10mb' }));
-app.use(bodyParser.json({ limit: '10mb' }));
-// Multer configuration for memory storage (files will be uploaded to external services)
+// ---------- Stripe webhook: must receive the RAW body for signature verification ----------
+app.post('/webhook', express.raw({ type: 'application/json' }), webhookHandler);
+
+// ---------- Body parsing & uploads ----------
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.json({ limit: '10mb' }));
+
+const imageFilter = (req, file, cb) => {
+  cb(null, ['image/png', 'image/jpg', 'image/jpeg', 'image/webp'].includes(file.mimetype));
+};
 app.use(
   multer({
-    storage: fileStorage,
-    fileFilter: fileFilter,
-    limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+    storage: multer.memoryStorage(), // uploaded to external image hosting by ImageUploadService
+    fileFilter: imageFilter,
+    limits: { fileSize: 10 * 1024 * 1024 },
   }).single('image')
 );
-// app.use(express.static(path.join(__dirname, 'public')));
+
 app.use('/images', express.static(path.join(__dirname, 'images')));
 
+// ---------- API docs (non-production unless explicitly enabled) ----------
+if (!isProduction || process.env.API_DOCS_ENABLED === 'true') {
+  try {
+    const swaggerUi = require('swagger-ui-express');
+    const YAML = require('yamljs'); // devDependency: absent in production images
+    const swaggerDocument = YAML.load(path.join(__dirname, 'openapi.yaml'));
+    app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+  } catch (err) {
+    logger.warn(`API docs disabled: ${err.message}`);
+  }
+}
+
+// ---------- Rate limiting ----------
+app.use(apiLimiter);
+app.use('/auth', authLimiter);
+
+// ---------- Routes ----------
 app.use('/admin', adminRoutes);
-app.use('/host', eventManagementRoutes);
+app.use('/host', eventManagementRoutes); // /host/events ... (used by the website)
 app.use('/auth', authRoutes);
 app.use('/halls', hallRoutes);
 app.use('/host-categories', hostCategoriesRoutes);
@@ -116,59 +109,49 @@ app.use('/users', userRoutes);
 app.use('/profile', profileRoutes);
 app.use('/reports', reportRoutes);
 
-// app.use(
-//   session({
-//     secret: 'my secret ',
-//     resave: false,
-//     saveUninitialized: false,
-//     store: store
-//   })
-// );
-// app.use(csrfProtection);
-// app.use(flash());
-
-// app.use((req, res, next) => {
-//   res.locals.isAuthenticated = req.session.isLoggedIn;
-//   res.locals.csrfToken = req.csrfToken();
-//   next();
-// });
-
-// app.use((req, res, next) => {
-//   if (!req.session.user) {
-//     return next();
-//   }
-//   User.findById(req.session.user._id)
-//     .then(user => {
-//       if(!user){
-//         return next();
-//       }
-//       req.user = user;
-//       next();
-//     })
-//     .catch(err => {
-//       next(new Error(err));
-//     });
-// });
-
-// app.use('/admin', adminRoutes.routes);
-// app.use(shopRoutes);
-// app.use(authRoutes);
-
-// app.get('/500', errorController.get500);
-
-app.use((error, req, res, next) => {
-  console.log(error);
-  const status = error.statusCode || 500;
-  const message = error.message;
-  const data = error.data;
-  res.status(status).json({ message: message, data: data });
+// ---------- 404 & errors ----------
+app.use((req, res) => {
+  res.status(404).json({ success: false, message: `Route not found: ${req.method} ${req.originalUrl}` });
 });
 
-mongoose
-  .connect(MONGODB_URI)
-  .then((result) => {
-    app.listen(PORT);
+app.use((err, req, res, next) => {
+  const isClientError = ['CastError', 'ValidationError'].includes(err.name);
+  if (!isClientError && (!err.statusCode || err.statusCode >= 500)) {
+    logger.error(`${req.method} ${req.originalUrl} - ${err.stack || err.message}`);
+  }
+  errorHandler(err, req, res, next);
+});
 
-    require('./jobs/freeExpiredHalls');
-  })
-  .catch((err) => console.log(err));
+// ---------- Startup ----------
+async function start() {
+  try {
+    await mongoose.connect(MONGODB_URI);
+    logger.info('Connected to MongoDB');
+  } catch (err) {
+    logger.error(`MongoDB connection failed: ${err.message}`);
+    process.exit(1);
+  }
+
+  const server = app.listen(PORT, () => {
+    logger.info(`Server running on port ${PORT}`);
+  });
+
+  // Hourly job that frees halls whose reservations have ended.
+  require('./jobs/freeExpiredHalls');
+
+  const shutdown = (signal) => {
+    logger.info(`${signal} received, shutting down...`);
+    server.close(() => {
+      mongoose.connection.close(false).finally(() => process.exit(0));
+    });
+    setTimeout(() => process.exit(1), 10000).unref();
+  };
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+}
+
+if (require.main === module) {
+  start();
+}
+
+module.exports = app;

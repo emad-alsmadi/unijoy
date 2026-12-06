@@ -16,6 +16,7 @@ import {
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
 import ErrorState from '@/components/ui/ErrorState';
+import { useI18n } from '@/context/I18nContext';
 
 const SearchInput = dynamic(() => import('@/components/ui/SearchInput'));
 const NotFound = dynamic(() => import('@/components/ui/NotFound'));
@@ -36,6 +37,7 @@ export default function HallsClient({
   perPage: number;
 }) {
   const { token } = useAuth();
+  const { t } = useI18n();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery] = useDebounce(searchQuery, 300);
@@ -119,7 +121,7 @@ export default function HallsClient({
       ) : isError ? (
         <div className='p-6'>
           <ErrorState
-            title='Could not load halls'
+            title={t('halls.loadError', 'Could not load halls')}
             error={error}
             onRetry={() => refetch()}
           />
@@ -139,12 +141,12 @@ export default function HallsClient({
                 onValueChange={(v) => setStatusFilter(v as any)}
               >
                 <SelectTrigger className='w-full md:w-[180px] bg-white/60 backdrop-blur border-purple-200'>
-                  <SelectValue placeholder='Status' />
+                  <SelectValue placeholder={t('halls.status', 'Status')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value='all'>All status</SelectItem>
-                  <SelectItem value='available'>Available</SelectItem>
-                  <SelectItem value='reserved'>Reserved</SelectItem>
+                  <SelectItem value='all'>{t('halls.allStatus', 'All status')}</SelectItem>
+                  <SelectItem value='available'>{t('halls.available', 'Available')}</SelectItem>
+                  <SelectItem value='reserved'>{t('halls.reserved', 'Reserved')}</SelectItem>
                 </SelectContent>
               </Select>
 
@@ -153,10 +155,10 @@ export default function HallsClient({
                 onValueChange={(v) => setCapacityFilter(v as any)}
               >
                 <SelectTrigger className='w-full md:w-[200px] bg-white/60 backdrop-blur border-purple-200'>
-                  <SelectValue placeholder='Capacity' />
+                  <SelectValue placeholder={t('halls.capacity', 'Capacity')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value='all'>All capacities</SelectItem>
+                  <SelectItem value='all'>{t('halls.allCapacities', 'All capacities')}</SelectItem>
                   <SelectItem value='lt100'>&lt; 100</SelectItem>
                   <SelectItem value='100to300'>100 - 300</SelectItem>
                   <SelectItem value='gt300'>&gt; 300</SelectItem>
@@ -186,11 +188,13 @@ export default function HallsClient({
               />
             </>
           ) : (
-            <NotFound message='The Hall are not found' />
+            <NotFound message={t('halls.notFound', 'The Halls are not found')} />
           )}
 
           {!!totalItems && (
-            <div className='text-sm text-gray-600'>Total: {totalItems}</div>
+            <div className='text-sm text-gray-600'>
+              {t('halls.total', 'Total: {count}', { count: totalItems })}
+            </div>
           )}
         </div>
       )}

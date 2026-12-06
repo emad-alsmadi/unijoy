@@ -5,7 +5,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import EventCard from './EventCard';
 import { EventCategory } from '@/types';
- 
+import { get } from '@/lib/api/base';
+
 
 const PastEvents = () => {
 
@@ -19,14 +20,9 @@ const PastEvents = () => {
             setLoading(true);
 
             try {
-                const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/events?type=past`,
-                    {
-                        method: "GET",
-                        credentials: "include",
-                    }
-                );
-                const data = await res.json();            
-                setEvents(data.events || []);
+                // Shared API client: goes through the same-origin /api/backend proxy in the browser.
+                const data = await get<{ events?: EventCategory[] }>('/events?type=past');
+                setEvents(data?.events || []);
             } catch (error: any) {
                 // Handle connection errors or unexpected errors.
                 toast({

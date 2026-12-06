@@ -22,6 +22,7 @@ import {
   keepPreviousData,
 } from '@tanstack/react-query';
 import { del } from '@/lib/api/base';
+import { fetchAdminStats } from '@/lib/api/adminStats';
 import {
   Calendar,
   Plus,
@@ -64,7 +65,7 @@ const SignupTrendChart = dynamic(
   () => import('@/components/admin/users/SignupTrendChart'),
   { ssr: false },
 );
-const { Tabs, TabsList, TabsTrigger } = await import('@/components/ui/tabs');
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { StatCard } from '@/components/ui/StatCard';
 import NotFound from '@/components/ui/NotFound';
 import { Loading } from '@/components/ui/Loading';
@@ -186,6 +187,7 @@ export default function AdminEventsClient({
         className: 'bg-green-600 text-white border-0',
       });
       queryClient.invalidateQueries({ queryKey: ['events', 'admin'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
       setIsDeleteDialogOpen(false);
       setSelectedEvent(null);
     },
@@ -203,18 +205,27 @@ export default function AdminEventsClient({
     deleteMutation.mutate(selectedEvent._id as string);
   };
 
-  const approvedCount = events.filter((e) => e.status === 'approved').length;
-  const pendingCount = events.filter((e) => e.status === 'pending').length;
-  const rejectedCount = events.filter((e) => e.status === 'rejected').length;
+  // Platform-wide counts from the API (the event list above is only one page).
+  const { data: stats } = useQuery({
+    queryKey: ['admin-stats', token],
+    queryFn: () => fetchAdminStats(token),
+    enabled: Boolean(token),
+  });
+  const approvedCount =
+    stats?.events.approved ?? events.filter((e) => e.status === 'approved').length;
+  const pendingCount =
+    stats?.events.pending ?? events.filter((e) => e.status === 'pending').length;
+  const rejectedCount =
+    stats?.events.rejected ?? events.filter((e) => e.status === 'rejected').length;
   const kpis = useMemo(() => {
-    const total = events.length;
+    const total = approvedCount + pendingCount + rejectedCount;
     return [
-      { title: 'Approved', value: approvedCount, change: '+0%', icon: Check },
-      { title: 'Rejected', value: rejectedCount, change: '-0%', icon: X },
-      { title: 'Pending', value: pendingCount, change: '+0%', icon: Clock },
-      { title: 'Total', value: total, change: '+0%', icon: Activity },
+      { title: 'Approved', value: approvedCount, change: '', icon: Check },
+      { title: 'Rejected', value: rejectedCount, change: '', icon: X },
+      { title: 'Pending', value: pendingCount, change: '', icon: Clock },
+      { title: 'Total', value: total, change: '', icon: Activity },
     ];
-  }, [events, approvedCount, rejectedCount, pendingCount]);
+  }, [approvedCount, rejectedCount, pendingCount]);
 
   const trendData = useMemo(() => {
     const map = new Map<string, number>();
@@ -503,6 +514,7 @@ export default function AdminEventsClient({
           setEvents((prev) =>
             prev.map((e) => (e._id === updatedEvent._id ? updatedEvent : e)),
           );
+          queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
           setIsStatusDialogOpen(false);
           setSelectedEvent(null);
         }}

@@ -12,8 +12,10 @@ import { motion } from 'framer-motion';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
+import { useI18n } from '@/context/I18nContext';
 
 export default function ContactPage() {
+  const { t } = useI18n();
   return (
     <div className='bg-gradient-to-br from-purple-600 to-blue-500 text-white min-h-screen p-6'>
       {/* Header */}
@@ -23,9 +25,9 @@ export default function ContactPage() {
         transition={{ duration: 0.6 }}
         className='text-center mb-12'
       >
-        <h1 className='text-4xl md:text-5xl font-bold mb-2'>Get in Touch</h1>
+        <h1 className='text-4xl md:text-5xl font-bold mb-2'>{t('contactInfo.heading', 'Get in Touch')}</h1>
         <p className='text-lg md:text-xl text-white/80'>
-          We&apos;d love to hear from you!
+          {t('contactInfo.subheading', "We'd love to hear from you!")}
         </p>
       </motion.div>
 
@@ -38,23 +40,23 @@ export default function ContactPage() {
       >
         <InfoCard
           icon={<Phone />}
-          title='Phone'
+          title={t('contactInfo.phone', 'Phone')}
           text='+963 996 171 681'
         />
         <InfoCard
           icon={<Mail />}
-          title='Email'
+          title={t('contactInfo.email', 'Email')}
           text='contact@unijoy.com'
         />
         <InfoCard
           icon={<MapPin />}
-          title='Location'
-          text='Damascus, Syria'
+          title={t('contactInfo.location', 'Location')}
+          text={t('contactInfo.locationValue', 'Damascus, Syria')}
         />
         <InfoCard
           icon={<Clock />}
-          title='Hours'
-          text='Sun - Thu, 9AM - 4PM'
+          title={t('contactInfo.hours', 'Hours')}
+          text={t('contactInfo.hoursValue', 'Sun - Thu, 9AM - 4PM')}
         />
       </motion.div>
 
@@ -66,25 +68,25 @@ export default function ContactPage() {
         className='bg-white rounded-xl p-6 md:p-10 max-w-4xl mx-auto shadow-lg text-black'
       >
         <h2 className='text-2xl font-bold mb-6 text-center text-purple-700'>
-          Send us a Message
+          {t('contactInfo.sendMessage', 'Send us a Message')}
         </h2>
         <form className='grid gap-6'>
           <Input
-            placeholder='Your Name'
+            placeholder={t('contactInfo.yourName', 'Your Name')}
             className='bg-gray-100'
           />
           <Input
             type='email'
-            placeholder='Your Email'
+            placeholder={t('contactInfo.yourEmail', 'Your Email')}
             className='bg-gray-100'
           />
           <Textarea
-            placeholder='Your Message...'
+            placeholder={t('contactInfo.yourMessage', 'Your Message...')}
             className='bg-gray-100'
             rows={5}
           />
           <Button className='bg-gradient-to-r from-purple-600 to-blue-500 text-white w-full hover:opacity-90'>
-            Send Message
+            {t('contactInfo.submit', 'Send Message')}
           </Button>
         </form>
       </motion.div>
@@ -94,7 +96,7 @@ export default function ContactPage() {
         {/* Map */}
         <div className='rounded-xl overflow-hidden shadow-lg'>
           <iframe
-            title='Location'
+            title={t('contactInfo.location', 'Location')}
             src='https://maps.google.com/maps?q=damascus&t=&z=13&ie=UTF8&iwloc=&output=embed'
             className='w-full h-80 border-0'
             loading='lazy'
@@ -103,7 +105,7 @@ export default function ContactPage() {
 
         {/* Social Links */}
         <div className='flex flex-col items-center justify-center space-y-6'>
-          <h3 className='text-2xl font-semibold'>Follow Us</h3>
+          <h3 className='text-2xl font-semibold'>{t('contactInfo.followUs', 'Follow Us')}</h3>
           <div className='flex gap-6'>
             <a
               href='#'

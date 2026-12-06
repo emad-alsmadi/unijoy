@@ -5,10 +5,72 @@ info:
   description: API documentation for Unijoy platform
   contact:
     name: Unijoy Development Team
-server:
-  url: http://localhost:8080
-  description: Local development server
+  license:
+    name: MIT
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+  - url: https://api.unijoy.example.com
+    description: Production server
 paths:
+  /api/health:
+    get:
+      summary: Check API health status
+      operationId: getHealth
+      tags: [System]
+      responses:
+        '200':
+          description: API is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    description: Health status
+                  timestamp:
+                    type: string
+                    format: date-time
+                    description: Response timestamp
+                  uptime:
+                    type: number
+                    description: Server uptime in seconds
+                  requestId:
+                    type: string
+                    description: Request ID for tracing
+  /api/v1/health:
+    get:
+      summary: Check API health status (v1)
+      operationId: getV1Health
+      tags: [System]
+      responses:
+        '200':
+          description: API is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    description: Request success flag
+                  data:
+                    type: object
+                    properties:
+                      status:
+                        type: string
+                        description: Health status
+                      timestamp:
+                        type: string
+                        format: date-time
+                        description: Response timestamp
+                      uptime:
+                        type: number
+                        description: Server uptime in seconds
+                  requestId:
+                    type: string
+                    description: Request ID for tracing
   /api/auth/register:
     post:
       summary: Register a new user
@@ -21,8 +83,8 @@ paths:
             schema:
               $ref: '#/components/schemas/AuthRegisterRequest'
       responses:
-        '200':
-          description: Registration successful
+        '201':
+          description: User registered successfully
         '400':
           description: Bad request - validation error
   /api/auth/login:
@@ -63,14 +125,80 @@ paths:
           description: User profile retrieved
         '401':
           description: Unauthorized
+  /api/v1/events:
+    get:
+      summary: Get events by host with pagination
+      operationId: getHostEventsV1
+      tags: [Events]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            description: Page number
+        - name: perPage
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 2
+            description: Items per page
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+            description: Filter by 'upcoming' or 'past'
+      responses:
+        '200':
+          description: Paginated host events
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      events:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/EventSummary'
+                      totalItems:
+                        type: integer
+                      currentPage:
+                        type: integer
+                      totalPages:
+                        type: integer
   /api/events:
     get:
-      summary: Get all events
-      operationId: getEvents
+      summary: Get all events (public approved)
+      operationId: getAllApprovedEvents
       tags: [Events]
       responses:
         '200':
-          description: List of events retrieved
+          description: List of approved events
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/EventSummary'
   /api/events/{id}:
     get:
       summary: Get event by ID
@@ -85,8 +213,26 @@ paths:
       responses:
         '200':
           description: Event details
+        '401':
+          description: Not authorized
         '404':
           description: Event not found
+  /api/events/approved/{id}:
+    get:
+      summary: Get single approved event
+      operationId: getSingleApprovedEvent
+      tags: [Events]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Event details if approved
+        '404':
+          description: Event not found or not approved
   /api/halls:
     get:
       summary: Get all halls
@@ -131,15 +277,50 @@ components:
     ErrorResponse:
       type: object
       properties:
+        success:
+          type: boolean
         message:
           type: string
           description: Error message
         data:
           type: object
           description: Additional error data
+          nullable: true
+    EventSummary:
+      type: object
+      properties:
+        _id:
+          type: string
+          description: Event ID
+        title:
+          type: string
+          description: Event title
+        description:
+          type: string
+          description: Event description
+        date:
+          type: string
+          format: date
+          description: Event date
+        image:
+          type: string
+          format: uri
+          description: Event image URL
+        capacity:
+          type: integer
+          description: Maximum capacity
+        price:
+          type: number
+          description: Event price
+        status:
+          type: string
+          description: Event status ('pending', 'approved')
 security:
   - bearerAuth: []
+  - apiKey: []
 tags:
+  - name: System
+    description: System and health check routes
   - name: Auth
     description: Authentication routes
   - name: Users

@@ -10,6 +10,7 @@ import {
     University,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useI18n } from '@/context/I18nContext';
 
 export interface AdminSidebarProps {
     sidebarOpen: boolean;
@@ -17,24 +18,26 @@ export interface AdminSidebarProps {
 }
 
 const AdminSidebar = ({ sidebarOpen, setSidebarOpen }: AdminSidebarProps) => {
-    const navItems = [
-        { href: '/admin/dashboard', icon: <LayoutDashboard />, label: 'Dashboard' },
-        { href: '/admin/events', icon: <CalendarCheck />, label: 'Events' },
-        { href: '/admin/hostCategories', icon: <Building2 />, label: 'Host Categories' },
-        { href: '/admin/users', icon: <Users />, label: 'Users' },
-        { href: '/admin/hall', icon: <University />, label: 'Hall' },
-        { href: '/admin/settings', icon: <Settings />, label: 'Settings' }
-    ];
-      const { logout } = useAuth();
-      const handleLogout = () => {
+    const { t } = useI18n();
+    const { logout } = useAuth();
+    const handleLogout = () => {
         logout();
-      };
+    };
+
+    const navItems = [
+        { href: '/admin/dashboard', icon: <LayoutDashboard />, label: t('dashboard.sidebar.home') },
+        { href: '/admin/events', icon: <CalendarCheck />, label: t('dashboard.sidebar.events') },
+        { href: '/admin/categories', icon: <Building2 />, label: t('dashboard.sidebar.hostCategories') },
+        { href: '/admin/users', icon: <Users />, label: t('dashboard.sidebar.users') },
+        { href: '/admin/hall', icon: <University />, label: t('dashboard.sidebar.hall') },
+        { href: '/admin/settings', icon: <Settings />, label: t('dashboard.sidebar.settings') }
+    ];
 
     return (
       <div className='h-full flex flex-col'>
         {/* العنوان */}
         <div className='p-4 border-b'>
-          <h1 className='text-xl font-bold'>UniJoy Admin</h1>
+          <h1 className='text-xl font-bold'>{t('admin.sidebar.title', 'UniJoy Admin')}</h1>
         </div>
 
         {/* عناصر التنقل */}
@@ -55,7 +58,7 @@ const AdminSidebar = ({ sidebarOpen, setSidebarOpen }: AdminSidebarProps) => {
         <div className='p-4 border-t'>
           <button className='w-full flex items-center gap-3 p-3 hover:bg-blue-700 rounded-lg'>
             <LogOut className='w-5 h-5' />
-            <span onClick={handleLogout}>Logout</span>
+            <span onClick={handleLogout}>{t('common.logout', 'Logout')}</span>
           </button>
         </div>
       </div>

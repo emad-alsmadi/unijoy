@@ -48,6 +48,7 @@ import {
 } from '@/components/ui/popover';
 import { useAuth } from '@/context/AuthContext';
 import { API_BASE_URL } from '@/lib/api/base';
+import { useI18n } from '@/context/I18nContext';
 
 // تعريفات الحركات
 const containerVariants = {
@@ -92,6 +93,7 @@ const filterLabels = [
 const HostDashboard = () => {
   const { token } = useAuth();
   const { toast } = useToast();
+  const { t } = useI18n();
   const [flag, setFlag] = useState(false);
   const [events, setEvents] = useState<EventCategory[]>([]);
   const [date, setDate] = useState<Date | undefined>(new Date());
@@ -144,14 +146,14 @@ const HostDashboard = () => {
       document.body.removeChild(a);
 
       toast({
-        title: 'Invoice downloaded',
-        description: 'The invoice has been successfully downloaded.',
+        title: t('hostDashboard.invoiceDownloaded', 'Invoice downloaded'),
+        description: t('hostDashboard.invoiceDownloadedDesc', 'The invoice has been successfully downloaded.'),
         className: 'bg-green-500 text-white',
       });
     } catch (error: any) {
       toast({
-        title: 'Error',
-        description: error?.message || 'Failed to download invoice',
+        title: t('events.errorTitle', 'Error'),
+        description: error?.message || t('hostDashboard.invoiceDownloadFailed', 'Failed to download invoice'),
         className: 'bg-red-600 text-white border-0',
       });
       console.log(error.message);
@@ -189,15 +191,15 @@ const HostDashboard = () => {
 
       if (response.ok) {
         toast({
-          title: 'Fetch event Successfully',
-          description: data.message || 'Failed to load events',
+          title: t('hostDashboard.fetchSuccess', 'Fetch event Successfully'),
+          description: data.message || t('hostDashboard.loadFailed', 'Failed to load events'),
           className: 'bg-green-500 text-white',
         });
       }
     } catch (err: any) {
       toast({
-        title: 'Fetch Error',
-        description: 'Something went wrong. Please try again.',
+        title: t('hostDashboard.fetchError', 'Fetch Error'),
+        description: t('hostDashboard.somethingWrong', 'Something went wrong. Please try again.'),
         variant: 'destructive',
       });
     } finally {
@@ -265,7 +267,7 @@ const HostDashboard = () => {
       const data = await response.json();
       setEvents(data.events);
       toast({
-        title: 'Event Deleted',
+        title: t('hostDashboard.eventDeleted', 'Event Deleted'),
         description: data.message,
         className: 'bg-blue-600 text-white border-0',
       });
@@ -274,8 +276,8 @@ const HostDashboard = () => {
       setSelectedEvent(null);
     } catch (err: any) {
       toast({
-        title: 'Error',
-        description: err?.message || 'An unexpected error occurred.',
+        title: t('events.errorTitle', 'Error'),
+        description: err?.message || t('events.unexpectedError', 'An unexpected error occurred.'),
         className: 'bg-red-500 text-white border-0',
       });
     } finally {
@@ -303,10 +305,10 @@ const HostDashboard = () => {
         <Card className='bg-gradient-to-r from-purple-800 to-pink-700 text-white shadow-xl'>
           <div className='p-6'>
             <motion.h2 className='text-2xl md:text-3xl font-bold mb-2'>
-              Welcome back, Host!
+              {t('hostDashboard.welcomeBack', 'Welcome back, Host!')}
             </motion.h2>
             <p className='opacity-90 text-purple-100'>
-              Here's what's happening with your events today.
+              {t('hostDashboard.whatsHappening', "Here's what's happening with your events today.")}
             </p>
           </div>
         </Card>
@@ -319,25 +321,25 @@ const HostDashboard = () => {
       >
         {[
           {
-            title: 'Total Events',
+            title: t('hostDashboard.totalEvents', 'Total Events'),
             value: stats.totalEvents,
             icon: Ticket,
             trend: '+12%',
           },
           {
-            title: 'Upcoming',
+            title: t('hostDashboard.upcoming', 'Upcoming'),
             value: stats.upcomingEvents,
             icon: Calendar,
             trend: '+2',
           },
           {
-            title: 'Pending',
+            title: t('hostDashboard.pending', 'Pending'),
             value: stats.pendingEvents,
             icon: PendingIcon,
             trend: '+3',
           },
           {
-            title: 'Total Revenue',
+            title: t('hostDashboard.totalRevenue', 'Total Revenue'),
             icon: DollarSign,
             trend: '+15%',
           },
@@ -356,7 +358,7 @@ const HostDashboard = () => {
               <CardContent>
                 <div className='text-2xl font-bold'>{stat.value}</div>
                 <p className='text-xs text-muted-foreground'>
-                  {stat.trend} from last month
+                  {t('hostDashboard.trendFromLastMonth', '{trend} from last month', { trend: stat.trend })}
                 </p>
               </CardContent>
             </Card>
@@ -375,7 +377,7 @@ const HostDashboard = () => {
             <Search className='h-5 w-5 text-purple-400' />
           </div>
           <Input
-            placeholder='Search events...'
+            placeholder={t('hostDashboard.searchEvents', 'Search events...')}
             className='pl-10 pr-4 py-2 rounded-full border border-purple-300 focus:ring-2 focus:ring-purple-500 focus:border-transparent w-full'
             value={searchQuery}
             onChange={(e) => {
@@ -404,7 +406,7 @@ const HostDashboard = () => {
                 >
                   <div className='flex items-center gap-1 md:gap-2'>
                     <Icon className='h-3 w-3 md:h-4 md:w-4' />
-                    {label}
+                    {t(`hostDashboard.filter_${value}`, label)}
                   </div>
                 </TabsTrigger>
               ))}
@@ -423,7 +425,7 @@ const HostDashboard = () => {
               className='rounded-full gap-2'
             >
               <Calendar className='h-4 w-4' />
-              <span>Select Date</span>
+              <span>{t('hostDashboard.selectDate', 'Select Date')}</span>
             </Button>
           </PopoverTrigger>
           <PopoverContent
@@ -445,7 +447,7 @@ const HostDashboard = () => {
         {/* Create Event */}
         <Button className='bg-gradient-to-r from-purple-800 to-pink-700'>
           <Plus className='text-white'></Plus>
-          <Link href='/create'>Create Events</Link>
+          <Link href='/create'>{t('hostDashboard.createEvents', 'Create Events')}</Link>
         </Button>
       </motion.div>
 
@@ -506,7 +508,7 @@ const HostDashboard = () => {
                         >
                           <Link href={`/host/events/${event._id}`}>
                             <Eye className='h-4 w-4 mr-2' />
-                            View
+                            {t('hostDashboard.view', 'View')}
                           </Link>
                         </Button>
 
@@ -517,7 +519,7 @@ const HostDashboard = () => {
                         >
                           <Link href={`/host/events/${event._id}/edit`}>
                             <Edit className='h-4 w-4 mr-2' />
-                            Edit
+                            {t('hostDashboard.edit', 'Edit')}
                           </Link>
                         </Button>
 
@@ -530,11 +532,11 @@ const HostDashboard = () => {
                             disabled={downloadingReportPdf === event._id}
                           >
                             {downloadingReportPdf === event._id ? (
-                              'Downloading...'
+                              t('hostDashboard.downloading', 'Downloading...')
                             ) : (
                               <>
                                 <Download className='h-4 w-4 mr-2' />
-                                Report
+                                {t('hostDashboard.report', 'Report')}
                               </>
                             )}
                           </Button>
@@ -553,33 +555,35 @@ const HostDashboard = () => {
                               onClick={() => setSelectedEvent(event)}
                             >
                               <Delete className='h-4 w-4 mr-2' />
-                              Delete
+                              {t('hostDashboard.delete', 'Delete')}
                             </Button>
                           </DialogTrigger>
 
                           <DialogContent className='max-w-md'>
                             <DialogTitle className='text-red-600'>
-                              Confirm deletion
+                              {t('hostDashboard.confirmDeletion', 'Confirm deletion')}
                             </DialogTitle>
                             <DialogDescription className='text-gray-600'>
-                              Are you sure you want to delete the event{' '}
+                              {t('hostDashboard.confirmDeleteEvent', 'Are you sure you want to delete the event')}{' '}
                               <strong> {selectedEvent?.title}</strong> ?
                               <br />
                               <span className='text-sm text-red-500'>
-                                This action cannot be undone once executed ⚠️
+                                {t('hostDashboard.cannotBeUndone', 'This action cannot be undone once executed ⚠️')}
                               </span>
                             </DialogDescription>
 
                             <div className='flex justify-end space-x-2 mt-4'>
                               <DialogClose asChild>
-                                <Button variant='outline'>Cancel</Button>
+                                <Button variant='outline'>{t('hostDashboard.cancel', 'Cancel')}</Button>
                               </DialogClose>
                               <Button
                                 variant='destructive'
                                 onClick={handleDelete}
                                 disabled={loading}
                               >
-                                {loading ? 'Deleting...' : 'Confirm deletion'}
+                                {loading
+                                  ? t('hostDashboard.deleting', 'Deleting...')
+                                  : t('hostDashboard.confirmDeletion', 'Confirm deletion')}
                               </Button>
                             </div>
                           </DialogContent>
@@ -665,14 +669,14 @@ const HostDashboard = () => {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
         >
-          <div className='text-xl font-bold'>No events found</div>
+          <div className='text-xl font-bold'>{t('events.notFound', 'No events found')}</div>
           <p className='text-muted-foreground'>
             {searchQuery
-              ? 'Try a different search term'
-              : 'Create your first event to get started'}
+              ? t('hostDashboard.tryDifferentSearch', 'Try a different search term')
+              : t('hostDashboard.createFirstEvent', 'Create your first event to get started')}
           </p>
           <Button asChild>
-            <Link href='/host/events/create'>Create New Event</Link>
+            <Link href='/host/events/create'>{t('hostDashboard.createNewEvent', 'Create New Event')}</Link>
           </Button>
         </motion.div>
       )}

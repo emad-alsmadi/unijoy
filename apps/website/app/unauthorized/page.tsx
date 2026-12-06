@@ -1,3 +1,4 @@
+import Link from 'next/link';
 
 export default function UnauthorizedPage() {
     return (
@@ -6,12 +7,12 @@ export default function UnauthorizedPage() {
             <p className="mt-4 text-gray-600">
                 You do not have permission to view this page.
             </p>
-            <a
+            <Link
                 href="/"
                 className="mt-6 inline-block rounded bg-blue-600 px-6 py-2 text-white hover:bg-blue-700"
             >
                 Return to Home
-            </a>
+            </Link>
         </div>
     );
 }

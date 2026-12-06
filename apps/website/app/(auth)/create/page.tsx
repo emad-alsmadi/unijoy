@@ -71,7 +71,6 @@ const CreateEventPage = () => {
   const { isSubmitting } = form.formState;
 
   const onSubmit = async (values: z.infer<typeof eventSchema>) => {
-    console.log('form values', values);
     try {
       setLoading(true);
       const formData = new FormData();
@@ -102,9 +101,7 @@ const CreateEventPage = () => {
         body: formData,
       });
 
-      console.log('Response Status', response.status);
       const data = await response.json();
-      console.log('response data', data);
 
       if (!response.ok) {
         throw new Error(data.message);
@@ -129,23 +126,19 @@ const CreateEventPage = () => {
   };
 
   useEffect(() => {
-    fetchHalls(setLoading, toast).then((data) => {
-      console.log('data.halls', data.halls);
+    fetchHalls(setLoading).then((data) => {
       if (data && Array.isArray(data.halls)) setHalls(data.halls);
       else setHalls([]);
     });
-    fetchCategories(setLoading, toast).then((data) => {
-      console.log('data.categories', data.categories);
+    fetchCategories(setLoading).then((data) => {
       if (data && Array.isArray(data.categories))
         setCategories(data.categories);
       else setCategories([]);
     });
   }, []);
 
-  console.log('data.halls from  create.tsx', halls);
 
   useEffect(() => {
-    console.log('Form errors:', form.formState.errors);
   }, [form.formState.errors]);
 
   if (loading) {

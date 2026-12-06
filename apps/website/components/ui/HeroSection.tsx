@@ -14,9 +14,11 @@ const Slider = dynamic(() => import("../home/Slider"), {
 import { Stars, MoveRight, Ticket, GraduationCap, Users, Calendar, Sparkles } from "lucide-react";
 import ImgSrc from "@/public/bg-home.png";
 import { useAuth } from "@/context/AuthContext";
+import { useI18n } from "@/context/I18nContext";
 
 export const HeroSection =()=> {
     const { userRole } = useAuth();
+    const { t } = useI18n();
     return (
         <section className="relative h-auto min-h-screen md:h-[80vh] overflow-hidden">
             {/* Animated Background Elements */}
@@ -46,13 +48,14 @@ export const HeroSection =()=> {
                     }}
                     className="absolute -right-[15%] -bottom-[15%] w-[50%] h-[50%] rounded-full bg-gradient-to-r from-purple-600/30 to-pink-600/30 blur-xl"
                 />
+
             </div>
 
             {/* Background Image with Gradient Overlay */}
             <div className="absolute inset-0 z-0">
                 <Image
                     src={ImgSrc}
-                    alt="Concert Background"
+                    alt={t('hero.alt', 'Concert Background')}
                     fill
                     className="object-cover"
                     priority
@@ -93,7 +96,7 @@ export const HeroSection =()=> {
                             >
                                 <Stars className="h-5 w-5 md:h-6 md:w-6" />
                                 <span className="text-xs md:text-sm font-semibold tracking-wide">
-                                    PREMIUM EVENT EXPERIENCE
+                                    {t('hero.premium', 'PREMIUM EVENT EXPERIENCE')}
                                 </span>
                             </motion.div>
 
@@ -104,9 +107,9 @@ export const HeroSection =()=> {
 
                                 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold text-white leading-[1.1] tracking-tight"
                             >
-                                Create Unforgettable
+                                {t('hero.title', 'Create Unforgettable')}
                                 <span className="bg-gradient-to-r from-purple-300 via-indigo-300 to-blue-300 bg-clip-text text-transparent">
-                                    {" "}University Events
+                                    {" "}{t('hero.universityEvents', 'University Events')}
                                 </span>
                             </motion.h1>
 
@@ -117,7 +120,7 @@ export const HeroSection =()=> {
 
                                 className="text-base sm:text-lg md:text-xl text-indigo-100/90 max-w-2xl"
                             >
-                                Discover, host, and celebrate campus life. From concerts and hackathons to cultural nights — UniJoy brings your university together.
+                                {t('hero.description', 'Discover, host, and celebrate campus life. From concerts and hackathons to cultural nights — UniJoy brings your university together.')}
                             </motion.p>
 
                             {/* CTA Buttons */}
@@ -130,10 +133,10 @@ export const HeroSection =()=> {
                                 <Link
                                     href="/events"
 
-                                    className="flex items-center justify-center px-2 py-3 sm:px-8 sm:py-4 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 rounded-full text-white transition-all duration-300 group text-sm sm:text-base shadow-lg shadow-purple-900/20"
+                                    className="flex items-center justify-center px-2 py-3 sm:px-8 sm:py-4 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-600 rounded-full text-white transition-all duration-300 group text-sm sm:text-base shadow-lg shadow-purple-900/20"
                                 >
                                     <Ticket className="h-4 w-4 sm:h-5 sm:w-5 mr-2" />
-                                    Explore Events
+                                    {t('hero.explore', 'Explore Events')}
                                     <MoveRight className="h-4 w-4 sm:h-5 sm:w-5 ml-2 group-hover:translate-x-1 transition-transform" />
                                 </Link>
                                 {userRole === "host" ?
@@ -142,7 +145,7 @@ export const HeroSection =()=> {
 
                                         className="flex items-center justify-center px-2 py-3 sm:px-8 sm:py-4 bg-white/10 hover:bg-white/15 border border-white/30 rounded-full text-white backdrop-blur-md transition-all duration-300 group text-sm sm:text-base"
                                     >                                        
-                                        Create Event                                        
+                                        {t('hero.create', 'Create Event')}
                                     </Link> :<></>}
                             </motion.div>
                         </div>

@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { adminSidbarItems, hostSidbarItems } from '@/constants/navItems';
+import { useI18n } from '@/context/I18nContext';
 import { LogOut, User } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useCallback } from 'react';
@@ -13,6 +14,7 @@ export interface SidebarProps {
 }
 
 const DashboardSidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
+  const { t, language } = useI18n();
   const { logout, userRole } = useAuth();
   const handleLogout = () => {
     logout();
@@ -95,11 +97,11 @@ const DashboardSidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
             <div className='h-full flex flex-col'>
               <div className='p-4 border-b border-white/10 flex items-center justify-between'>
                 <h1 className='text-lg font-semibold tracking-wide'>
-                  {userRole} Dashboard
+                  {t('admin.dashboard', 'Dashboard')} {userRole}
                 </h1>
                 <button
                   onClick={() => setSidebarOpen(false)}
-                  aria-label='Close sidebar'
+                  aria-label={t('common.closeSidebar', 'Close sidebar')}
                   className='p-2 rounded-md hover:bg-white/10'
                 >
                   <svg
@@ -130,7 +132,7 @@ const DashboardSidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
                       className='text-purple-100 group-hover:text-white transition-colors whitespace-nowrap overflow-hidden'
                       variants={itemVariants}
                     >
-                      {item.label}
+                      {t(item.label as string)}
                     </motion.span>
                   </Link>
                 ))}
@@ -148,7 +150,7 @@ const DashboardSidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
                     initial={false}
                     animate='open'
                   >
-                    Logout
+                    {t('common.logout', 'Logout')}
                   </motion.span>
                 </button>
               </div>
@@ -173,7 +175,7 @@ const DashboardSidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
           {sidebarOpen ? (
             <div className='p-4 border-b border-white/10'>
               <h1 className='text-lg font-semibold tracking-wide'>
-                {userRole} Dashboard
+                {t('admin.dashboard', 'Dashboard')} {userRole}
               </h1>
             </div>
           ) : (
@@ -216,7 +218,7 @@ const DashboardSidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
                   className='text-purple-100 group-hover:text-white transition-colors whitespace-nowrap overflow-hidden'
                   variants={itemVariants}
                 >
-                  {item.label}
+                  {t(item.label as string)}
                 </motion.span>
               </Link>
             ))}
@@ -233,7 +235,7 @@ const DashboardSidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
                 variants={itemVariants}
                 animate={sidebarOpen ? 'open' : 'closed'}
               >
-                My Profile
+                {t('common.myProfile', 'My Profile')}
               </motion.span>
             </Link>
             <button
@@ -247,7 +249,7 @@ const DashboardSidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
                 initial={false}
                 animate={sidebarOpen ? 'open' : 'closed'}
               >
-                Logout
+                {t('common.logout', 'Logout')}
               </motion.span>
             </button>
           </div>

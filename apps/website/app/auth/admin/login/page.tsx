@@ -17,11 +17,15 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { useI18n } from '@/context/I18nContext';
+import { useAuth } from '@/context/AuthContext';
+import { post } from '@/lib/api/base';
+import type { LoginResponse } from '@/lib/api/auth';
 
 // Define the form schema with Zod
 const formSchema = z.object({
   email: z.string().email('Invalid email address'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+  password: z.string().min(1, 'Password is required'),
 });
 
 const LoginAdmin = () => {
@@ -29,6 +33,8 @@ const LoginAdmin = () => {
   const [loading, setloading] = useState<boolean>(false);
   const [isHovered, setIsHovered] = useState(false);
   const router = useRouter();
+  const { t } = useI18n();
+  const { login } = useAuth();
   // Initialize the form
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -39,39 +45,30 @@ const LoginAdmin = () => {
   });
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     try {
-      const response = await fetch('http://localhost:5000/api/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
+      const data = await post<LoginResponse>('/auth/login', values);
 
-        body: JSON.stringify({
-          email: form.getValues('email'),
-          password: form.getValues('password'),
-        }),
-      });
-      if (response.ok) {
-        toast({
-          title: 'Login Successful',
-          description: 'You have been logged in successfully',
-          duration: 3000,
-          className: 'bg-green-600 text-white border-0',
-        });
-
-        window.localStorage.setItem('isLoggIn', 'true');
-        setTimeout(() => {
-          router.push('/');
-        }, 500);
-      } else {
+      // This page is for admins only: do not start a session for other roles.
+      if (data.role !== 'admin') {
         toast({
           variant: 'destructive',
-          title: 'Faild!',
-          description: 'حدث خطأ أثناء التسجيل',
+          title: t('adminLogin.failedTitle', 'Failed!'),
+          description: t('adminLogin.notAdmin', 'This account is not an administrator account.'),
         });
+        return;
       }
-    } catch (error) {
+
+      login('admin', data.token, data.userId);
       toast({
-        title: 'Login Failed',
-        description: 'Invalid email or password',
+        title: t('adminLogin.successTitle', 'Login Successful'),
+        description: t('adminLogin.successDesc', 'You have been logged in successfully'),
+        duration: 3000,
+        className: 'bg-green-600 text-white border-0',
+      });
+      router.push('/admin/dashboard');
+    } catch (error: any) {
+      toast({
+        title: t('adminLogin.loginFailedTitle', 'Login Failed'),
+        description: error?.message || t('adminLogin.invalidCreds', 'Invalid email or password'),
         variant: 'destructive',
       });
     }
@@ -90,10 +87,10 @@ const LoginAdmin = () => {
           transition={{ delay: 0.1 }}
         >
           <h1 className='text-3xl font-bold text-center text-white mb-2'>
-            Welcome, Admin
+            {t('adminLogin.welcome', 'Welcome, Admin')}
           </h1>
           <p className='text-center text-white/80 mb-8'>
-            Sign in to manage the platform
+            {t('adminLogin.signInToManage', 'Sign in to manage the platform')}
           </p>
 
           <Form {...form}>
@@ -107,7 +104,7 @@ const LoginAdmin = () => {
                 name='email'
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className='text-white/90'>Email</FormLabel>
+                    <FormLabel className='text-white/90'>{t('auth.email', 'Email')}</FormLabel>
                     <FormControl>
                       <motion.div
                         whileHover={{ scale: 1.01 }}
@@ -115,7 +112,7 @@ const LoginAdmin = () => {
                       >
                         <Mail className='absolute right-3 top-1/2 -translate-y-1/2 text-white/60' />
                         <Input
-                          placeholder='admin@email.com'
+                          placeholder={t('adminLogin.emailPlaceholder', 'admin@email.com')}
                           className='w-full rounded-xl p-3 pr-10 bg-white/10 border-white/20 text-white placeholder-white/60 focus-visible:ring-4 focus-visible:ring-white/30'
                           {...field}
                         />
@@ -133,7 +130,7 @@ const LoginAdmin = () => {
                 name='password'
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className='text-white/90'>Password</FormLabel>
+                    <FormLabel className='text-white/90'>{t('auth.password', 'Password')}</FormLabel>
                     <FormControl>
                       <motion.div
                         whileHover={{ scale: 1.01 }}
@@ -166,10 +163,10 @@ const LoginAdmin = () => {
                 {form.formState.isSubmitting ? (
                   <div className='flex items-center justify-center'>
                     <Loader2 className='animate-spin mr-2' />
-                    Signing in...
+                    {t('auth.signingIn', 'Signing in...')}
                   </div>
                 ) : (
-                  'Sign In'
+                  t('auth.signIn', 'Sign In')
                 )}
               </motion.button>
             </form>
@@ -181,7 +178,7 @@ const LoginAdmin = () => {
                 href='/auth/reset-password'
                 className='text-white/90 hover:underline text-sm'
               >
-                Forgot password?
+                {t('adminLogin.forgotPassword', 'Forgot password?')}
               </Link>
             </motion.div>
           </div>

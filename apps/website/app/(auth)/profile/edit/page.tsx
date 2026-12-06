@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/form';
 import { Loader2, Mail, User, FileText } from 'lucide-react';
 import { put } from '@/lib/api/base';
+import { useI18n } from '@/context/I18nContext';
 
 // ✅ Schema
 const profileSchema = z.object({
@@ -29,6 +30,7 @@ const profileSchema = z.object({
 export default function EditProfilePage() {
   const { token, detailsProfile, userRole } = useAuth();
   const { toast } = useToast();
+  const { t } = useI18n();
   const [loading, setLoading] = useState(false);
 
   const form = useForm<z.infer<typeof profileSchema>>({
@@ -57,13 +59,13 @@ export default function EditProfilePage() {
       await put(`/profile`, values, { token });
 
       toast({
-        title: 'Success',
-        description: 'Profile updated successfully ✅',
+        title: t('resetPassword.successTitle', 'Success'),
+        description: t('profileEdit.updateSuccess', 'Profile updated successfully ✅'),
       });
     } catch (error: any) {
       toast({
-        title: 'Error',
-        description: error?.message || 'Something went wrong ❌',
+        title: t('events.errorTitle', 'Error'),
+        description: error?.message || t('profileEdit.somethingWrong', 'Something went wrong ❌'),
         variant: 'destructive',
       });
     } finally {
@@ -80,7 +82,7 @@ export default function EditProfilePage() {
         className='w-full max-w-lg bg-white rounded-2xl shadow-xl border border-purple-200 p-8'
       >
         <h2 className='text-2xl font-bold text-center text-purple-700 mb-6'>
-          Edit Profile
+          {t('profile.editProfile', 'Edit Profile')}
         </h2>
 
         <Form {...form}>
@@ -94,7 +96,7 @@ export default function EditProfilePage() {
               name='name'
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Name</FormLabel>
+                  <FormLabel>{t('signup.name', 'Name')}</FormLabel>
                   <FormControl>
                     <motion.div
                       whileHover={{ scale: 1.02 }}
@@ -102,7 +104,7 @@ export default function EditProfilePage() {
                     >
                       <User className='absolute right-3 top-1/2 transform -translate-y-1/2 text-purple-400' />
                       <Input
-                        placeholder='Enter your name'
+                        placeholder={t('signup.enterName', 'Enter your name')}
                         className='w-full rounded-lg p-3 pr-10 border-2 border-purple-100 focus:border-purple-500 transition-all'
                         {...field}
                       />
@@ -119,7 +121,7 @@ export default function EditProfilePage() {
               name='email'
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Email</FormLabel>
+                  <FormLabel>{t('auth.email', 'Email')}</FormLabel>
                   <FormControl>
                     <motion.div
                       whileHover={{ scale: 1.02 }}
@@ -127,7 +129,7 @@ export default function EditProfilePage() {
                     >
                       <Mail className='absolute right-3 top-1/2 transform -translate-y-1/2 text-purple-400' />
                       <Input
-                        placeholder='your@email.com'
+                        placeholder={t('auth.emailPlaceholder', 'your@email.com')}
                         className='w-full rounded-lg p-3 pr-10 border-2 border-purple-100 focus:border-purple-500 transition-all'
                         {...field}
                       />
@@ -147,7 +149,7 @@ export default function EditProfilePage() {
                   name='profileInfo'
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Profile Info</FormLabel>
+                      <FormLabel>{t('profile.profileInfo', 'Profile Info')}</FormLabel>
                       <FormControl>
                         <motion.div
                           whileHover={{ scale: 1.02 }}
@@ -155,7 +157,7 @@ export default function EditProfilePage() {
                         >
                           <FileText className='absolute right-3 top-3 text-purple-400' />
                           <textarea
-                            placeholder='Tell us more about your hosting experience...'
+                            placeholder={t('profileEdit.hostingExperiencePlaceholder', 'Tell us more about your hosting experience...')}
                             className='w-full rounded-lg p-3 pr-10 border-2 border-purple-100 focus:border-purple-500 transition-all min-h-[100px]'
                             {...field}
                           />
@@ -172,10 +174,10 @@ export default function EditProfilePage() {
                   name='hostCategory'
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Host Category</FormLabel>
+                      <FormLabel>{t('profileEdit.hostCategory', 'Host Category')}</FormLabel>
                       <FormControl>
                         <Input
-                          placeholder='Enter category name'
+                          placeholder={t('profileEdit.enterCategoryName', 'Enter category name')}
                           className='w-full rounded-lg p-3 border-2 border-purple-100 focus:border-purple-500 transition-all'
                           {...field}
                         />
@@ -200,10 +202,10 @@ export default function EditProfilePage() {
               {loading ? (
                 <div className='flex items-center justify-center'>
                   <Loader2 className='animate-spin mr-2' />
-                  Saving...
+                  {t('eventEditForm.saving', 'Saving...')}
                 </div>
               ) : (
-                'Save Changes'
+                t('eventEditForm.saveChanges', 'Save Changes')
               )}
             </motion.button>
           </form>

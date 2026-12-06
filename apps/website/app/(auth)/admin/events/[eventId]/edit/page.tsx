@@ -1,6 +1,7 @@
-﻿import { headers } from 'next/headers';
+﻿import { cookies } from 'next/headers';
 import { get } from '@/lib/api/base';
 import EventEditClient from '@/app/(auth)/admin/events/[eventId]/edit/EventEditClient';
+
 export default async function EditEventPage({
   params,
 }: {
@@ -9,14 +10,10 @@ export default async function EditEventPage({
   const { eventId } = await params;
   let initialEvent: any = null;
   try {
-    const cookieHeader = (headers() as unknown as any)?.get?.('cookie') || '';
-    const token = cookieHeader
-      .split(';')
-      .map((c: string) => c.trim())
-      .find((c: string) => c.startsWith('token='))
-      ?.split('=')[1];
+    const token = (await cookies()).get('token')?.value;
     if (eventId) {
-      const res = await get<{ event: any }>(`/events/${eventId}`, { token });
+      // Admin endpoint: returns the event whatever its status (pending / rejected too).
+      const res = await get<{ event: any }>(`/admin/events/${eventId}`, { token });
       initialEvent = res?.event || null;
     }
   } catch {}

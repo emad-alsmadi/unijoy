@@ -41,6 +41,7 @@ import { fetchHalls } from '@/lib/api/halls';
 import { eventUpdateSchema } from '@/lib/validation/eventSchema';
 import { updateEvent, updateEventMultipart } from '@/lib/api/events';
 import { ImageUploadComponent } from '@/components/ui/ImageUploadComponent';
+import { useI18n } from '@/context/I18nContext';
 
 export default function EventEditForm({
   initialEvent,
@@ -51,6 +52,7 @@ export default function EventEditForm({
 }) {
   const { token } = useAuth();
   const { toast } = useToast();
+  const { t } = useI18n();
   const [loading, setLoading] = useState(false);
   const [categories, setCategories] = useState<HostCategory[]>([]);
   const [halls, setHalls] = useState<HallType[]>([]);
@@ -58,10 +60,10 @@ export default function EventEditForm({
   const [openEndDate, setOpenEndDate] = useState(false);
 
   useEffect(() => {
-    fetchCategories(setLoading, toast).then((data) =>
+    fetchCategories(setLoading).then((data) =>
       setCategories(data?.categories || []),
     );
-    fetchHalls(setLoading, toast).then((data) => setHalls(data?.halls || []));
+    fetchHalls(setLoading).then((data) => setHalls(data?.halls || []));
   }, []);
   const category = categories.map((c: HostCategory) => {
     (initialEvent as any)?.category?._id === c._id ? String(c.name) : '';
@@ -126,8 +128,9 @@ export default function EventEditForm({
         fd.append('location', (values as any).location || '');
         fd.append('capacity', String((values as any).capacity || ''));
         fd.append('time', (values as any).time || '');
-        fd.append('category', (values as any).category._id || '');
-        fd.append('hall', (values as any).hall._id || '');
+        // category / hall are already id strings in the form state
+        fd.append('category', String((values as any).category || ''));
+        fd.append('hall', String((values as any).hall || ''));
         fd.append('price', String((values as any).price ?? 0));
         fd.append('image', image);
         await updateEventMultipart(eventId, fd, token);
@@ -144,14 +147,14 @@ export default function EventEditForm({
         );
       }
       toast({
-        title: 'Updated',
-        description: 'Event updated successfully',
+        title: t('eventEditForm.updated', 'Updated'),
+        description: t('eventEditForm.updatedSuccess', 'Event updated successfully'),
         className: 'bg-green-600 text-white border-0',
       });
     } catch (err: any) {
       toast({
-        title: 'Error',
-        description: err?.message || 'Something went wrong',
+        title: t('events.errorTitle', 'Error'),
+        description: err?.message || t('eventEditForm.somethingWrong', 'Something went wrong'),
         variant: 'destructive' as any,
       });
     } finally {
@@ -164,10 +167,10 @@ export default function EventEditForm({
       <div className='mx-auto max-w-6xl'>
         <div className='text-center mb-6'>
           <h1 className='text-2xl md:text-3xl font-bold text-[#4F46E5]'>
-            Edit Event
+            {t('eventEditForm.editEvent', 'Edit Event')}
           </h1>
           <p className='text-slate-600 mt-1'>
-            Update details and preview changes instantly
+            {t('eventEditForm.updatePreview', 'Update details and preview changes instantly')}
           </p>
         </div>
         <div className='grid grid-cols-1 lg:grid-cols-3 gap-6'>
@@ -182,31 +185,31 @@ export default function EventEditForm({
               >
                 <div>
                   <h2 className='text-sm font-semibold uppercase tracking-wide text-[#4F46E5] mb-3'>
-                    Event Details
+                    {t('eventEditForm.eventDetails', 'Event Details')}
                   </h2>
                   <div className='grid md:grid-cols-2 gap-4'>
                     <div>
                       <label className='text-xs font-medium text-slate-700'>
-                        Title
+                        {t('eventEditForm.title', 'Title')}
                       </label>
                       <div className='relative mt-1'>
                         <TitleIcon className='absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400' />
                         <Input
                           {...form.register('title')}
-                          placeholder='Event Title'
+                          placeholder={t('eventEditForm.eventTitle', 'Event Title')}
                           className='pl-9 rounded-xl border-slate-200 focus:ring-2 focus:ring-[#6C63FF]/30'
                         />
                       </div>
                     </div>
                     <div>
                       <label className='text-xs font-medium text-slate-700'>
-                        Location
+                        {t('eventEditForm.location', 'Location')}
                       </label>
                       <div className='relative mt-1'>
                         <MapPin className='absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400' />
                         <Input
                           {...form.register('location')}
-                          placeholder='Location'
+                          placeholder={t('eventEditForm.location', 'Location')}
                           className='pl-9 rounded-xl border-slate-200 focus:ring-2 focus:ring-[#6C63FF]/30'
                         />
                       </div>
@@ -218,7 +221,7 @@ export default function EventEditForm({
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel className='text-slate-700'>
-                              Date
+                              {t('eventEditForm.date', 'Date')}
                             </FormLabel>
                             <Popover>
                               <PopoverTrigger asChild>
@@ -233,7 +236,7 @@ export default function EventEditForm({
                                     {field.value ? (
                                       format(field.value as any, 'PPP')
                                     ) : (
-                                      <span>Pick a date</span>
+                                      <span>{t('eventEditForm.pickDate', 'Pick a date')}</span>
                                     )}
                                     <CalendarIcon className='ml-auto h-4 w-4 text-slate-400' />
                                   </Button>
@@ -260,7 +263,7 @@ export default function EventEditForm({
                     </div>
                     <div>
                       <label className='text-xs font-medium text-slate-700'>
-                        Time
+                        {t('eventEditForm.time', 'Time')}
                       </label>
                       <Input
                         type='time'
@@ -270,7 +273,7 @@ export default function EventEditForm({
                     </div>
                     <div>
                       <label className='text-xs font-medium text-slate-700'>
-                        Price
+                        {t('events.price', 'Price')}
                       </label>
                       <div className='relative mt-1'>
                         <Tag className='absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400' />
@@ -284,7 +287,7 @@ export default function EventEditForm({
                     </div>
                     <div>
                       <label className='text-xs font-medium text-slate-700'>
-                        Capacity
+                        {t('eventEditForm.capacity', 'Capacity')}
                       </label>
                       <Input
                         type='number'
@@ -301,7 +304,7 @@ export default function EventEditForm({
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel className='text-slate-700'>
-                          Start Date
+                          {t('eventEditForm.startDate', 'Start Date')}
                         </FormLabel>
                         <Popover
                           open={openStartDate}
@@ -319,7 +322,7 @@ export default function EventEditForm({
                                 {field.value ? (
                                   format(field.value as any, 'PPP')
                                 ) : (
-                                  <span>Pick a date</span>
+                                  <span>{t('eventEditForm.pickDate', 'Pick a date')}</span>
                                 )}
                                 <CalendarIcon className='ml-auto h-4 w-4 text-slate-400' />
                               </Button>
@@ -352,7 +355,7 @@ export default function EventEditForm({
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel className='text-slate-700'>
-                          End Date
+                          {t('eventEditForm.endDate', 'End Date')}
                         </FormLabel>
                         <Popover
                           open={openEndDate}
@@ -370,7 +373,7 @@ export default function EventEditForm({
                                 {field.value ? (
                                   format(field.value as any, 'PPP')
                                 ) : (
-                                  <span>Pick a date</span>
+                                  <span>{t('eventEditForm.pickDate', 'Pick a date')}</span>
                                 )}
                                 <CalendarIcon className='ml-auto h-4 w-4 text-slate-400' />
                               </Button>
@@ -405,14 +408,14 @@ export default function EventEditForm({
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel className='text-slate-700'>
-                          Category
+                          {t('eventEditForm.category', 'Category')}
                         </FormLabel>
                         <Select
                           onValueChange={field.onChange}
                           value={field.value ?? ''}
                         >
                           <SelectTrigger className='w-full'>
-                            <SelectValue placeholder='Select a category' />
+                            <SelectValue placeholder={t('eventEditForm.selectCategory', 'Select a category')} />
                           </SelectTrigger>
                           <SelectContent>
                             {categories?.map((cat) => (
@@ -434,13 +437,13 @@ export default function EventEditForm({
                     control={form.control}
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className='text-slate-700'>Hall</FormLabel>
+                        <FormLabel className='text-slate-700'>{t('eventEditForm.hall', 'Hall')}</FormLabel>
                         <Select
                           onValueChange={field.onChange}
                           value={field.value ?? ''}
                         >
                           <SelectTrigger className='w-full'>
-                            <SelectValue placeholder='Select a hall' />
+                            <SelectValue placeholder={t('eventEditForm.selectHall', 'Select a hall')} />
                           </SelectTrigger>
                           <SelectContent>
                             {halls?.map((h) => (
@@ -460,17 +463,17 @@ export default function EventEditForm({
                 </div>
                 <div>
                   <h2 className='text-sm font-semibold uppercase tracking-wide text-[#4F46E5] mb-3'>
-                    Description
+                    {t('eventEditForm.description', 'Description')}
                   </h2>
                   <Textarea
                     rows={4}
                     {...form.register('description')}
-                    placeholder='Write a short event description'
+                    placeholder={t('eventEditForm.descriptionPlaceholder', 'Write a short event description')}
                     className='rounded-xl border-slate-200 focus:ring-2 focus:ring-[#6C63FF]/30'
                   />
                 </div>
                 <div>
-                  <FormLabel className='text-slate-700'>Event Image</FormLabel>
+                  <FormLabel className='text-slate-700'>{t('eventEditForm.eventImage', 'Event Image')}</FormLabel>
                   <div {...getRootProps()}>
                     <motion.div
                       whileHover={{ scale: 1.01 }}
@@ -492,11 +495,11 @@ export default function EventEditForm({
                         }`}
                       >
                         {isDragActive
-                          ? 'Drop the image here'
-                          : 'Drag & drop an image or click to select'}
+                          ? t('eventEditForm.dropHere', 'Drop the image here')
+                          : t('eventEditForm.dragDrop', 'Drag & drop an image or click to select')}
                       </p>
                       <p className='text-sm text-slate-500 mt-2'>
-                        PNG, JPG (Max 5MB)
+                        {t('eventEditForm.imageConstraints', 'PNG, JPG (Max 5MB)')}
                       </p>
                     </motion.div>
                   </div>
@@ -507,7 +510,9 @@ export default function EventEditForm({
                     disabled={loading || isSubmitting}
                     className='w-full rounded-xl bg-gradient-to-r from-[#6C63FF] to-[#4F46E5] hover:opacity-95'
                   >
-                    {loading || isSubmitting ? 'Saving...' : 'Save Changes'}
+                    {loading || isSubmitting
+                      ? t('eventEditForm.saving', 'Saving...')
+                      : t('eventEditForm.saveChanges', 'Save Changes')}
                   </Button>
                 </div>
               </form>
@@ -518,16 +523,16 @@ export default function EventEditForm({
             className='lg:col-span-1 rounded-2xl border border-white/40 bg-white/60 backdrop-blur-xl shadow-[0_8px_30px_rgb(0,0,0,0.06)] p-5 md:p-6'
           >
             <h2 className='text-sm font-semibold uppercase tracking-wide text-[#4F46E5] mb-3'>
-              Live Preview
+              {t('eventEditForm.livePreview', 'Live Preview')}
             </h2>
             <div className='rounded-xl bg-white/70 border border-white/50 p-4'>
-              <p className='text-xs text-slate-500'>Title</p>
+              <p className='text-xs text-slate-500'>{t('eventEditForm.title', 'Title')}</p>
               <p className='text-base font-semibold text-slate-900'>
-                {(form.watch('title') as any) || 'Event Title'}
+                {(form.watch('title') as any) || t('eventEditForm.eventTitle', 'Event Title')}
               </p>
               <div className='mt-3 grid grid-cols-2 gap-3 text-sm'>
                 <div>
-                  <p className='text-xs text-slate-500'>Date</p>
+                  <p className='text-xs text-slate-500'>{t('eventEditForm.date', 'Date')}</p>
                   <p className='font-medium text-slate-800'>
                     {(() => {
                       const d = form.watch('date') as any;
@@ -537,7 +542,7 @@ export default function EventEditForm({
                   </p>
                 </div>
                 <div>
-                  <p className='text-xs text-slate-500'>Time</p>
+                  <p className='text-xs text-slate-500'>{t('eventEditForm.time', 'Time')}</p>
                   <p className='font-medium text-slate-800'>
                     {(form.watch('time') as any) || '-'}
                   </p>
@@ -545,13 +550,13 @@ export default function EventEditForm({
               </div>
               <div className='mt-3 grid grid-cols-2 gap-3 text-sm'>
                 <div>
-                  <p className='text-xs text-slate-500'>Location</p>
+                  <p className='text-xs text-slate-500'>{t('eventEditForm.location', 'Location')}</p>
                   <p className='font-medium text-slate-800'>
                     {(form.watch('location') as any) || '-'}
                   </p>
                 </div>
                 <div>
-                  <p className='text-xs text-slate-500'>Capacity</p>
+                  <p className='text-xs text-slate-500'>{t('eventEditForm.capacity', 'Capacity')}</p>
                   <p className='font-medium text-slate-800'>
                     {(form.watch('capacity') as any) || '-'}
                   </p>
@@ -559,25 +564,25 @@ export default function EventEditForm({
               </div>
 
               <div className='mt-5'>
-                <p className='text-xs text-slate-500'>Category</p>
+                <p className='text-xs text-slate-500'>{t('eventEditForm.category', 'Category')}</p>
                 <p className='font-medium text-slate-800'>
                   {(form.watch('category') as any) || '-'}
                 </p>
               </div>
               <div className='mt-5'>
-                <p className='text-xs text-slate-500'>Hall</p>
+                <p className='text-xs text-slate-500'>{t('eventEditForm.hall', 'Hall')}</p>
                 <p className='font-medium text-slate-800'>
                   {(form.watch('hall') as any) || '-'}
                 </p>
               </div>
               <div className='mt-3'>
-                <p className='text-xs text-slate-500'>Price</p>
+                <p className='text-xs text-slate-500'>{t('events.price', 'Price')}</p>
                 <p className='font-medium text-slate-800'>
                   {(form.watch('price') as any) ?? 0}
                 </p>
               </div>
               <div className='mt-3'>
-                <p className='text-xs text-slate-500'>Description</p>
+                <p className='text-xs text-slate-500'>{t('eventEditForm.description', 'Description')}</p>
                 <p className='text-slate-700 text-sm leading-relaxed line-clamp-5'>
                   {(form.watch('description') as any) || '—'}
                 </p>

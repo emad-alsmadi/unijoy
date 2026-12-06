@@ -17,7 +17,7 @@ export default function PaymentSuccessClient() {
 
   useEffect(() => {
     const confirmPayment = async () => {
-      if (!eventId) {
+      if (!eventId || !sessionId) {
         toast({
           title: 'Payment succeeded',
           description: 'Missing payment session or event ID.',
@@ -35,14 +35,15 @@ export default function PaymentSuccessClient() {
               Authorization: `Bearer ${token}`,
               'Content-Type': 'application/json',
             },
-            body: JSON.stringify({ paymentIntentId: eventId }),
+            // The server verifies this Stripe session directly with Stripe.
+            body: JSON.stringify({ sessionId }),
           }
         );
 
-        const data = await response.json();
+        const data = await response.json().catch(() => ({}));
 
         if (!response.ok) {
-          throw new Error('Failed to confirm registration');
+          throw new Error(data?.message || 'Failed to confirm registration');
         }
 
         toast({

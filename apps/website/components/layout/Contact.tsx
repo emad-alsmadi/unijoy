@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 
 import { useToast } from '@/hooks/use-toast';
+import { useI18n } from '@/context/I18nContext';
 import ContactInfo from '../ui/ContactInfo';
 
 const fadeIn = {
@@ -13,6 +14,7 @@ const fadeIn = {
 
 const Contact = () => {
   const { toast } = useToast();
+  const { t } = useI18n();
   const [formData, setFormData] = useState({
     fullName: '',
     phone: '',
@@ -36,11 +38,11 @@ const Contact = () => {
 
   const validate = () => {
     const next: Record<string, string> = {};
-    if (!formData.fullName.trim()) next.fullName = 'الاسم مطلوب';
-    if (!formData.phone.trim()) next.phone = 'الهاتف مطلوب';
-    if (!formData.subject.trim()) next.subject = 'الموضوع مطلوب';
-    if (!formData.date.trim()) next.date = 'التاريخ مطلوب';
-    if (!formData.message.trim()) next.message = 'الرسالة مطلوبة';
+    if (!formData.fullName.trim()) next.fullName = t('contact.error_fullName', 'The name is required');
+    if (!formData.phone.trim()) next.phone = t('contact.error_phone', 'The phone is required');
+    if (!formData.subject.trim()) next.subject = t('contact.error_subject', 'The subject is required');
+    if (!formData.date.trim()) next.date = t('contact.error_date', 'The date is required');
+    if (!formData.message.trim()) next.message = t('contact.error_message', 'The message is required');
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -49,8 +51,8 @@ const Contact = () => {
     e.preventDefault();
     if (!validate()) {
       toast({
-        title: 'لم يتم الإرسال',
-        description: 'يرجى تعبئة الحقول المطلوبة',
+        title: t('contact.title', 'Contact'),
+        description: t('contact.description', 'Please fill in the required fields'),
         variant: 'destructive',
       });
       return;
@@ -59,7 +61,7 @@ const Contact = () => {
     try {
       setSubmitting(true);
       await new Promise((r) => setTimeout(r, 800));
-      toast({ title: 'تم الإرسال', description: 'شكراً لتواصلك معنا' });
+      toast({ title: t('contact.sent', 'Message sent'), description: t('contact.thankYou', 'Thank you for contacting us') });
       setFormData({
         fullName: '',
         phone: '',
@@ -69,8 +71,8 @@ const Contact = () => {
       });
     } catch (err) {
       toast({
-        title: 'حدث خطأ',
-        description: 'حاول مرة أخرى',
+        title: t('api.toast.error', 'Error'),
+        description: t('api.toast.tryAgain', 'Try again'),
         variant: 'destructive',
       });
     } finally {
@@ -141,10 +143,10 @@ const Contact = () => {
             >
               <div className='text-center md:text-right'>
                 <h1 className='text-2xl md:text-3xl font-bold text-amber-900'>
-                  ابقَ على تواصل معنا
+                  {t('contact.title', 'Stay In Touch')}
                 </h1>
                 <p className='text-amber-800/70 mt-2'>
-                  سعداء بسماع اقتراحاتك وأسئلتك
+                  {t('contact.subtitle', 'We love hearing your suggestions and questions')}
                 </p>
               </div>
 
@@ -154,7 +156,7 @@ const Contact = () => {
                     htmlFor='fullName'
                     className='block text-sm font-medium text-amber-900 mb-2'
                   >
-                    الاسم الكامل
+                    {t('contact.fullName', 'Full Name')}
                   </label>
                   <input
                     id='fullName'
@@ -165,7 +167,7 @@ const Contact = () => {
                     className={`w-full px-4 py-3 rounded-xl border transition-all bg-white/70 focus:bg-white outline-none focus:ring-4 focus:ring-amber-200 focus:border-amber-400 ${
                       errors.fullName ? 'border-rose-300' : 'border-amber-200'
                     }`}
-                    placeholder='محمد أحمد'
+                    placeholder={t('contact.fullNamePlaceholder', 'Mohammed Ahmed')}
                     aria-invalid={!!errors.fullName}
                     aria-describedby='fullName-error'
                     required
@@ -184,7 +186,7 @@ const Contact = () => {
                     htmlFor='phone'
                     className='block text-sm font-medium text-amber-900 mb-2'
                   >
-                    الهاتف
+                    {t('contact.phone', 'Phone')}
                   </label>
                   <input
                     id='phone'
@@ -195,7 +197,7 @@ const Contact = () => {
                     className={`w-full px-4 py-3 rounded-xl border transition-all bg-white/70 focus:bg-white outline-none focus:ring-4 focus:ring-amber-200 focus:border-amber-400 ${
                       errors.phone ? 'border-rose-300' : 'border-amber-200'
                     }`}
-                    placeholder='05xxxxxxxx'
+                    placeholder={t('contact.phonePlaceholder', '05xxxxxxxx')}
                     aria-invalid={!!errors.phone}
                     aria-describedby='phone-error'
                     required
@@ -217,7 +219,7 @@ const Contact = () => {
                     htmlFor='subject'
                     className='block text-sm font-medium text-amber-900 mb-2'
                   >
-                    الموضوع
+                    {t('contact.subject', 'Subject')}
                   </label>
                   <input
                     id='subject'
@@ -228,7 +230,7 @@ const Contact = () => {
                     className={`w-full px-4 py-3 rounded-xl border transition-all bg-white/70 focus:bg-white outline-none focus:ring-4 focus:ring-amber-200 focus:border-amber-400 ${
                       errors.subject ? 'border-rose-300' : 'border-amber-200'
                     }`}
-                    placeholder='عنوان رسالتك'
+                    placeholder={t('contact.subjectPlaceholder', 'Message Title')}
                     aria-invalid={!!errors.subject}
                     aria-describedby='subject-error'
                     required
@@ -247,7 +249,7 @@ const Contact = () => {
                     htmlFor='date'
                     className='block text-sm font-medium text-amber-900 mb-2'
                   >
-                    التاريخ
+                    {t('contact.date', 'Date')}
                   </label>
                   <input
                     id='date'
@@ -278,7 +280,7 @@ const Contact = () => {
                   htmlFor='message'
                   className='block text-sm font-medium text-amber-900 mb-2'
                 >
-                  الرسالة
+                  {t('contact.message', 'Message')}
                 </label>
                 <textarea
                   id='message'
@@ -289,7 +291,7 @@ const Contact = () => {
                   className={`w-full px-4 py-3 rounded-xl border transition-all bg-white/70 focus:bg-white outline-none focus:ring-4 focus:ring-amber-200 focus:border-amber-400 ${
                     errors.message ? 'border-rose-300' : 'border-amber-200'
                   }`}
-                  placeholder='اكتب تفاصيل رسالتك هنا'
+                  placeholder={t('contact.messagePlaceholder', 'Write your message here')}
                   aria-invalid={!!errors.message}
                   aria-describedby='message-error'
                   required
@@ -333,10 +335,10 @@ const Contact = () => {
                           d='M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z'
                         ></path>
                       </svg>
-                      جارٍ الإرسال
+                      {t('api.toast.sending', 'Sending...')}
                     </span>
                   ) : (
-                    <span>إرسال</span>
+                    <span>{t('contact.submit', 'Submit')}</span>
                   )}
                 </motion.button>
               </div>

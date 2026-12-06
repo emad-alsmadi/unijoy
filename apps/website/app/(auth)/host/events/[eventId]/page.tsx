@@ -8,7 +8,9 @@ import { useToast } from '@/hooks/use-toast';
 import EventDetails from '@/components/ui/eventDetials';
 import { fetchEvent } from '@/lib/api/events';
 import NotFound from '@/components/ui/NotFound';
+import { useI18n } from '@/context/I18nContext';
 const EventDetailsPage = () => {
+  const { t } = useI18n();
   const params = useParams();
   const { token, userRole } = useAuth();
   const { toast } = useToast();
@@ -33,7 +35,7 @@ const EventDetailsPage = () => {
           userRole={userRole}
         />
       ) : (
-        <NotFound message='Event not found' />
+        <NotFound message={t('events.eventNotFound', 'Event not found')} />
       )}
     </>
   );

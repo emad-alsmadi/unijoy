@@ -11,6 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { UserProfile } from '@/types/user';
+import { useI18n } from '@/context/I18nContext';
 
 interface DeleteConfirmationDialogProps {
   open: boolean;
@@ -26,13 +27,19 @@ interface DeleteConfirmationDialogProps {
 export default function DeleteConfirmationDialog({
   open,
   onClose,
-  title = 'Confirm Deletion',
-  description = 'Are you sure you want to delete this user? This action cannot be undone.',
-  confirmLabel = 'Delete Permanently',
-  cancelLabel = 'Cancel',
+  title,
+  description,
+  confirmLabel,
+  cancelLabel,
   onConfirm,
   user,
 }: DeleteConfirmationDialogProps) {
+  const { t } = useI18n();
+  const resolvedTitle = title ?? t('deleteDialog.title', 'Confirm Deletion');
+  const resolvedDescription =
+    description ?? t('deleteDialog.description', 'Are you sure you want to delete this user? This action cannot be undone.');
+  const resolvedConfirmLabel = confirmLabel ?? t('deleteDialog.confirm', 'Delete Permanently');
+  const resolvedCancelLabel = cancelLabel ?? t('deleteDialog.cancel', 'Cancel');
   return (
     <Dialog
       open={open}
@@ -41,10 +48,10 @@ export default function DeleteConfirmationDialog({
       <DialogContent className='max-w-lg p-8 rounded-2xl border-0 bg-gradient-to-br from-white via-purple-50 to-purple-100 shadow-lg'>
         <DialogHeader className='text-center space-y-2'>
           <DialogTitle className='text-2xl font-bold text-purple-800'>
-            {title}
+            {resolvedTitle}
           </DialogTitle>
           <DialogDescription className='text-gray-500 text-sm'>
-            {description}
+            {resolvedDescription}
           </DialogDescription>
         </DialogHeader>
 
@@ -70,13 +77,13 @@ export default function DeleteConfirmationDialog({
             variant='outline'
             onClick={onClose}
           >
-            {cancelLabel}
+            {resolvedCancelLabel}
           </Button>
           <Button
             variant='destructive'
             onClick={onConfirm}
           >
-            {confirmLabel}
+            {resolvedConfirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

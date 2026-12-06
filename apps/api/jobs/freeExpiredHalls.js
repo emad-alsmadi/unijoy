@@ -1,8 +1,8 @@
 const mongoose = require('mongoose');
 const cron = require('node-cron');
-const Event = require('../models/event');
-const Hall = require('../models/hall');
-const HallReservation = require('../models/hallReservation');
+const Event = require('../models/Event');
+const Hall = require('../models/Hall');
+const HallReservation = require('../models/HallReservation');
 
 // Run every hour to free up halls whose reservations have expired
 cron.schedule('0 * * * *', () => {

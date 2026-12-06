@@ -1,6 +1,6 @@
 const express = require('express');
 const { body } = require('express-validator');
-const profileController = require('../controllers/profile');
+const profileController = require('../controllers/profile.controller');
 const isAuth = require('../middleware/is-auth');
 
 const router = express.Router();

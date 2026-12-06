@@ -26,7 +26,14 @@ export class ApiError extends Error {
   }
 }
 
-function extractBackendMessage(text: string): string {
+interface BackendErrorResponse {
+  message?: string;
+  error?: string;
+  errors?: string[];
+  data?: unknown;
+}
+
+export function extractBackendMessage(text: string): string {
   const trimmed = (text || '').trim();
   if (!trimmed) return 'Request failed';
 
@@ -34,20 +41,26 @@ function extractBackendMessage(text: string): string {
   if (!looksLikeJson) return trimmed;
 
   try {
-    const parsed: any = JSON.parse(trimmed);
+    const parsed = JSON.parse(trimmed) as BackendErrorResponse;
 
     if (typeof parsed === 'string') return parsed;
 
-    if (parsed?.message && typeof parsed.message === 'string') {
-      return parsed.message;
+    // Field-level validation reasons (express-validator `data[].msg`) are more useful
+    // than the generic top-level "Validation failed", so they win when present.
+    if (Array.isArray(parsed?.data) && parsed.data.length > 0) {
+      const msgs = [
+        ...new Set(
+          parsed.data
+            .map((e) => e?.msg)
+            .filter(Boolean)
+            .map(String),
+        ),
+      ];
+      if (msgs.length) return msgs.join('\n');
     }
 
-    if (Array.isArray(parsed?.data) && parsed.data.length > 0) {
-      const msgs = parsed.data
-        .map((e: any) => e?.msg)
-        .filter(Boolean)
-        .map(String);
-      if (msgs.length) return msgs.join('\n');
+    if (parsed?.message && typeof parsed.message === 'string') {
+      return parsed.message;
     }
 
     if (parsed?.error && typeof parsed.error === 'string') return parsed.error;
@@ -60,14 +73,20 @@ function extractBackendMessage(text: string): string {
   }
 }
 
-export async function apiRequest<T = any>(
+export interface ApiRequestOptions extends ApiOptions {
+  token?: string;
+  signal?: AbortSignal;
+  onError?: (error: Error) => void;
+}
+
+export async function apiRequest<T>(
   endpoint: string,
-  options: ApiOptions = {},
+  options: ApiRequestOptions = {},
 ): Promise<T> {
   const { token, headers, signal, onError, ...rest } = options;
   const url = `${API_BASE_URL}${endpoint}`;
   const isFormData =
-    typeof FormData !== 'undefined' && (rest as any)?.body instanceof FormData;
+    typeof FormData !== 'undefined' && rest?.body instanceof FormData;
 
   const finalHeaders: HeadersInit = {
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -75,8 +94,8 @@ export async function apiRequest<T = any>(
   };
 
   if (!isFormData) {
-    if (!(finalHeaders as any)['Content-Type']) {
-      (finalHeaders as any)['Content-Type'] = 'application/json';
+    if (!(finalHeaders as Record<string, string>)['Content-Type']) {
+      ;(finalHeaders as Record<string, string>)['Content-Type'] = 'application/json';
     }
   }
 
@@ -108,7 +127,7 @@ export async function apiRequest<T = any>(
     } catch {
       return undefined as unknown as T;
     }
-  } catch (e: any) {
+  } catch (e) {
     const err =
       e instanceof ApiError
         ? e
@@ -120,47 +139,45 @@ export async function apiRequest<T = any>(
   }
 }
 
-export async function apiMultipart<T = any>(
+export async function apiMultipart<T>(
   endpoint: string,
   formData: FormData,
-  options: ApiOptions = {},
+  options: ApiRequestOptions = {},
 ) {
   // Intentionally do not set Content-Type so browser sets proper boundary
-  const { token, headers, signal, ...rest } = options;
+  const { token, signal, ...rest } = options;
   return apiRequest<T>(endpoint, {
     method: rest.method || 'POST',
-    body: formData as any,
+    body: formData,
     token,
     signal,
     headers: {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(headers || {}),
     },
-    // Remove json content-type if present
-  } as any);
+  });
 }
 
-export const get = <T = any>(endpoint: string, options?: ApiOptions) =>
+export const get = <T>(endpoint: string, options?: ApiOptions) =>
   apiRequest<T>(endpoint, { ...(options || {}), method: 'GET' });
-export const post = <T = any>(
+export const post = <T>(
   endpoint: string,
-  body?: any,
+  body?: unknown,
   options?: ApiOptions,
 ) =>
   apiRequest<T>(endpoint, {
     ...(options || {}),
     method: 'POST',
-    body: JSON.stringify(body),
+    body: body ? JSON.stringify(body) : undefined,
   });
-export const put = <T = any>(
+export const put = <T>(
   endpoint: string,
-  body?: any,
+  body?: unknown,
   options?: ApiOptions,
 ) =>
   apiRequest<T>(endpoint, {
     ...(options || {}),
     method: 'PUT',
-    body: JSON.stringify(body),
+    body: body ? JSON.stringify(body) : undefined,
   });
-export const del = <T = any>(endpoint: string, options?: ApiOptions) =>
+export const del = <T>(endpoint: string, options?: ApiOptions) =>
   apiRequest<T>(endpoint, { ...(options || {}), method: 'DELETE' });

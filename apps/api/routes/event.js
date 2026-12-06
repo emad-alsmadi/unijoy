@@ -1,8 +1,9 @@
 const express = require('express');
+const { param } = require('express-validator');
 
 const isAuth = require('../middleware/is-auth');
 
-const eventController = require('../controllers/event');
+const eventController = require('../controllers/event.controller');
 
 const router = express.Router();
 
@@ -11,9 +12,18 @@ const router = express.Router();
 router.get('/', eventController.getAllApprovedEvents);
 
 // GET /events/:eventId - get a single approved event
-router.get('/:eventId', eventController.getSingleApprovedEvent);
+router.get(
+  '/:eventId',
+  [param('eventId').isMongoId().withMessage('Invalid event ID')],
+  eventController.getSingleApprovedEvent
+);
 
 // GET /events/:eventId/invoice
-router.get('/:eventId/invoice', isAuth, eventController.getInvoice);
+router.get(
+  '/:eventId/invoice',
+  isAuth,
+  [param('eventId').isMongoId().withMessage('Invalid event ID')],
+  eventController.getInvoice
+);
 
 module.exports = router;

@@ -1,8 +1,13 @@
 import { get } from './base';
 
+interface HallsResponse {
+  halls: any[];
+  totalItems: number;
+  totalPages: number;
+}
+
 export const fetchHalls = async (
   setLoading: (loading: boolean) => void,
-  toast?: any,
   currentPage = 1,
   hallsPerPage = 3,
   paginate?: boolean
@@ -11,7 +16,7 @@ export const fetchHalls = async (
   const url = `/halls`;
   try {
     setLoading(true);
-    const data = await get<any>(paginate ? urlWithPagentaion : url);
+    const data = await get<HallsResponse>(paginate ? urlWithPagentaion : url);
     return {
       halls: data.halls || [],
       totalItems: data.totalItems || 0,
@@ -19,19 +24,6 @@ export const fetchHalls = async (
         data.totalPages || Math.ceil((data.totalItems || 0) / hallsPerPage),
     };
   } catch (error: unknown) {
-    if (error instanceof Error) {
-      toast({
-        title: 'Error',
-        description: error.message,
-        variant: 'destructive',
-      });
-    } else {
-      toast({
-        title: 'Error',
-        description: 'An unexpected error occurred.',
-        variant: 'destructive',
-      });
-    }
     return { halls: [], totalItems: 0, totalPages: 0 };
   } finally {
     setLoading(false);

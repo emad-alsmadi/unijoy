@@ -5,7 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 
 export default async function ProfilePage() {
   try {
-    const cookieHeader = ((headers() as unknown) as any)?.get?.('cookie') || '';
+    const cookieHeader = (await headers()).get('cookie') || '';
     const token = cookieHeader
       .split(';')
       .map((c: string) => c.trim())

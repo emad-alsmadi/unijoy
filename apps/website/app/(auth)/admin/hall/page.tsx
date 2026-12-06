@@ -7,7 +7,7 @@ export default async function AdminHallsPage() {
   const initialPage = 1;
   const perPage = 6;
   let initial = { halls: [], totalPages: 0, totalItems: 0 } as any;
-  const cookieHeader = ((headers() as unknown) as any)?.get?.('cookie') || '';
+  const cookieHeader = (await headers()).get('cookie') || '';
   const initialToken = cookieHeader
     .split(';')
     .map((c: string) => c.trim())

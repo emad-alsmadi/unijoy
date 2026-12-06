@@ -1,73 +1,89 @@
 const express = require('express');
-const { body, param } = require('express-validator');
+const { body } = require('express-validator');
 
-const isAuth = require('../middleware/is-auth');
-
-const authController = require('../controllers/auth');
-const User = require('../models/user');
+const authController = require('../controllers/auth.controller');
+const User = require('../models/User');
 
 const router = express.Router();
+
+// Letters in any language (Arabic included), combining marks, digits, spaces and
+// the punctuation common in person / organization names. Blocks markup like < > " /.
+const NAME_PATTERN = /^[\p{L}\p{M}\p{N} .,'&()-]+$/u;
+
+/**
+ * Strong-password rules shared by sign-up and password reset.
+ * Keep in sync with apps/website/lib/validation/passwordSchema.ts
+ */
+const strongPassword = (field = 'password') =>
+  body(field)
+    .isString()
+    .withMessage('Password is required')
+    .bail()
+    .isLength({ min: 8, max: 128 })
+    .withMessage('Password must be between 8 and 128 characters long')
+    .matches(/[A-Z]/)
+    .withMessage('Password must contain at least one uppercase letter')
+    .matches(/[0-9]/)
+    .withMessage('Password must contain at least one number')
+    .matches(/[^A-Za-z0-9]/)
+    .withMessage('Password must contain at least one special character');
 
 // POST /auth/signup
 router.post(
   '/signup',
   [
     body('email')
+      .trim()
       .isEmail()
       .withMessage('Please enter a valid email address')
-      .custom((value) => {
-        return User.findOne({ email: value }).then((userDoc) => {
-          if (userDoc) {
-            return Promise.reject(
-              'E-Mail exists already, please pick a different one.'
-            );
-          }
-        });
-      })
-      .normalizeEmail(),
-    body(
-      'password',
-      'please enter a password of only numbers and text and contains at least 6 charachters.'
-    )
-      .isLength({ min: 6 })
-      .isAlphanumeric()
-      .withMessage('Password must be at least 6 characters long'),
+      .bail()
+      .normalizeEmail()
+      .custom(async (value) => {
+        const userDoc = await User.findOne({ email: value });
+        if (userDoc) {
+          throw new Error('E-Mail exists already, please pick a different one.');
+        }
+      }),
+    strongPassword('password'),
     body('name')
-      .not()
-      .isEmpty()
-      .isLength({ min: 3 })
-      .isAlphanumeric()
-      .withMessage('Name is required'),
+      .trim()
+      .isLength({ min: 3, max: 50 })
+      .withMessage('Name must be between 3 and 50 characters')
+      .bail()
+      .matches(NAME_PATTERN)
+      .withMessage('Name contains characters that are not allowed'),
     body('role')
       .isIn(['user', 'host'])
       .withMessage('Role must be either user or host'),
     body('hostCategory')
       .if(body('role').equals('host'))
-      .isLength({ min: 3 })
       .notEmpty()
-      .withMessage('Host category is required for hosts'),
-
+      .withMessage('Host category is required for hosts')
+      .bail()
+      .isMongoId()
+      .withMessage('Invalid host category'),
     body('profileInfo')
       .if(body('role').equals('host'))
-      .isLength({ min: 6 })
-      .notEmpty()
-      .withMessage('Profile info is required for hosts'),
+      .trim()
+      .isLength({ min: 6, max: 500 })
+      .withMessage('Profile info is required for hosts (6-500 characters)'),
   ],
   authController.signUp
 );
 
 // POST /auth/login
+// Only check presence here: the password is compared to the stored hash. Format rules
+// must NOT be applied (older accounts were created under different rules).
 router.post(
   '/login',
   [
     body('email')
+      .trim()
       .isEmail()
       .withMessage('Please enter a valid email address.')
+      .bail()
       .normalizeEmail(),
-    body('password', 'Password has to be valid.')
-      .trim()
-      .isLength({ min: 6 })
-      .isAlphanumeric(),
+    body('password').isString().notEmpty().withMessage('Password is required.'),
   ],
   authController.login
 );
@@ -75,7 +91,14 @@ router.post(
 // POST /auth/reset-password
 router.post(
   '/reset-password',
-  [body('email').isEmail().withMessage('Please enter a valid email')],
+  [
+    body('email')
+      .trim()
+      .isEmail()
+      .withMessage('Please enter a valid email')
+      .bail()
+      .normalizeEmail(), // same normalization as signup, or the lookup misses
+  ],
   authController.postReset
 );
 
@@ -83,12 +106,12 @@ router.post(
 router.post(
   '/new-password',
   [
-    body('password')
-      .trim()
-      .isLength({ min: 6 })
-      .isAlphanumeric()
-      .withMessage('Password must be at least 6 characters long'),
-    body('token').notEmpty().withMessage('Reset token is required'),
+    strongPassword('password'),
+    body('token')
+      .isString()
+      .isHexadecimal()
+      .isLength({ min: 64, max: 64 })
+      .withMessage('Invalid or expired reset link'),
   ],
   authController.postNewPassword
 );

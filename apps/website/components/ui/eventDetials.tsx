@@ -31,6 +31,7 @@ import {
 } from '@/components/ui/dialog';
 import { useAuth, UserRole } from '@/context/AuthContext';
 import { API_BASE_URL } from '@/lib/api/base';
+import { useI18n } from '@/context/I18nContext';
 
 const EventDetails = ({
   event,
@@ -39,6 +40,7 @@ const EventDetails = ({
   event: EventCategory;
   userRole: UserRole;
 }) => {
+  const { t } = useI18n();
   const src = encodeURI(`${API_BASE_URL}/${event?.image?.replace(/\\/g, '/')}`);
 
   // Booking form state
@@ -120,12 +122,14 @@ const EventDetails = ({
                   <li className='flex items-center'>
                     <Ticket className='w-4 h-4 mr-2' />
                     <span>
-                      {event.price === 0 ? 'FREE' : `${event.price} UE`}
+                      {event.price === 0 ? t('events.freeLabel', 'FREE') : `${event.price} UE`}
                     </span>
                   </li>
                   <li className='flex items-center'>
                     <Users className='w-4 h-4 mr-2' />
-                    <span>Capacity: {event.capacity}</span>
+                    <span>
+                      {t('eventDetails.capacity', 'Capacity: {count}', { count: event.capacity })}
+                    </span>
                   </li>
                 </ul>
               </div>
@@ -140,10 +144,10 @@ const EventDetails = ({
           {userRole === 'user' && (
             <div className='bg-white rounded-2xl border border-purple-100 shadow-sm p-6 md:p-8'>
               <h2 className='text-xl font-semibold text-purple-800'>
-                Complete your booking
+                {t('eventDetails.completeBooking', 'Complete your booking')}
               </h2>
               <p className='text-sm text-gray-600 mt-1'>
-                We will use this to reserve your spot.
+                {t('eventDetails.willUseToReserve', 'We will use this to reserve your spot.')}
               </p>
 
               <div className='mt-6 grid grid-cols-1 md:grid-cols-2 gap-5'>
@@ -157,10 +161,10 @@ const EventDetails = ({
                   }}
                   className='rounded-xl border border-gray-200 p-4 focus-within:border-purple-400 focus-within:ring-2 focus-within:ring-purple-200 transition-all'
                 >
-                  <Label htmlFor='fullName'>Full name</Label>
+                  <Label htmlFor='fullName'>{t('eventDetails.fullName', 'Full name')}</Label>
                   <Input
                     id='fullName'
-                    placeholder='Your name'
+                    placeholder={t('eventDetails.yourName', 'Your name')}
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     className='mt-2'
@@ -177,7 +181,7 @@ const EventDetails = ({
                   }}
                   className='rounded-xl border border-gray-200 p-4 focus-within:border-purple-400 focus-within:ring-2 focus-within:ring-purple-200 transition-all'
                 >
-                  <Label htmlFor='date'>Preferred date</Label>
+                  <Label htmlFor='date'>{t('eventDetails.preferredDate', 'Preferred date')}</Label>
                   <Input
                     id='date'
                     type='date'
@@ -198,7 +202,7 @@ const EventDetails = ({
                   }}
                   className='rounded-xl border border-gray-200 p-4 focus-within:border-purple-400 focus-within:ring-2 focus-within:ring-purple-200 transition-all md:col-span-2'
                 >
-                  <Label htmlFor='attendees'>Attendees</Label>
+                  <Label htmlFor='attendees'>{t('eventDetails.attendees', 'Attendees')}</Label>
                   <div className='mt-2 flex items-center gap-3'>
                     <Input
                       id='attendees'
@@ -219,7 +223,7 @@ const EventDetails = ({
                           className='inline-flex items-center gap-1 text-sm text-green-700'
                         >
                           <CheckCircle className='w-4 h-4' />
-                          Looks good
+                          {t('eventDetails.looksGood', 'Looks good')}
                         </motion.div>
                       )}
                     </AnimatePresence>
@@ -229,14 +233,16 @@ const EventDetails = ({
 
               <div className='mt-6 flex items-center justify-between'>
                 <div className='text-sm text-gray-600'>
-                  <span>By booking you agree to the terms.</span>
+                  <span>{t('eventDetails.agreeTerms', 'By booking you agree to the terms.')}</span>
                 </div>
                 <Button
                   onClick={handleBook}
                   disabled={submitting || !fullName || !bookingDate}
                   className='bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow hover:brightness-110'
                 >
-                  {submitting ? 'Booking...' : 'Book your spot'}
+                  {submitting
+                    ? t('eventDetails.booking', 'Booking...')
+                    : t('eventDetails.bookSpot', 'Book your spot')}
                 </Button>
               </div>
             </div>
@@ -245,24 +251,34 @@ const EventDetails = ({
           {/* Additional event details for context */}
           <div className='mt-10 space-y-6'>
             <h3 className='text-lg font-semibold text-purple-700'>
-              More Details
+              {t('eventDetails.moreDetails', 'More Details')}
             </h3>
             <div className='grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm'>
               <div className='flex items-center'>
                 <Building className='w-4 h-4 mr-2 text-purple-600' />
-                <span>Hall: {event.hall?.name || 'Not specified'}</span>
+                <span>
+                  {t('eventDetails.hall', 'Hall: {value}', {
+                    value: event.hall?.name || t('eventDetails.notSpecified', 'Not specified'),
+                  })}
+                </span>
               </div>
               <div className='flex items-center'>
                 <Layers className='w-4 h-4 mr-2 text-purple-600' />
-                <span>Category: {event.category?.name || 'Uncategorized'}</span>
+                <span>
+                  {t('eventDetails.category', 'Category: {value}', {
+                    value: event.category?.name || t('eventDetails.uncategorized', 'Uncategorized'),
+                  })}
+                </span>
               </div>
               <div className='flex items-center'>
                 <UserCircle className='w-4 h-4 mr-2 text-purple-600' />
                 <span>
-                  Host:{' '}
-                  {typeof event.host === 'string'
-                    ? event.host
-                    : event.host?.name || event.host?._id || '—'}
+                  {t('eventDetails.host', 'Host: {value}', {
+                    value:
+                      (typeof event.host === 'string'
+                        ? event.host
+                        : event.host?.name || event.host?._id) || '—',
+                  })}
                 </span>
               </div>
               <div className='flex items-center'>
@@ -275,24 +291,33 @@ const EventDetails = ({
                 {event.status === 'rejected' && (
                   <XCircle className='w-4 h-4 mr-2 text-red-600' />
                 )}
-                <span>Status: {event.status}</span>
+                <span>{t('eventDetails.status', 'Status: {value}', { value: event.status })}</span>
               </div>
               <div className='flex items-center'>
                 <CalendarCheck2 className='w-4 h-4 mr-2 text-purple-600' />
                 <span>
-                  Starts: {new Date(event.startDate).toLocaleDateString()}
+                  {t('eventDetails.starts', 'Starts: {value}', {
+                    value: new Date(event.startDate).toLocaleDateString(),
+                  })}
                 </span>
               </div>
               <div className='flex items-center'>
                 <CalendarCheck2 className='w-4 h-4 mr-2 text-purple-600' />
                 <span>
-                  Ends: {new Date(event.endDate).toLocaleDateString()}
+                  {t('eventDetails.ends', 'Ends: {value}', {
+                    value: new Date(event.endDate).toLocaleDateString(),
+                  })}
                 </span>
               </div>
             </div>
             <div className='text-xs text-gray-500'>
-              Created at: {new Date(event.createdAt).toLocaleString()} <br />
-              Updated at: {new Date(event.updatedAt).toLocaleString()}
+              {t('eventDetails.createdAt', 'Created at: {value}', {
+                value: new Date(event.createdAt).toLocaleString(),
+              })}{' '}
+              <br />
+              {t('eventDetails.updatedAt', 'Updated at: {value}', {
+                value: new Date(event.updatedAt).toLocaleString(),
+              })}
             </div>
           </div>
         </div>
@@ -305,9 +330,9 @@ const EventDetails = ({
       >
         <DialogContent className='sm:max-w-[420px]'>
           <DialogHeader>
-            <DialogTitle>Booking Confirmed</DialogTitle>
+            <DialogTitle>{t('eventDetails.bookingConfirmed', 'Booking Confirmed')}</DialogTitle>
             <DialogDescription>
-              Your seat has been reserved. See you at the event!
+              {t('eventDetails.seatReserved', 'Your seat has been reserved. See you at the event!')}
             </DialogDescription>
           </DialogHeader>
           <div className='py-4 flex flex-col items-center justify-center'>
@@ -324,7 +349,7 @@ const EventDetails = ({
               animate={{ opacity: 1, y: 0 }}
               className='mt-4 text-center text-sm text-gray-600'
             >
-              A confirmation was sent to your account.
+              {t('eventDetails.confirmationSent', 'A confirmation was sent to your account.')}
             </motion.div>
           </div>
           <DialogFooter>
@@ -332,7 +357,7 @@ const EventDetails = ({
               className='bg-purple-600 text-white'
               onClick={() => setSuccessOpen(false)}
             >
-              Done
+              {t('eventDetails.done', 'Done')}
             </Button>
           </DialogFooter>
         </DialogContent>

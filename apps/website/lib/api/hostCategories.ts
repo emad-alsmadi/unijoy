@@ -1,8 +1,13 @@
 import { get } from './base';
 
+interface CategoriesResponse {
+  categories: any[];
+  totalItems: number;
+  totalPages: number;
+}
+
 export const fetchCategories = async (
   setLoading: (loading: boolean) => void,
-  toast?: any,
   currentPage = 1,
   categoriesPerPage = 3,
   paginate?: boolean,
@@ -12,7 +17,7 @@ export const fetchCategories = async (
   const url = `/host-categories`;
   try {
     setLoading(true);
-    const data = await get<any>(paginate ? urlWithPagentaion : url, { token });
+    const data = await get<CategoriesResponse>(paginate ? urlWithPagentaion : url, { token });
     return {
       categories: data.categories || [],
       totalItems: data.totalItems || 0,
@@ -21,19 +26,6 @@ export const fetchCategories = async (
         Math.ceil((data.totalItems || 0) / categoriesPerPage),
     };
   } catch (error: unknown) {
-    if (error instanceof Error) {
-      toast({
-        title: 'Error',
-        description: error.message,
-        variant: 'destructive',
-      });
-    } else {
-      toast({
-        title: 'Error',
-        description: 'An unexpected error occurred.',
-        variant: 'destructive',
-      });
-    }
     return { categories: [], totalItems: 0, totalPages: 0 };
   } finally {
     setLoading(false);

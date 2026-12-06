@@ -1,54 +1,61 @@
 ﻿'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
 import { useToast } from '@/hooks/use-toast';
 
-import { useAuth } from '@/context/AuthContext';
-import { API_BASE_URL } from '@/lib/api/base';
+import { post } from '@/lib/api/base';
+import { useI18n } from '@/context/I18nContext';
+import { strongPasswordSchema } from '@/lib/validation/passwordSchema';
 
-export default function NewPasswordPage() {
+function NewPasswordForm() {
   const router = useRouter();
   const { toast } = useToast();
-  const { token } = useAuth();
+  const { t } = useI18n();
+  // The reset token comes from the emailed link: /auth/new-password?token=...
+  const resetToken = useSearchParams().get('token') || '';
 
   const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token) {
+    if (!resetToken) {
       return toast({
-        title: 'Invalid Link',
-        description: 'No token provided.',
+        title: t('newPassword.invalidLink', 'Invalid Link'),
+        description: t('newPassword.noToken', 'No token provided.'),
         variant: 'destructive',
       });
     }
 
+    const parsed = strongPasswordSchema.safeParse(password);
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message || 'Invalid password');
+      return;
+    }
+    setError('');
+
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/auth/new-password`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password, token }),
+      const data = await post<{ message?: string }>('/auth/new-password', {
+        password,
+        token: resetToken,
       });
 
-      const data = await res.json();
-
       toast({
-        title: 'Success',
-        description: data.message,
+        title: t('resetPassword.successTitle', 'Success'),
+        description: data?.message,
         className: 'bg-green-500 text-white',
       });
 
       router.push('/auth/login');
     } catch (err: any) {
       toast({
-        title: 'Error',
-        description: err.message,
+        title: t('events.errorTitle', 'Error'),
+        description: err?.message,
         variant: 'destructive',
       });
     } finally {
@@ -65,35 +72,59 @@ export default function NewPasswordPage() {
         className='w-full max-w-md p-8 rounded-3xl backdrop-blur-xl bg-white/10 border border-white/20 shadow-2xl'
       >
         <h1 className='text-2xl font-bold text-center text-white mb-2'>
-          🔒 Set a new password
+          {t('newPassword.title', '🔒 Set a new password')}
         </h1>
         <p className='text-center text-white/80 mb-6'>
-          Choose a strong password to secure your account
+          {t('newPassword.subtitle', 'Choose a strong password to secure your account')}
         </p>
-        <form
-          onSubmit={handleSubmit}
-          className='space-y-4'
-        >
-          <Input
-            type='password'
-            placeholder='Enter new password'
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            minLength={6}
-            className='rounded-xl bg-white/10 border-white/20 text-white placeholder-white/60 focus-visible:ring-4 focus-visible:ring-white/30'
-          />
-          <motion.button
-            type='submit'
-            disabled={loading || password.length < 6}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            className='w-full bg-gradient-to-r from-purple-500 to-indigo-500 text-white font-semibold py-3 rounded-xl transition-all disabled:opacity-60'
-          >
-            {loading ? 'Submitting...' : 'Set New Password'}
-          </motion.button>
-        </form>
+        {!resetToken ? (
+          <p className='text-center text-red-200'>
+            {t('newPassword.noToken', 'No token provided.')}
+          </p>
+        ) : (
+          <form onSubmit={handleSubmit} className='space-y-4' noValidate>
+            <Input
+              type='password'
+              autoComplete='new-password'
+              placeholder={t('newPassword.enterPassword', 'Enter new password')}
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (error) setError('');
+              }}
+              required
+              minLength={8}
+              aria-invalid={Boolean(error)}
+              className='rounded-xl bg-white/10 border-white/20 text-white placeholder-white/60 focus-visible:ring-4 focus-visible:ring-white/30'
+            />
+            {error && <p className='text-sm text-red-200'>{error}</p>}
+            <p className='text-xs text-white/70'>
+              {t(
+                'newPassword.rules',
+                'At least 8 characters, including an uppercase letter, a number and a special character.',
+              )}
+            </p>
+            <motion.button
+              type='submit'
+              disabled={loading || password.length < 8}
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              className='w-full bg-gradient-to-r from-purple-500 to-indigo-500 text-white font-semibold py-3 rounded-xl transition-all disabled:opacity-60'
+            >
+              {loading ? t('newPassword.submitting', 'Submitting...') : t('newPassword.setNewPassword', 'Set New Password')}
+            </motion.button>
+          </form>
+        )}
       </motion.div>
     </div>
+  );
+}
+
+// useSearchParams() requires a Suspense boundary in the App Router.
+export default function NewPasswordPage() {
+  return (
+    <Suspense>
+      <NewPasswordForm />
+    </Suspense>
   );
 }

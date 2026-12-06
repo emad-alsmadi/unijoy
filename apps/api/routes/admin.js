@@ -1,12 +1,12 @@
 const express = require('express');
 const { body, param } = require('express-validator');
 
-const isAuth = require('../middleware/is-auth');
+const isAuth = require('../middleware/is-auth').authenticate;
 
-const adminController = require('../controllers/admin');
-const eventController = require('../controllers/event');
+const adminController = require('../controllers/admin.controller');
+const eventController = require('../controllers/event.controller');
 
-const User = require('../models/user');
+const User = require('../models/User');
 
 const router = express.Router();
 
@@ -41,6 +41,12 @@ router.patch(
   [param('eventId').isMongoId().withMessage('Invalid event ID')],
   adminController.rejectEvent
 );
+
+// GET /admin/profile
+router.get('/profile', isAuth, adminController.getAdminProfile);
+
+// GET /admin/stats - dashboard counters
+router.get('/stats', isAuth, adminController.getStats);
 
 // GET /admin/users
 router.get('/users', isAuth, adminController.getAllUsers);

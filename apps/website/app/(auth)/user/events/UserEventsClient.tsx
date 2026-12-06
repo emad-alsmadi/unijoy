@@ -18,6 +18,7 @@ import {
 } from '@tanstack/react-query';
 import { post, del } from '@/lib/api/base';
 import dynamic from 'next/dynamic';
+import { useI18n } from '@/context/I18nContext';
 
 // Dynamic UI components
 const EventCard = dynamic(() => import('@/components/ui/EventCard'), {
@@ -64,6 +65,7 @@ export default function UserEventsClient({
 }) {
   const { toast } = useToast();
   const { token } = useAuth();
+  const { t } = useI18n();
   const [events, setEvents] = useState<EventCategory[]>(initialEvents || []);
   const [activeFilter, setActiveFilter] = useState<'all' | 'upcoming' | 'past'>(
     'all',
@@ -154,8 +156,8 @@ export default function UserEventsClient({
       ),
     onSuccess: (data, eventId) => {
       toast({
-        title: 'Registration successful',
-        description: data?.message || 'Registered.',
+        title: t('events.registerSuccessTitle', 'Registration successful'),
+        description: data?.message || t('events.registered', 'Registered.'),
         className: 'bg-green-500 text-white border-0',
       });
       localStorage.setItem(`registered_${eventId}`, 'true');
@@ -172,8 +174,8 @@ export default function UserEventsClient({
     },
     onError: (err: any) => {
       toast({
-        title: 'Error',
-        description: err?.message || 'An unexpected error occurred.',
+        title: t('events.errorTitle', 'Error'),
+        description: err?.message || t('events.unexpectedError', 'An unexpected error occurred.'),
         className: 'bg-red-500 text-white border-0',
       });
     },
@@ -186,8 +188,8 @@ export default function UserEventsClient({
       }),
     onSuccess: (data, eventId) => {
       toast({
-        title: 'Unregistration successful',
-        description: data?.message || 'Unregistered.',
+        title: t('events.unregisterSuccessTitle', 'Unregistration successful'),
+        description: data?.message || t('events.unregistered', 'Unregistered.'),
         className: 'bg-green-500 text-white border-0',
       });
       localStorage.removeItem(`registered_${eventId}`);
@@ -202,8 +204,8 @@ export default function UserEventsClient({
     },
     onError: (err: any) => {
       toast({
-        title: 'Error',
-        description: err?.message || 'An unexpected error occurred.',
+        title: t('events.errorTitle', 'Error'),
+        description: err?.message || t('events.unexpectedError', 'An unexpected error occurred.'),
         className: 'bg-red-500 text-white border-0',
       });
     },
@@ -222,13 +224,13 @@ export default function UserEventsClient({
     return <Loading />;
   }
   if (isError) {
-    return <NotFound message={(error as Error)?.message || 'Error'} />;
+    return <NotFound message={(error as Error)?.message || t('events.errorTitle', 'Error')} />;
   }
 
   return (
     <section className='px-12 py-12'>
       <h1 className='text-2xl font-bold mb-6 text-center text-purple-800'>
-        🎉 My Booked Events
+        {t('userEvents.myBookedEvents', '🎉 My Booked Events')}
       </h1>
       <div className='flex flex-col md:flex-row gap-4 justify-between items-center mb-6'>
         <div className='relative w-full md:w-1/3 my-6'>
@@ -236,7 +238,7 @@ export default function UserEventsClient({
             <Search className='h-5 w-5 text-purple-400' />
           </div>
           <Input
-            placeholder='Search events...'
+            placeholder={t('hostDashboard.searchEvents', 'Search events...')}
             className='pl-10 pr-4 py-2 rounded-full border border-purple-300 focus:ring-2 focus:ring-purple-500 focus:border-transparent w-full'
             value={searchQuery}
             onChange={(e) => {
@@ -260,7 +262,7 @@ export default function UserEventsClient({
                     : 'bg-gray-200 text-purple-700 hover:bg-purple-100'
                 }`}
               >
-                <Icon size={18} /> {label}
+                <Icon size={18} /> {t(`events.filter_${filterKey}`, label)}
               </motion.button>
             );
           })}
@@ -279,7 +281,7 @@ export default function UserEventsClient({
             }`}
           >
             <Gift size={18} />
-            Free
+            {t('events.free', 'Free')}
           </motion.button>
           <motion.button
             whileHover={{ scale: 1.05 }}
@@ -295,7 +297,7 @@ export default function UserEventsClient({
             }`}
           >
             <DollarSign size={18} />
-            Price
+            {t('events.price', 'Price')}
           </motion.button>
         </div>
       </div>
@@ -350,12 +352,12 @@ export default function UserEventsClient({
                         }}
                       >
                         {localStorage.getItem(`registered_${event._id}`)
-                          ? 'Unregister'
-                          : 'Register'}
+                          ? t('events.unregister', 'Unregister')
+                          : t('events.register', 'Register')}
                       </Button>
                       {typeof event.price === 'number' && (
                         <span className='bg-purple-50 text-purple-800 font-medium px-3 py-1 rounded-full text-sm shadow-sm'>
-                          {event.price === 0 ? 'FREE' : `${event.price} UE`}
+                          {event.price === 0 ? t('events.freeLabel', 'FREE') : `${event.price} UE`}
                         </span>
                       )}
                     </div>
@@ -366,7 +368,7 @@ export default function UserEventsClient({
           </AnimatePresence>
         </motion.div>
       ) : (
-        <NotFound message='No events found' />
+        <NotFound message={t('events.notFound', 'No events found')} />
       )}
 
       {currentEvents.length > 0 && (

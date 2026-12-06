@@ -1,4 +1,4 @@
-const HallReservation = require('../models/hallReservation');
+const HallReservation = require('../models/HallReservation');
 const mongoose = require('mongoose');
 exports.checkReservationConflict = (
   hallId,

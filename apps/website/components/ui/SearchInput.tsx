@@ -5,7 +5,7 @@ interface TypeProps {
   name: string | null;
   searchQuery: string;
   setSearchQuery: (searchQuery: string) => void;
-  setCurrentPage: (number: Number) => void;
+  setCurrentPage: (page: number) => void;
 }
 const SearchInput = ({
   name,

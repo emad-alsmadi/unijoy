@@ -19,6 +19,7 @@ import { ReactNode, memo } from 'react';
 import { ActionMenu } from './ActionMenu';
 import { API_BASE_URL } from '@/lib/api/base';
 import { useAuth } from '@/context/AuthContext';
+import { useI18n } from '@/context/I18nContext';
 
 type EventCardProps = {
   event: EventCategory;
@@ -55,6 +56,7 @@ const EventCard = ({
   const src = encodeURI(`${API_BASE_URL}/${event?.image?.replace(/\\/g, '/')}`);
   const detailsHref = href || `/events/${event._id}`;
   const {userRole} = useAuth();
+  const { t } = useI18n();
 
   return (
     <motion.article
@@ -95,7 +97,7 @@ const EventCard = ({
                   <button
                     type='button'
                     onClick={onApprove}
-                    aria-label='Approve'
+                    aria-label={t('eventCard.approve', 'Approve')}
                     className='inline-flex items-center justify-center rounded-full bg-white/90 hover:bg-white text-green-700 ring-1 ring-inset ring-green-200 shadow px-2.5 py-1'
                   >
                     <ShieldCheck className='h-4 w-4' />
@@ -103,7 +105,7 @@ const EventCard = ({
                   <button
                     type='button'
                     onClick={onReject}
-                    aria-label='Reject'
+                    aria-label={t('eventCard.reject', 'Reject')}
                     className='inline-flex items-center justify-center rounded-full bg-white/90 hover:bg-white text-red-600 ring-1 ring-inset ring-red-200 shadow px-2.5 py-1'
                   >
                     <Workflow className='h-4 w-4 rotate-180' />
@@ -111,7 +113,7 @@ const EventCard = ({
                   <button
                     type='button'
                     onClick={onStatusChange}
-                    aria-label='Change status'
+                    aria-label={t('eventCard.changeStatus', 'Change status')}
                     className='inline-flex items-center justify-center rounded-full bg-white/90 hover:bg-white text-purple-700 ring-1 ring-inset ring-purple-200 shadow px-2.5 py-1'
                   >
                     <Workflow className='h-4 w-4' />
@@ -119,17 +121,17 @@ const EventCard = ({
                   <button
                     type='button'
                     onClick={onEdit}
-                    aria-label='Edit'
+                    aria-label={t('hostDashboard.edit', 'Edit')}
                     className='inline-flex items-center justify-center rounded-full bg-white/90 hover:bg-white text-purple-700 ring-1 ring-inset ring-purple-200 shadow px-2.5 py-1'
                   >
                       <Edit3 className='h-4 w-4' />
-                      <Link href={`${userRole}/events/${event._id}/edit`}>
+                      <Link href={`/${userRole}/events/${event._id}/edit`}>
                       </Link>
                   </button>
                   <button
                     type='button'
                     onClick={onDelete}
-                    aria-label='Delete'
+                    aria-label={t('hostDashboard.delete', 'Delete')}
                     className='inline-flex items-center justify-center rounded-full bg-white/90 hover:bg-white text-red-600 ring-1 ring-inset ring-red-200 shadow px-2.5 py-1'
                   >
                     <Trash2 className='h-4 w-4' />
@@ -139,7 +141,7 @@ const EventCard = ({
               <button
                 type='button'
                 onClick={onDownloadInvoice}
-                aria-label='Download invoice'
+                aria-label={t('eventCard.downloadInvoice', 'Download invoice')}
                 className='inline-flex items-center justify-center rounded-full bg-purple-600 hover:bg-purple-700 text-white shadow px-2.5 py-1'
               >
                 <Download className='h-4 w-4' />
@@ -152,7 +154,7 @@ const EventCard = ({
       <div className='relative h-44 sm:h-52 w-full overflow-hidden'>
         <Image
           src={src}
-          alt={event.title || 'Event image'}
+          alt={event.title || t('eventCard.eventImage', 'Event image')}
           fill
           sizes='(max-width: 640px) 100vw, 33vw'
           className='object-cover transition-transform duration-500 group-hover:scale-105'
@@ -164,7 +166,7 @@ const EventCard = ({
         <div className='absolute top-2 left-2 flex items-center gap-2'>
           {typeof event.price === 'number' ? (
             <span className='rounded-md bg-purple-600/90 px-2 py-0.5 text-xs font-semibold text-white shadow'>
-              {event.price === 0 ? 'FREE' : `${event.price} UE`}
+              {event.price === 0 ? t('events.freeLabel', 'FREE') : `${event.price} UE`}
             </span>
           ) : null}
           {event.category?.name ? (
@@ -184,7 +186,10 @@ const EventCard = ({
                   'bg-red-600/90 text-white ring-red-300/60'
               )}
             >
-              {String(event.status).toUpperCase()}
+              {t(
+                `eventCard.status_${event.status}`,
+                String(event.status).toUpperCase(),
+              )}
             </span>
           ) : null}
         </div>
@@ -194,7 +199,7 @@ const EventCard = ({
       <div className='p-4 sm:p-5 bg-gradient-to-b from-white/90 via-white to-purple-50/40'>
         <Link
           href={detailsHref}
-          aria-label={`View details for ${event.title}`}
+          aria-label={t('eventCard.viewDetailsFor', 'View details for {title}', { title: event.title || '' })}
         >
           <h3
             id={`event-${event._id}-title`}
@@ -233,7 +238,7 @@ const EventCard = ({
             href={detailsHref}
             className='inline-flex items-center rounded-full bg-gradient-to-r from-purple-600 to-pink-600 px-4 py-2 text-xs sm:text-sm font-medium text-white shadow hover:brightness-110 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 transition-all'
           >
-            View Details
+            {t('eventCard.viewDetails', 'View Details')}
           </Link>
           {footer}
         </div>

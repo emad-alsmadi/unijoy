@@ -1,0 +1,12 @@
+node_modules
+.env
+.env.*
+!.env.example
+logs
+tests
+src
+types
+*.md
+*.docx
+tsconfig.json
+data/invoices

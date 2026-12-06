@@ -23,7 +23,7 @@ export function middleware(request: NextRequest) {
   ];
 
   const roleHomes: Record<string, string> = {
-    admin: '/admin/events',
+    admin: '/admin/dashboard',
     host: '/host/events',
     user: '/user/events',
   };

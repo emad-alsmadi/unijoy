@@ -3,8 +3,10 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { CheckCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useI18n } from '@/context/I18nContext';
 
 export default function HostThankYouPage() {
+  const { t } = useI18n();
   return (
     <motion.div
       className='min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-purple-600 to-blue-500 px-4 text-white text-center'
@@ -23,16 +25,18 @@ export default function HostThankYouPage() {
           className='mx-auto mb-4 text-green-300'
         />
         <h1 className='text-3xl font-bold mb-4 text-white'>
-          Thanks for Signing Up!
+          {t('thankYou.title', 'Thanks for Signing Up!')}
         </h1>
         <p className='text-white/90 text-lg mb-6'>
-          Your host account registration was received successfully. Please wait
-          for the admin to review and approve your request.
+          {t(
+            'thankYou.description',
+            'Your host account registration was received successfully. Please wait for the admin to review and approve your request.',
+          )}
         </p>
 
         <Link href='/'>
           <Button className='bg-white text-purple-700 hover:bg-gray-200 transition font-semibold'>
-            Back to Home
+            {t('thankYou.backToHome', 'Back to Home')}
           </Button>
         </Link>
       </motion.div>

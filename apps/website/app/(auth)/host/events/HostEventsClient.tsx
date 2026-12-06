@@ -23,6 +23,7 @@ import {
   keepPreviousData,
 } from '@tanstack/react-query';
 import { del } from '@/lib/api/base';
+import { useI18n } from '@/context/I18nContext';
 
 const Loading = dynamic(
   () => import('@/components/ui/Loading').then((m) => m.Loading),
@@ -63,6 +64,7 @@ export default function HostEventsClient({
 }) {
   const { toast } = useToast();
   const { token } = useAuth();
+  const { t } = useI18n();
   const [events, setEvents] = useState<EventCategory[]>(initialEvents || []);
   const [activeFilter, setActiveFilter] = useState<
     'all' | 'upcoming' | 'past' | 'pending' | 'approved' | 'rejected'
@@ -87,32 +89,32 @@ export default function HostEventsClient({
     const rejected = events.filter((e) => e.status === 'rejected').length;
     const pending = events.filter((e) => e.status === 'pending').length;
     return [
-      { title: 'Approved', value: approved, change: '+0%', icon: Check },
-      { title: 'Rejected', value: rejected, change: '-0%', icon: X },
-      { title: 'Pending', value: pending, change: '+0%', icon: Clock },
-      { title: 'Total', value: total, change: '+0%', icon: Activity },
+      { title: t('hostDashboard.filter_approved', 'Approved'), value: approved, change: '+0%', icon: Check },
+      { title: t('hostDashboard.filter_rejected', 'Rejected'), value: rejected, change: '-0%', icon: X },
+      { title: t('hostDashboard.pending', 'Pending'), value: pending, change: '+0%', icon: Clock },
+      { title: t('hostEvents.total', 'Total'), value: total, change: '+0%', icon: Activity },
     ];
-  }, [events]);
+  }, [events, t]);
 
   const roleSlices = useMemo(
     () => [
       {
-        label: 'Approved',
+        label: t('hostDashboard.filter_approved', 'Approved'),
         value: events.filter((e) => e.status === 'approved').length,
         color: '#16a34a',
       },
       {
-        label: 'Pending',
+        label: t('hostDashboard.pending', 'Pending'),
         value: events.filter((e) => e.status === 'pending').length,
         color: '#f59e0b',
       },
       {
-        label: 'Rejected',
+        label: t('hostDashboard.filter_rejected', 'Rejected'),
         value: events.filter((e) => e.status === 'rejected').length,
         color: '#ef4444',
       },
     ],
-    [events],
+    [events, t],
   );
 
   const trendData = useMemo(() => {
@@ -198,8 +200,8 @@ export default function HostEventsClient({
       del<{ message?: string }>(`/host/events/${eventId}`, { token }),
     onSuccess: (res) => {
       toast({
-        title: 'Event Deleted',
-        description: res?.message || 'Event deleted successfully.',
+        title: t('hostDashboard.eventDeleted', 'Event Deleted'),
+        description: res?.message || t('hostEvents.deletedSuccess', 'Event deleted successfully.'),
         className: 'bg-green-600 text-white border-0',
       });
       queryClient.invalidateQueries({ queryKey: ['events', 'host'] });
@@ -208,8 +210,8 @@ export default function HostEventsClient({
     },
     onError: (err: any) => {
       toast({
-        title: 'Error',
-        description: err?.message || 'An unexpected error occurred.',
+        title: t('events.errorTitle', 'Error'),
+        description: err?.message || t('events.unexpectedError', 'An unexpected error occurred.'),
         className: 'bg-red-500 text-white border-0',
       });
     },
@@ -237,15 +239,15 @@ export default function HostEventsClient({
 
   if (isLoading && events.length === 0) return <Loading />;
   if (isError)
-    return <NotFound message={(error as Error)?.message || 'Error'} />;
+    return <NotFound message={(error as Error)?.message || t('events.errorTitle', 'Error')} />;
 
   return (
     <main className='bg-white min-h-screen relative overflow-hidden'>
       <Card className='bg-gradient-to-r from-purple-900 to-pink-900 text-white'>
         <div className='p-6 flex flex-col gap-2'>
-          <h2 className='text-2xl font-bold'>Welcome back, Host!</h2>
+          <h2 className='text-2xl font-bold'>{t('hostDashboard.welcomeBack', 'Welcome back, Host!')}</h2>
           <p className='opacity-90'>
-            Manage your events, track status, and create new experiences.
+            {t('hostEvents.manageSubtitle', 'Manage your events, track status, and create new experiences.')}
           </p>
         </div>
       </Card>
@@ -304,7 +306,7 @@ export default function HostEventsClient({
                     : 'bg-white text-purple-700 hover:bg-purple-50'
                 }`}
               >
-                {f.charAt(0).toUpperCase() + f.slice(1)}
+                {t(`hostDashboard.filter_${f}`, f.charAt(0).toUpperCase() + f.slice(1))}
               </button>
             ))}
             <motion.button
@@ -322,7 +324,7 @@ export default function HostEventsClient({
               }`}
             >
               <Gift className='h-4 w-4' />
-              <span className='text-sm'>Free</span>
+              <span className='text-sm'>{t('events.free', 'Free')}</span>
             </motion.button>
             <motion.button
               whileHover={{ scale: 1.05 }}
@@ -339,7 +341,7 @@ export default function HostEventsClient({
               }`}
             >
               <DollarSign className='h-4 w-4' />
-              <span className='text-sm'>Price</span>
+              <span className='text-sm'>{t('events.price', 'Price')}</span>
             </motion.button>
           </div>
         </motion.div>
@@ -387,7 +389,7 @@ export default function HostEventsClient({
             </AnimatePresence>
           </motion.div>
         ) : (
-          <NotFound message='No events found' />
+          <NotFound message={t('events.notFound', 'No events found')} />
         )}
         {events.length > 0 && totalPages > 1 && (
           <Pagination
@@ -401,14 +403,16 @@ export default function HostEventsClient({
           className='fixed bottom-6 right-6 z-40'
         >
           <span className='inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-lg px-5 py-3'>
-            <Plus className='h-5 w-5' /> Create Event
+            <Plus className='h-5 w-5' /> {t('hostEvents.createEvent', 'Create Event')}
           </span>
         </Link>
         <DeleteConfirmationDialog
           open={isDeleteDialogOpen}
           onClose={() => setIsDeleteDialogOpen(false)}
-          title='Delete Event'
-          description={`Are you sure you want to delete ${selectedEvent?.title}?`}
+          title={t('hostEvents.deleteEvent', 'Delete Event')}
+          description={t('hostEvents.confirmDeleteWithTitle', 'Are you sure you want to delete {title}?', {
+            title: selectedEvent?.title || '',
+          })}
           onConfirm={handleDelete}
         />
       </div>

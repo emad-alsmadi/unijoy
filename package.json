@@ -6,6 +6,17 @@
   "workspaces": [
     "apps/*"
   ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace=apps/api",
+    "dev:website": "npm run dev --workspace=apps/website",
+    "start:api": "npm start --workspace=apps/api",
+    "build": "npm run build --workspace=apps/website",
+    "lint": "npm run lint --workspace=apps/website",
+    "typecheck": "npm run typecheck --workspace=apps/website",
+    "test": "npm test --workspace=apps/api && npm test --workspace=apps/website",
+    "test:api": "npm test --workspace=apps/api",
+    "test:website": "npm test --workspace=apps/website"
+  },
   "dependencies": {
     "axios": "^1.13.6"
   }

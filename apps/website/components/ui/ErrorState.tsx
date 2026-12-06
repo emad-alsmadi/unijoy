@@ -12,8 +12,8 @@ type Props = {
 
 function getStatus(err: unknown): number | undefined {
   if (!err || typeof err !== 'object') return undefined;
-  const anyErr = err as any;
-  const status = anyErr.status ?? anyErr.statusCode;
+  const errObj = err as Record<string, unknown>;
+  const status = errObj.status ?? errObj.statusCode;
   return typeof status === 'number' ? status : undefined;
 }
 
@@ -21,7 +21,7 @@ function getMessage(err: unknown): string | undefined {
   if (!err) return undefined;
   if (typeof err === 'string') return err;
   if (err instanceof Error) return err.message;
-  if (typeof err === 'object' && (err as any).message) return String((err as any).message);
+  if (typeof err === 'object' && 'message' in err && typeof (err as Record<string, unknown>).message === 'string') return String((err as Record<string, unknown>).message);
   return undefined;
 }
 

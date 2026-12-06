@@ -5,6 +5,13 @@ export type LoginPayload = {
   password: string;
 };
 
+export interface LoginResponse {
+  message: string;
+  token: string;
+  role: string;
+  userId: string;
+};
+
 export const apiLogin = async (
   values: LoginPayload,
   deps: {
@@ -14,7 +21,7 @@ export const apiLogin = async (
     push: (path: string) => void;
   },
 ) => {
-  const data = await post<any>('/auth/login', values, { token: deps.token });
+  const data = await post<LoginResponse>('/auth/login', values, { token: deps.token });
   deps.toast({
     title: 'Login Successful',
     description: data.message || ' Thank you for Login',
@@ -27,7 +34,7 @@ export const apiLogin = async (
     } else if (data.role === 'host') {
       deps.push('/host/events');
     } else if (data.role === 'admin') {
-      deps.push('/admin/events');
+      deps.push('/admin/dashboard');
     } else {
       deps.push('/');
     }

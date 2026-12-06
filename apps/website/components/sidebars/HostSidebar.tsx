@@ -9,22 +9,25 @@ import {
   LogOut,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useI18n } from '@/context/I18nContext';
 
 const HostSidebar = ({ sidebarOpen, setSidebarOpen }: AdminSidebarProps) => {
-  const navItems = [
-    { href: '/host/dashboard', icon: <LayoutDashboard />, label: 'Dashboard' },
-    { href: '/host/events', icon: <CalendarCheck />, label: 'Events' },
-  ];
+  const { t } = useI18n();
   const { logout } = useAuth();
   const handleLogout = () => {
     logout();
   };
 
+  const navItems = [
+    { href: '/host/dashboard', icon: <LayoutDashboard />, label: t('dashboard.sidebar.home') },
+    { href: '/host/events', icon: <CalendarCheck />, label: t('dashboard.sidebar.events') },
+  ];
+
   return (
     <div className='h-full flex flex-col'>
       {/* العنوان */}
       <div className='p-4 border-b'>
-        <h1 className='text-xl font-bold'>UniJoy Host</h1>
+        <h1 className='text-xl font-bold'>{t('host.sidebar.title', 'UniJoy Host')}</h1>
       </div>
 
       {/* عناصر التنقل */}
@@ -44,7 +47,7 @@ const HostSidebar = ({ sidebarOpen, setSidebarOpen }: AdminSidebarProps) => {
       <div className='p-4 border-t'>
         <button className='w-full flex items-center gap-3 p-3 hover:bg-purple-700 rounded-lg'>
           <LogOut className='w-5 h-5' />
-          <span onClick={handleLogout}>Logout</span>
+          <span onClick={handleLogout}>{t('common.logout', 'Logout')}</span>
         </button>
       </div>
     </div>

@@ -9,6 +9,7 @@ import NotFound from '@/components/ui/NotFound';
 import { Loading } from '@/components/ui/Loading';
 import { useToast } from '@/hooks/use-toast';
 import ErrorState from '@/components/ui/ErrorState';
+import { useI18n } from '@/context/I18nContext';
 
 export default function EventDetailsClient({
   initialEvent,
@@ -20,6 +21,7 @@ export default function EventDetailsClient({
   const { token, userRole } = useAuth();
   const [event, setEvent] = useState<EventCategory | null>(initialEvent);
   const { toast } = useToast();
+  const { t } = useI18n();
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['event', 'public', eventId],
@@ -28,7 +30,7 @@ export default function EventDetailsClient({
         token,
         onError: (err) =>
           toast({
-            title: 'Error',
+            title: t('events.errorTitle', 'Error'),
             description: err.message,
             variant: 'destructive',
           }),
@@ -48,7 +50,7 @@ export default function EventDetailsClient({
     return (
       <div className='p-6'>
         <ErrorState
-          title='Could not load event details'
+          title={t('events.detailsLoadError', 'Could not load event details')}
           error={error}
           onRetry={() => refetch()}
         />
@@ -61,6 +63,6 @@ export default function EventDetailsClient({
       userRole={userRole}
     />
   ) : (
-    <NotFound message='Event not found' />
+    <NotFound message={t('events.eventNotFound', 'Event not found')} />
   );
 }

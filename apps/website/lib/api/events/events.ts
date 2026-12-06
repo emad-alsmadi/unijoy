@@ -17,6 +17,12 @@ export type UpdateEventPayload = {
   capacity: number;
   // image is intentionally omitted here to keep JSON requests. Handle image upload separately if required.
 };
+type ToastFn = (options: {
+  title: string;
+  description: string;
+  variant?: 'default' | 'destructive';
+}) => void;
+
 interface FetchEventsParams {
   token?: string;
   currentPage?: number;
@@ -31,7 +37,7 @@ interface FetchEventsParams {
     | 'approved'
     | 'rejected';
   role?: 'admin' | 'host' | 'user' | 'public';
-  toast?: any;
+  toast?: ToastFn;
   setLoading?: (val: boolean) => void;
 }
 
@@ -79,7 +85,7 @@ export const fetchEvents = async ({
   }
 
   try {
-    const data = await get<any>(
+    const data = await get<{ events: any; totalItems?: number; totalPages?: number }>(
       `${endpoint}?page=${currentPage}&perPage=${eventsPerPage}&type=${filterType}`,
       { token }
     );
@@ -100,16 +106,16 @@ export const fetchEvents = async ({
     };
   } catch (error: unknown) {
     if (error instanceof Error) {
-      toast({
+      toast?.({
         title: 'Error',
         description: error.message,
-        variant: 'destructive',
+        variant: 'destructive' as const,
       });
     } else {
-      toast({
+      toast?.({
         title: 'Error',
         description: 'An unexpected error occurred.',
-        variant: 'destructive',
+        variant: 'destructive' as const,
       });
     }
     return { events: [], totalItems: 0, totalPages: 0 };
@@ -123,7 +129,8 @@ export const updateEvent = async (
   payload: UpdateEventPayload,
   token?: string
 ) => {
-  return put(`/events/${eventId}`, payload, { token });
+  // Event management lives under /host/events (the API also allows admins there).
+  return put(`/host/events/${eventId}`, payload, { token });
 };
 
 export const updateEventMultipart = async (
@@ -131,5 +138,5 @@ export const updateEventMultipart = async (
   formData: FormData,
   token?: string
 ) => {
-  return apiMultipart(`/events/${eventId}`, formData, { token, method: 'PUT' });
+  return apiMultipart(`/host/events/${eventId}`, formData, { token, method: 'PUT' });
 };

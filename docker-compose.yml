@@ -1,0 +1,46 @@
+# Local stack: API + MongoDB.
+#   docker compose up --build
+# The website is run separately with `npm run dev --workspace=apps/website`
+# (it proxies /api/backend/* to http://localhost:8080).
+#
+# Secrets are read from your shell / a root .env file (never committed), e.g.:
+#   JWT_SECRET=... STRIPE_SECRET_KEY=sk_test_... docker compose up --build
+
+services:
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    ports:
+      - '8080:8080'
+    environment:
+      NODE_ENV: production
+      PORT: '8080'
+      MONGODB_URI: mongodb://mongo:27017/unijoy
+      JWT_SECRET: ${JWT_SECRET:-local-dev-secret-change-me}
+      FRONTEND_ORIGIN: http://localhost:3000
+      FRONTEND_BASE_URL: http://localhost:3000
+      SENDGRID_API_KEY: ${SENDGRID_API_KEY:-}
+      FROM_EMAIL: ${FROM_EMAIL:-}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:7
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', 'db.runCommand({ ping: 1 })']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  mongo-data:

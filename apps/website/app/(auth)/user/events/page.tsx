@@ -5,7 +5,7 @@ import { headers } from 'next/headers';
 export default async function UserEventsPage() {
   const initialPage = 1;
   const perPage = 6;
-  const cookieHeader = ((headers() as unknown) as any)?.get?.('cookie') || '';
+  const cookieHeader = (await headers()).get('cookie') || '';
   const initialToken = cookieHeader
     .split(';')
     .map((c: string) => c.trim())

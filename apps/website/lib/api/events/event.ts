@@ -1,29 +1,35 @@
 import { EventCategory } from '@/types';
 import { get } from '@/lib/api/base';
 
+type ToastFn = (options: {
+  title: string;
+  description: string;
+  variant?: 'default' | 'destructive';
+}) => void;
+
 export const fetchEvent = async (
   setLoading: (loading: boolean) => void,
   token: string,
   eventId: string,
   role?: string,
-  toast?: any
+  toast?: ToastFn
 ): Promise<EventCategory | null> => {
   try {
     const path = role ? `/${role}/events/${eventId}` : `/events/${eventId}`;
-    const data = await get<any>(path, { token });
+    const data = await get<{ event: EventCategory }>(path, { token });
     return data.event;
   } catch (error: unknown) {
     if (error instanceof Error) {
-      toast({
+      toast?.({
         title: 'Error',
         description: error.message,
-        variant: 'destructive',
+        variant: 'destructive' as const,
       });
     } else {
-      toast({
+      toast?.({
         title: 'Error',
         description: 'An unexpected error occurred.',
-        variant: 'destructive',
+        variant: 'destructive' as const,
       });
     }
     return null;

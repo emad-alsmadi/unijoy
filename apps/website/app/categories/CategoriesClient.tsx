@@ -16,12 +16,14 @@ import NotFound from '@/components/ui/NotFound';
 import CategorieCard from '@/components/ui/CategorieCard';
 import Pagination from '@/components/ui/pagination';
 import { Loading } from '@/components/ui/Loading';
+import { useI18n } from '@/context/I18nContext';
 
 export default function CategoriesClient({
   initialCategories,
 }: {
   initialCategories: HostCategory[];
 }) {
+  const { t } = useI18n();
   const [categories, setCategories] = useState<HostCategory[]>(
     initialCategories || [],
   );
@@ -135,7 +137,7 @@ export default function CategoriesClient({
               )}
             </>
           ) : (
-            <NotFound message='The Host Categores are not found' />
+            <NotFound message={t('categories.notFound', 'The Host Categories are not found')} />
           )}
         </motion.div>
       )}

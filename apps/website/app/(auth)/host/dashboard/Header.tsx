@@ -3,6 +3,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useEffect, useState } from "react";
 import { ChevronDown, Bell, Search } from 'lucide-react';
 import { AdminSidebarProps } from "@/components/sidebars/AdminSidebar";
+import { useI18n } from "@/context/I18nContext";
 interface Notification {
     id: number;
     message: string;
@@ -17,6 +18,7 @@ interface HostUser {
 }
 const Header = ({ sidebarOpen, setSidebarOpen }: AdminSidebarProps) => {
     const { toast } = useToast();
+    const { t } = useI18n();
     const [notifications, setNotifications] = useState<Notification[]>([]);
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [hostUser, setHostUser] = useState<HostUser | null>(null);
@@ -73,7 +75,7 @@ const Header = ({ sidebarOpen, setSidebarOpen }: AdminSidebarProps) => {
                         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
                         <input
                             type="text"
-                            placeholder="Search..."
+                            placeholder={t('hostDashboard.search', 'Search...')}
                             className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                         />
                     </div>
@@ -95,7 +97,7 @@ const Header = ({ sidebarOpen, setSidebarOpen }: AdminSidebarProps) => {
                         </div>
                         <div>
                             <p className="text-sm font-medium">
-                                {hostUser?.name ?? 'Host'}
+                                {hostUser?.name ?? t('hostDashboard.hostFallback', 'Host')}
                             </p>
                             <p className="text-xs text-gray-500">
                                 {hostUser?.email ?? 'YARMOUK'}

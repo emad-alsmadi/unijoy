@@ -4,7 +4,7 @@ import { get } from '@/lib/api/base';
 
 export default async function HostRegisteredUsersPage() {
   let initialEvents: any[] = [];
-  const cookieHeader = ((headers() as unknown) as any)?.get?.('cookie') || '';
+  const cookieHeader = (await headers()).get('cookie') || '';
   const initialToken = cookieHeader
     .split(';')
     .map((c: string) => c.trim())

@@ -39,19 +39,26 @@ import { useAuth } from '@/context/AuthContext';
 import { HostCategory } from '@/types';
 import { fetchCategories } from '@/lib/api/hostCategories';
 import { post } from '@/lib/api/base';
+import { useI18n } from '@/context/I18nContext';
+import { strongPasswordSchema } from '@/lib/validation/passwordSchema';
 
 const hostSchema = z.object({
-  name: z.string().min(3, 'Name must contain at least 3 characters'),
+  name: z.string().trim().min(3, 'Name must contain at least 3 characters').max(50),
   email: z.string().email('Invalid email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
-  hostCategory: z.string(),
-  profileInfo: z.string().min(6, 'Name must contain at least 6 characters'),
+  password: strongPasswordSchema,
+  hostCategory: z.string().min(1, 'Please select a host category'),
+  profileInfo: z
+    .string()
+    .trim()
+    .min(6, 'Profile info must contain at least 6 characters')
+    .max(500, 'Profile info must be at most 500 characters'),
 });
 
 const HostRegisterForm = () => {
   const { toast } = useToast();
   const router = useRouter();
   const { setUserId } = useAuth();
+  const { t } = useI18n();
 
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -89,7 +96,7 @@ const HostRegisterForm = () => {
 
       if (data) {
         toast({
-          title: '🎉 Registration Successful!',
+          title: t('signup.successTitle', '🎉 Registration Successful!'),
           description: data.message,
           className: 'bg-emerald-600 text-white border-0',
         });
@@ -101,8 +108,8 @@ const HostRegisterForm = () => {
       }
     } catch (error: any) {
       toast({
-        title: 'Registration Failed',
-        description: error.message || 'An unexpected error occurred.',
+        title: t('signup.failedTitle', 'Registration Failed'),
+        description: error.message || t('events.unexpectedError', 'An unexpected error occurred.'),
         variant: 'destructive',
       });
     } finally {
@@ -122,7 +129,7 @@ const HostRegisterForm = () => {
 
           <CircleDashed className='h-16 w-16 text-white' />
           <p className='mt-4 text-lg font-medium text-white'>
-            Loading registration form...
+            {t('hostSignup.loadingForm', 'Loading registration form...')}
           </p>
         </motion.div>
       </div>
@@ -165,7 +172,7 @@ const HostRegisterForm = () => {
 
                   className='text-3xl md:text-4xl font-bold text-white mb-2'
                 >
-                  Host Registration
+                  {t('hostSignup.title', 'Host Registration')}
                 </motion.h1>
                 <motion.p
                   initial={{ opacity: 0 }}
@@ -174,7 +181,7 @@ const HostRegisterForm = () => {
 
                   className='text-white/80 text-lg'
                 >
-                  For universities, companies, and certified institutions
+                  {t('hostSignup.subtitle', 'For universities, companies, and certified institutions')}
                 </motion.p>
               </motion.div>
 
@@ -198,7 +205,7 @@ const HostRegisterForm = () => {
                         <FormItem>
 
                           <FormLabel className='text-white/90 font-medium'>
-                            Host Categories
+                            {t('hostSignup.hostCategories', 'Host Categories')}
                           </FormLabel>
 
                           <Select
@@ -208,7 +215,7 @@ const HostRegisterForm = () => {
                           >
 
                             <SelectTrigger className='rounded-xl bg-white/10 border-white/20 text-white focus:ring-0 focus-visible:ring-4 focus-visible:ring-white/30'>
-                              <SelectValue placeholder='Select category' />
+                              <SelectValue placeholder={t('hostSignup.selectCategory', 'Select category')} />
                             </SelectTrigger>
                             <SelectContent>
                               {categories.map((categorie: HostCategory) => (
@@ -237,15 +244,15 @@ const HostRegisterForm = () => {
                           <FormItem>
 
                             <FormLabel className='text-white/90 font-medium'>
-                              Company Name
+                              {t('hostSignup.companyName', 'Company Name')}
                             </FormLabel>
                             <FormControl>
                               <div className='relative'>
                                 <Input
                                   placeholder={
                                     form.watch('hostCategory') === 'company'
-                                      ? 'Modern Tech Inc.'
-                                      : 'Engineering Faculty'
+                                      ? t('hostSignup.companyPlaceholder', 'Modern Tech Inc.')
+                                      : t('hostSignup.facultyPlaceholder', 'Engineering Faculty')
                                   }
                                   {...field}
 
@@ -282,12 +289,18 @@ const HostRegisterForm = () => {
                             render={({ field }) => (
                               <FormItem>
                                 <FormLabel className='text-white/90 font-medium'>
-                                  {fieldName}
+                                  {fieldName === 'email'
+                                    ? t('auth.email', 'Email')
+                                    : t('auth.password', 'Password')}
                                 </FormLabel>
                                 <FormControl>
                                   <div className='relative'>
                                     <Input
-                                      placeholder={`Enter your ${fieldName}`}
+                                      placeholder={
+                                        fieldName === 'email'
+                                          ? t('hostSignup.enterYourEmail', 'Enter your email')
+                                          : t('hostSignup.enterYourPassword', 'Enter your password')
+                                      }
                                       {...field}
                                       className='pl-10 h-12 rounded-xl bg-white/10 border-white/20 text-white placeholder-white/60 focus-visible:ring-4 focus-visible:ring-white/30'
                                     />
@@ -319,11 +332,11 @@ const HostRegisterForm = () => {
                         <FormItem>
 
                           <FormLabel className='text-white/90 font-medium'>
-                            Profile Info
+                            {t('hostSignup.profileInfo', 'Profile Info')}
                           </FormLabel>
                           <FormControl>
                             <Input
-                              placeholder='Enter your Information ... '
+                              placeholder={t('hostSignup.enterInformation', 'Enter your Information ... ')}
                               {...field}
                               type='text'
 
@@ -356,7 +369,7 @@ const HostRegisterForm = () => {
                         </>
                       ) : (
                         <>
-                          Complete Registration
+                          {t('hostSignup.completeRegistration', 'Complete Registration')}
                           <ArrowRight className='h-5 w-5 ml-2' />
                         </>
                       )}
@@ -371,20 +384,20 @@ const HostRegisterForm = () => {
                   >
 
                     <p className='text-sm text-white/80'>
-                      By continuing, you agree to our{' '}
+                      {t('hostSignup.byContinuing', 'By continuing, you agree to our')}{' '}
                       <a
                         href='#'
                         className='text-white hover:underline font-medium'
                       >
-                        Terms of Service
+                        {t('hostSignup.termsOfService', 'Terms of Service')}
                       </a>{' '}
-                      and{' '}
+                      {t('hostSignup.and', 'and')}{' '}
                       <a
                         href='#'
 
                         className='text-white hover:underline font-medium'
                       >
-                        Privacy Policy
+                        {t('hostSignup.privacyPolicy', 'Privacy Policy')}
                       </a>
                     </p>
                   </motion.div>
