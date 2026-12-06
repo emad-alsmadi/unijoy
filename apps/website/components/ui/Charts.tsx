@@ -25,9 +25,9 @@ export function BarChart({ data, height = 140 }: { data: BarDatum[]; height?: nu
               x={x}
               width={barWidth}
               rx={6}
-              fill={d.color || '#8b5cf6'}
+              fill={d.color || 'var(--chart-1)'}
             />
-            <text x={x + barWidth / 2} y={height - 6} textAnchor='middle' fontSize='10' fill='#6b7280'>
+            <text x={x + barWidth / 2} y={height - 6} textAnchor='middle' fontSize='10' className='fill-muted-foreground'>
               {d.label}
             </text>
           </g>
@@ -60,15 +60,15 @@ export function DonutChart({ data, size = 160 }: { data: DonutDatum[]; size?: nu
           <motion.path
             key={d.label}
             d={pathData}
-            fill={d.color || ['#8b5cf6', '#ec4899', '#22c55e', '#f59e0b'][i % 4]}
+            fill={d.color || ['var(--chart-1)', 'var(--chart-4)', 'var(--chart-5)', 'var(--chart-3)'][i % 4]}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: i * 0.08 }}
           />
         );
       })}
-      <circle cx={cx} cy={cy} r={radius * 0.6} fill='white' />
-      <text x={cx} y={cy + 4} textAnchor='middle' fontSize='12' fill='#6b7280'>
+      <circle cx={cx} cy={cy} r={radius * 0.6} className='fill-card' />
+      <text x={cx} y={cy + 4} textAnchor='middle' fontSize='12' className='fill-muted-foreground'>
         {total}
       </text>
     </svg>

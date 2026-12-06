@@ -6,9 +6,11 @@ import Link from 'next/link';
 import EventCard from './EventCard';
 import { EventCategory } from '@/types';
 import { get } from '@/lib/api/base';
+import { useI18n } from '@/context/I18nContext';
 
 
 const PastEvents = () => {
+  const { t } = useI18n();
 
     const [events, setEvents] = useState<EventCategory[]>([]);
     const [loading, setLoading] = useState<boolean>(false);
@@ -26,8 +28,8 @@ const PastEvents = () => {
             } catch (error: any) {
                 // Handle connection errors or unexpected errors.
                 toast({
-                    title: "Error",
-                    description: error?.message || "An unexpected error occurred.",
+                    title: t('common.error', 'Error'),
+                    description: error?.message || t('common.unexpectedError', 'An unexpected error occurred.'),
                     className: "bg-red-600 text-white border-0",
                 });
                 return;
@@ -40,15 +42,15 @@ const PastEvents = () => {
     }, []);
 
     return (
-        <section className="py-12 bg-gray-50">
+        <section className="py-12 bg-muted/60">
             <div className="container mx-auto px-4">
                 {/* The title and filter buttons  */}
                 <div className="flex flex-col md:flex-row justify-between items-center mb-8">
-                    <h2 className="text-2xl font-bold text-gray-800 mb-4 md:mb-0">Past Events</h2>
+                    <h2 className="text-2xl font-bold text-foreground mb-4 md:mb-0">{t('pastEvents.pastEvents', 'Past Events')}</h2>
                 </div>
 
                 {/* Loading or error states */}
-                {/* {loading && <p className="text-center text-gray-500">Loading events...</p>}
+                {/* {loading && <p className="text-center text-muted-foreground">Loading events...</p>}
                 {error && <p className="text-center text-red-500">{error}</p>} */}
 
                 {/* Card Network */}
@@ -80,9 +82,9 @@ const PastEvents = () => {
                     <motion.button
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
-                        className="bg-purple-600 text-white px-6 py-3 rounded-full text-sm font-medium"
+                        className="bg-primary text-primary-foreground px-6 py-3 rounded-full text-sm font-medium"
                     >
-                        <Link href="/events">See All Events</Link>
+                        <Link href="/events">{t('common.seeAllEvents', 'See All Events')}</Link>
                     </motion.button>
                 </div>
             </div>

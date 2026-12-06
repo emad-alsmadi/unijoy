@@ -242,7 +242,7 @@ export default function HostEventsClient({
     return <NotFound message={(error as Error)?.message || t('events.errorTitle', 'Error')} />;
 
   return (
-    <main className='bg-white min-h-screen relative overflow-hidden'>
+    <main className='bg-card min-h-screen relative overflow-hidden'>
       <Card className='bg-gradient-to-r from-purple-900 to-pink-900 text-white'>
         <div className='p-6 flex flex-col gap-2'>
           <h2 className='text-2xl font-bold'>{t('hostDashboard.welcomeBack', 'Welcome back, Host!')}</h2>
@@ -300,10 +300,10 @@ export default function HostEventsClient({
                   setActiveFilter(f);
                   setCurrentPage(1);
                 }}
-                className={`relative px-4 py-2 rounded-full text-sm font-medium transition-all ring-1 ring-purple-200/60 hover:ring-purple-400/60 ${
+                className={`relative px-4 py-2 rounded-full text-sm font-medium transition-all ring-1 ring-primary/25 hover:ring-primary/60 ${
                   activeFilter === f
                     ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow'
-                    : 'bg-white text-purple-700 hover:bg-purple-50'
+                    : 'bg-card text-primary hover:bg-primary/10'
                 }`}
               >
                 {t(`hostDashboard.filter_${f}`, f.charAt(0).toUpperCase() + f.slice(1))}
@@ -317,10 +317,10 @@ export default function HostEventsClient({
                 if (!isFree) setIsPrice(false);
                 setCurrentPage(1);
               }}
-              className={`flex justify-center items-center relative px-4 py-2 rounded-full text-sm font-medium transition-all ring-1 ring-purple-200/60 hover:ring-purple-400/60 ${
+              className={`flex justify-center items-center relative px-4 py-2 rounded-full text-sm font-medium transition-all ring-1 ring-primary/25 hover:ring-primary/60 ${
                 isFree
                   ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow'
-                  : 'bg-white text-purple-700 hover:bg-purple-50'
+                  : 'bg-card text-primary hover:bg-primary/10'
               }`}
             >
               <Gift className='h-4 w-4' />
@@ -334,10 +334,10 @@ export default function HostEventsClient({
                 if (!isPrice) setIsFree(false);
                 setCurrentPage(1);
               }}
-              className={`flex justify_center items-center relative px-4 py-2 rounded-full text-sm font-medium transition-all ring-1 ring-purple-200/60 hover:ring-purple-400/60 ${
+              className={`flex justify_center items-center relative px-4 py-2 rounded-full text-sm font-medium transition-all ring-1 ring-primary/25 hover:ring-primary/60 ${
                 isPrice
                   ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow'
-                  : 'bg-white text-purple-700 hover:bg-purple-50'
+                  : 'bg-card text-primary hover:bg-primary/10'
               }`}
             >
               <DollarSign className='h-4 w-4' />
@@ -400,7 +400,7 @@ export default function HostEventsClient({
         )}
         <Link
           href='/create'
-          className='fixed bottom-6 right-6 z-40'
+          className='fixed bottom-6 end-6 z-40'
         >
           <span className='inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-lg px-5 py-3'>
             <Plus className='h-5 w-5' /> {t('hostEvents.createEvent', 'Create Event')}

@@ -48,11 +48,12 @@ import { get, del, apiRequest } from '@/lib/api/base';
 import StatCard from '@/components/admin/users/StatCard';
 import ErrorState from '@/components/ui/ErrorState';
 import NotFound from '@/components/ui/NotFound';
+import { useI18n } from '@/context/I18nContext';
 
 const RoleChart = dynamic(() => import('@/components/admin/users/RoleChart'), {
   ssr: false,
   loading: () => (
-    <div className='h-56 rounded-2xl bg-gray-200/50 animate-pulse' />
+    <div className='h-56 rounded-2xl bg-muted/50 animate-pulse' />
   ),
 });
 const SignupTrendChart = dynamic(
@@ -60,7 +61,7 @@ const SignupTrendChart = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className='h-56 rounded-2xl bg-gray-200/50 animate-pulse' />
+      <div className='h-56 rounded-2xl bg-muted/50 animate-pulse' />
     ),
   },
 );
@@ -101,6 +102,7 @@ export default function AdminUsersClient({
   initialUsers: User[];
   initialToken?: string;
 }) {
+  const { t } = useI18n();
   const { toast } = useToast();
   const { token } = useAuth();
   const [users, setUsers] = useState<User[]>(initialUsers || []);
@@ -159,9 +161,9 @@ export default function AdminUsersClient({
   const inactiveUsers = rejectedHosts;
 
   const roleChartData = [
-    { label: 'Admin', value: totalAdmins, color: '#8b5cf6' },
-    { label: 'Host', value: totalHosts, color: '#f59e0b' },
-    { label: 'User', value: totalRegular, color: '#10b981' },
+    { label: t('common.admin', 'Admin'), value: totalAdmins, color: '#8b5cf6' },
+    { label: t('common.host', 'Host'), value: totalHosts, color: '#f59e0b' },
+    { label: t('common.user', 'User'), value: totalRegular, color: '#10b981' },
   ];
   const signupTrend = Array.from({ length: 6 }).map((_, i) => ({
     label: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'][i] || `M${i + 1}`,
@@ -200,7 +202,7 @@ export default function AdminUsersClient({
       ),
     onSuccess: (resp) => {
       toast({
-        title: 'Status Updated',
+        title: t('adminUsers.statusUpdated', 'Status Updated'),
         description: resp.message,
         className: 'bg-blue-600 text-white border-0',
       });
@@ -211,8 +213,8 @@ export default function AdminUsersClient({
     },
     onError: (err: any) => {
       toast({
-        title: 'Error',
-        description: err?.message || 'An unexpected error occurred.',
+        title: t('common.error', 'Error'),
+        description: err?.message || t('common.unexpectedError', 'An unexpected error occurred.'),
         className: 'bg-red-500 text-white border-0',
       });
     },
@@ -232,7 +234,7 @@ export default function AdminUsersClient({
       del<{ message: string }>(`/admin/users/${userId}`, { token }),
     onSuccess: (resp, userId) => {
       toast({
-        title: 'User Deleted',
+        title: t('adminUsers.userDeleted', 'User Deleted'),
         description: resp.message,
         className: 'bg-green-600 text-white border-0',
       });
@@ -243,8 +245,8 @@ export default function AdminUsersClient({
     },
     onError: (err: any) => {
       toast({
-        title: 'Error',
-        description: err?.message || 'An unexpected error occurred.',
+        title: t('common.error', 'Error'),
+        description: err?.message || t('common.unexpectedError', 'An unexpected error occurred.'),
         className: 'bg-red-500 text-white border-0',
       });
     },
@@ -273,15 +275,15 @@ export default function AdminUsersClient({
     () => [
       {
         accessorKey: 'name',
-        header: 'Name',
+        header: t('adminUsers.name', 'Name'),
         cell: ({ row }) => (
           <div className='flex items-center gap-3 font-medium'>
             <Avatar>
-              <AvatarFallback className='bg-indigo-100 text-indigo-800'>
+              <AvatarFallback className='bg-primary/10 text-primary'>
                 {getInitials(row.original.name)}
               </AvatarFallback>
             </Avatar>
-            <span className='text-gray-900 dark:text-slate-100'>
+            <span className='text-foreground'>
               {row.original.name}
             </span>
           </div>
@@ -289,16 +291,16 @@ export default function AdminUsersClient({
       },
       {
         accessorKey: 'email',
-        header: 'Email',
+        header: t('adminUsers.email', 'Email'),
         cell: ({ getValue }) => (
-          <span className='text-gray-700 dark:text-slate-200'>
+          <span className='text-foreground'>
             {getValue<string>()}
           </span>
         ),
       },
       {
         accessorKey: 'role',
-        header: 'Role',
+        header: t('adminUsers.role', 'Role'),
         cell: ({ getValue }) => (
           <Badge className='px-2.5 py-0.5 rounded-full text-xs capitalize'>
             {getValue<string>()}
@@ -307,13 +309,13 @@ export default function AdminUsersClient({
       },
       {
         id: 'joinDate',
-        header: 'Join Date',
+        header: t('adminUsers.joinDate', 'Join Date'),
         enableSorting: false,
-        cell: () => <span className='text-gray-600 dark:text-slate-300'>-</span>,
+        cell: () => <span className='text-muted-foreground'>-</span>,
       },
       {
         accessorKey: 'hostStatus',
-        header: 'Host Status',
+        header: t('adminUsers.hostStatus', 'Host Status'),
         cell: ({ row }) => {
           const user = row.original;
           if (user.role !== 'host') return '-';
@@ -337,7 +339,7 @@ export default function AdminUsersClient({
       },
       {
         id: 'handleStatus',
-        header: 'Handle Status',
+        header: t('adminUsers.handleStatus', 'Handle Status'),
         enableSorting: false,
         cell: ({ row }) => {
           const user = row.original;
@@ -346,20 +348,20 @@ export default function AdminUsersClient({
             <Button
               variant='outline'
               size='sm'
-              className='text-green-600 hover:bg-green-50 shadow-sm hover:shadow'
+              className='text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-500/15 shadow-sm hover:shadow'
               onClick={() => openStatusDialog(user, 'approved')}
             >
-              Approve
+              {t('common.approve', 'Approve')}
             </Button>
           );
           const rejectBtn = (
             <Button
               variant='outline'
               size='sm'
-              className='text-red-600 hover:bg-red-50 shadow-sm hover:shadow'
+              className='text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/15 shadow-sm hover:shadow'
               onClick={() => openStatusDialog(user, 'rejected')}
             >
-              Reject
+              {t('common.reject', 'Reject')}
             </Button>
           );
           if (user.hostStatus === 'pending')
@@ -374,7 +376,7 @@ export default function AdminUsersClient({
       },
       {
         id: 'actions',
-        header: 'Actions',
+        header: t('adminUsers.actions', 'Actions'),
         enableSorting: false,
         cell: ({ row }) => {
           const user = row.original;
@@ -386,12 +388,12 @@ export default function AdminUsersClient({
                     <Button
                       variant='outline'
                       size='icon'
-                      aria-label='Edit user status'
+                      aria-label={t('adminUsers.editUserStatus', 'Edit user status')}
                       onClick={() => openStatusDialog(user)}
                       className={
                         (user.hostStatus === 'approved'
-                          ? 'text-orange-600 hover:bg-orange-50 '
-                          : 'text-green-600 hover:bg-green-50 ') +
+                          ? 'text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-500/15 '
+                          : 'text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-500/15 ') +
                         'shadow-sm hover:shadow'
                       }
                     >
@@ -403,7 +405,7 @@ export default function AdminUsersClient({
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p>Edit State User</p>
+                    <p>{t('adminUsers.editStateUser', 'Edit State User')}</p>
                   </TooltipContent>
                 </Tooltip>
               )}
@@ -412,18 +414,18 @@ export default function AdminUsersClient({
                   <Button
                     variant='outline'
                     size='icon'
-                    aria-label='Delete user'
+                    aria-label={t('adminUsers.deleteUser2', 'Delete user')}
                     onClick={() => {
                       setSelectedUser(user);
                       setIsDeleteModalOpen(true);
                     }}
-                    className='text-red-600 hover:bg-red-50 shadow-sm hover:shadow'
+                    className='text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/15 shadow-sm hover:shadow'
                   >
                     <Trash2 className='h-4 w-4' />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p>Delete User</p>
+                  <p>{t('adminUsers.deleteUser', 'Delete User')}</p>
                 </TooltipContent>
               </Tooltip>
             </div>
@@ -449,24 +451,24 @@ export default function AdminUsersClient({
   const kpis = useMemo(() => {
     const total = users.length;
     return [
-      { title: 'Total', value: total, change: '+0%', icon: Activity },
-      { title: 'Admin', value: adminCount, change: '+0%', icon: Activity },
-      { title: 'Host', value: hostCount, change: '-0%', icon: Activity },
-      { title: 'User', value: userCount, change: '+0%', icon: Activity },
+      { title: t('common.total', 'Total'), value: total, change: '+0%', icon: Activity },
+      { title: t('common.admin', 'Admin'), value: adminCount, change: '+0%', icon: Activity },
+      { title: t('common.host', 'Host'), value: hostCount, change: '-0%', icon: Activity },
+      { title: t('common.user', 'User'), value: userCount, change: '+0%', icon: Activity },
       {
-        title: 'User',
+        title: t('common.user', 'User'),
         value: pendingHostCount,
         change: '+0%',
         icon: Activity,
       },
       {
-        title: 'User',
+        title: t('common.user', 'User'),
         value: aproveHostCount,
         change: '+0%',
         icon: Activity,
       },
       {
-        title: 'User',
+        title: t('common.user', 'User'),
         value: rejectedHostCount,
         change: '+0%',
         icon: X,
@@ -487,7 +489,7 @@ export default function AdminUsersClient({
     return (
       <div className='p-6'>
         <ErrorState
-          title='Could not load users'
+          title={t('adminUsers.couldNotLoadUsers', 'Could not load users')}
           error={error}
           onRetry={() => refetch()}
         />
@@ -495,7 +497,7 @@ export default function AdminUsersClient({
     );
 
   return (
-    <div className='min-h-screen bg-gradient-to-br from-indigo-50 to-blue-100 p-6'>
+    <div className='min-h-screen bg-gradient-to-br from-primary/5 to-blue-100 dark:to-blue-500/10 p-6'>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -554,14 +556,14 @@ export default function AdminUsersClient({
           >
             <SelectTrigger className='w-full'>
               <div className='flex items-center'>
-                <User className='mr-2 h-4 w-4' />
-                <span>{roleFilter === 'all' ? 'All Roles' : roleFilter}</span>
+                <User className='me-2 h-4 w-4' />
+                <span>{roleFilter === 'all' ? t('adminUsers.allRoles', 'All Roles') : roleFilter}</span>
               </div>
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value='all'>All Roles</SelectItem>
-              <SelectItem value='host'>Host</SelectItem>
-              <SelectItem value='user'>User</SelectItem>
+              <SelectItem value='all'>{t('adminUsers.allRoles', 'All Roles')}</SelectItem>
+              <SelectItem value='host'>{t('common.host', 'Host')}</SelectItem>
+              <SelectItem value='user'>{t('common.user', 'User')}</SelectItem>
             </SelectContent>
           </Select>
           <Select
@@ -570,14 +572,14 @@ export default function AdminUsersClient({
           >
             <SelectTrigger className='w-full'>
               <div className='flex items-center'>
-                <Filter className='mr-2 h-4 w-4' />
+                <Filter className='me-2 h-4 w-4' />
                 <span>
-                  {statusFilter === 'all' ? 'All Statuses' : statusFilter}
+                  {statusFilter === 'all' ? t('adminUsers.allStatuses', 'All Statuses') : statusFilter}
                 </span>
               </div>
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value='all'>All Statuses</SelectItem>
+              <SelectItem value='all'>{t('adminUsers.allStatuses', 'All Statuses')}</SelectItem>
               <SelectItem value='approved'>approve</SelectItem>
               <SelectItem value='rejected'>rejecte</SelectItem>
               <SelectItem value='pending'>pending</SelectItem>
@@ -591,7 +593,7 @@ export default function AdminUsersClient({
           animate={{ opacity: 1 }}
           transition={{ delay: 0.4 }}
         >
-          <Card className='rounded-2xl border border-gray-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-900/50 backdrop-blur p-4 shadow-sm'>
+          <Card className='rounded-2xl border border-border/80 bg-card/80 backdrop-blur p-4 shadow-sm'>
             <TooltipProvider>
               <DataTable
                 columns={columns}
@@ -600,9 +602,9 @@ export default function AdminUsersClient({
                 pageSize={usersPerPage}
                 getRowId={(user, i) => user._id ?? String(i)}
                 initialSorting={[{ id: 'name', desc: false }]}
-                emptyMessage='No users found'
-                headerClassName='bg-white/60 dark:bg-slate-900/40 backdrop-blur text-gray-600 dark:text-slate-300'
-                rowClassName='border-b border-gray-200/70 dark:border-white/10 transition-colors hover:bg-white/60 dark:hover:bg-white/[0.03]'
+                emptyMessage={t('adminUsers.noUsersFound', 'No users found')}
+                headerClassName='bg-card/60 backdrop-blur text-muted-foreground'
+                rowClassName='border-b border-border/70 transition-colors hover:bg-card/60'
               />
             </TooltipProvider>
           </Card>

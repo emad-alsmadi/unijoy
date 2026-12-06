@@ -85,7 +85,7 @@ const UserRegisterForm = () => {
   if (isLoading) {
     return (
       <div className='flex items-center justify-center h-[70vh]'>
-        <div className='animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-purple-500'></div>
+        <div className='animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-primary'></div>
       </div>
     );
   }
@@ -97,13 +97,13 @@ const UserRegisterForm = () => {
         initial={{ scale: 0 }}
         animate={{ scale: 1 }}
         transition={{ duration: 1.5 }}
-        className='absolute w-96 h-96 bg-purple-500/20 rounded-full -top-48 -right-48'
+        className='absolute w-96 h-96 bg-primary/20 rounded-full -top-48 -end-48'
       />
       <motion.div
         initial={{ scale: 0 }}
         animate={{ scale: 1 }}
         transition={{ duration: 1.5, delay: 0.2 }}
-        className='absolute w-64 h-64 bg-pink-500/20 rounded-full -bottom-32 -left-32'
+        className='absolute w-64 h-64 bg-pink-500/20 rounded-full -bottom-32 -start-32'
       />
 
       <AnimatePresence>
@@ -154,9 +154,9 @@ const UserRegisterForm = () => {
                             <Input
                               placeholder={t('signup.enterName', 'Enter your Name')}
                               {...field}
-                              className='pl-10 bg-white/5 border-white/20 text-white'
+                              className='ps-10 bg-white/5 border-white/20 text-white'
                             />
-                            <User className='absolute left-3 top-3 h-4 w-4 text-white/50' />
+                            <User className='absolute start-3 top-3 h-4 w-4 text-white/50' />
                           </div>
                         </FormControl>
                         <FormMessage className='text-red-400' />
@@ -196,12 +196,12 @@ const UserRegisterForm = () => {
                                     : '••••••••'
                                 }
                                 {...field}
-                                className='pl-10 bg-white/5 border-white/20 text-white'
+                                className='ps-10 bg-white/5 border-white/20 text-white'
                               />
                               {fieldName === 'email' ? (
-                                <Mail className='absolute left-3 top-3 h-4 w-4 text-white/50' />
+                                <Mail className='absolute start-3 top-3 h-4 w-4 text-white/50' />
                               ) : (
-                                <Lock className='absolute left-3 top-3 h-4 w-4 text-white/50' />
+                                <Lock className='absolute start-3 top-3 h-4 w-4 text-white/50' />
                               )}
                             </div>
                           </FormControl>
@@ -280,7 +280,7 @@ const UserRegisterForm = () => {
                   {t('signup.alreadyHaveAccount', 'Already have an account?')}{' '}
                   <motion.a
                     href='/auth/login'
-                    className='text-purple-400 hover:text-purple-300 underline underline-offset-4'
+                    className='text-purple-200 hover:text-white underline underline-offset-4'
                     whileHover={{ scale: 1.05 }}
                   >
                     {t('signup.signInHere', 'Sign in here')}
@@ -290,7 +290,7 @@ const UserRegisterForm = () => {
                   {t('signup.areYouHost', 'Are you Host?')}{' '}
                   <motion.a
                     href='/auth/signup/host'
-                    className='text-purple-400 hover:text-purple-300 underline underline-offset-4'
+                    className='text-purple-200 hover:text-white underline underline-offset-4'
                     whileHover={{ scale: 1.05 }}
                   >
                     {t('signup.signUpHere', 'Sign up here')}

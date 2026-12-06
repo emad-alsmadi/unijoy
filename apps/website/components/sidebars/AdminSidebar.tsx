@@ -57,7 +57,7 @@ const AdminSidebar = ({ sidebarOpen, setSidebarOpen }: AdminSidebarProps) => {
         {/* قسم الخروج */}
         <div className='p-4 border-t'>
           <button className='w-full flex items-center gap-3 p-3 hover:bg-blue-700 rounded-lg'>
-            <LogOut className='w-5 h-5' />
+            <LogOut className='rtl:-scale-x-100 w-5 h-5' />
             <span onClick={handleLogout}>{t('common.logout', 'Logout')}</span>
           </button>
         </div>

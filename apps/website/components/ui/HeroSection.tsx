@@ -33,7 +33,7 @@ export const HeroSection =()=> {
                         repeat: Infinity,
                         ease: "linear",
                     }}
-                    className="absolute -left-[10%] -top-[10%] w-[40%] h-[40%] rounded-full bg-gradient-to-r from-purple-600/30 to-blue-600/30 blur-xl"
+                    className="absolute -start-[10%] -top-[10%] w-[40%] h-[40%] rounded-full bg-gradient-to-r from-purple-600/30 to-blue-600/30 blur-xl"
                 />
 
                 <motion.div
@@ -46,7 +46,7 @@ export const HeroSection =()=> {
                         repeat: Infinity,
                         ease: "linear",
                     }}
-                    className="absolute -right-[15%] -bottom-[15%] w-[50%] h-[50%] rounded-full bg-gradient-to-r from-purple-600/30 to-pink-600/30 blur-xl"
+                    className="absolute -end-[15%] -bottom-[15%] w-[50%] h-[50%] rounded-full bg-gradient-to-r from-purple-600/30 to-pink-600/30 blur-xl"
                 />
 
             </div>
@@ -67,13 +67,13 @@ export const HeroSection =()=> {
                     initial={{ opacity: 0.3, scale: 0.9 }}
                     animate={{ opacity: 0.5, scale: 1 }}
                     transition={{ duration: 6, repeat: Infinity, repeatType: "mirror" }}
-                    className="absolute left-1/3 top-10 w-64 h-64 rounded-full bg-purple-600/20 blur-3xl"
+                    className="absolute start-1/3 top-10 w-64 h-64 rounded-full bg-primary/20 blur-3xl"
                 />
                 <motion.div
                     initial={{ opacity: 0.2, scale: 1 }}
                     animate={{ opacity: 0.4, scale: 1.1 }}
                     transition={{ duration: 8, repeat: Infinity, repeatType: "mirror" }}
-                    className="absolute right-10 bottom-10 w-72 h-72 rounded-full bg-indigo-600/20 blur-3xl"
+                    className="absolute end-10 bottom-10 w-72 h-72 rounded-full bg-primary/20 blur-3xl"
                 />
             </div>
 
@@ -135,9 +135,9 @@ export const HeroSection =()=> {
 
                                     className="flex items-center justify-center px-2 py-3 sm:px-8 sm:py-4 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-600 rounded-full text-white transition-all duration-300 group text-sm sm:text-base shadow-lg shadow-purple-900/20"
                                 >
-                                    <Ticket className="h-4 w-4 sm:h-5 sm:w-5 mr-2" />
+                                    <Ticket className="h-4 w-4 sm:h-5 sm:w-5 me-2" />
                                     {t('hero.explore', 'Explore Events')}
-                                    <MoveRight className="h-4 w-4 sm:h-5 sm:w-5 ml-2 group-hover:translate-x-1 transition-transform" />
+                                    <MoveRight className="rtl:-scale-x-100 h-4 w-4 sm:h-5 sm:w-5 ms-2 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition-transform" />
                                 </Link>
                                 {userRole === "host" ?
                                     <Link
@@ -157,7 +157,7 @@ export const HeroSection =()=> {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ delay: 1.5 }}
-                    className="hidden md:block absolute right-0 -bottom-20 w-full md:w-1/2 lg:w-1/3 xl:w-1/2 border-transparent h-1/2 md:h-full z-0"
+                    className="hidden md:block absolute end-0 -bottom-20 w-full md:w-1/2 lg:w-1/3 xl:w-1/2 border-transparent h-1/2 md:h-full z-0"
                 >
                     <Slider />
                 </motion.div>
@@ -168,16 +168,16 @@ export const HeroSection =()=> {
                 initial={{ opacity: 0, y: 50 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 1.2 }}
-                className="absolute -bottom-5 lg:bottom-0 my-10  left-0 right-0 z-20 px-4"
+                className="absolute -bottom-5 lg:bottom-0 my-10  start-0 end-0 z-20 px-4"
             >
                 <div className="container mx-auto">
-                    <SearchFilter className="w-full max-w-4xl mx-auto bg-white/90 backdrop-blur-sm shadow-xl rounded-full" />
+                    <SearchFilter className="w-full max-w-4xl mx-auto bg-card/90 backdrop-blur-sm shadow-xl rounded-full" />
                 </div>
             </motion.div>
 
 
             {/* Curved Bottom Divider */}
-            <div className="absolute bottom-0 left-0 right-0 z-[5] pointer-events-none">
+            <div className="absolute bottom-0 start-0 end-0 z-[5] pointer-events-none">
                 <svg viewBox="0 0 1440 150" xmlns="http://www.w3.org/2000/svg" className="w-full h-[120px] md:h-[150px]">
                     <path d="M0,96 C240,144 480,0 720,24 C960,48 1200,168 1440,120 L1440,180 L0,180 Z" fill="url(#grad)" opacity="0.9" />
                     <defs>

@@ -74,14 +74,14 @@ export default function EditProfilePage() {
   };
 
   return (
-    <div className='min-h-screen bg-gradient-to-br from-white to-purple-100 p-6 flex items-center justify-center'>
+    <div className='min-h-screen bg-gradient-to-br from-card to-primary/10 p-6 flex items-center justify-center'>
       <motion.div
         initial={{ opacity: 0, y: 40 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6 }}
-        className='w-full max-w-lg bg-white rounded-2xl shadow-xl border border-purple-200 p-8'
+        className='w-full max-w-lg bg-card rounded-2xl shadow-xl border border-primary/25 p-8'
       >
-        <h2 className='text-2xl font-bold text-center text-purple-700 mb-6'>
+        <h2 className='text-2xl font-bold text-center text-primary mb-6'>
           {t('profile.editProfile', 'Edit Profile')}
         </h2>
 
@@ -102,10 +102,10 @@ export default function EditProfilePage() {
                       whileHover={{ scale: 1.02 }}
                       className='relative'
                     >
-                      <User className='absolute right-3 top-1/2 transform -translate-y-1/2 text-purple-400' />
+                      <User className='absolute end-3 top-1/2 transform -translate-y-1/2 text-primary' />
                       <Input
                         placeholder={t('signup.enterName', 'Enter your name')}
-                        className='w-full rounded-lg p-3 pr-10 border-2 border-purple-100 focus:border-purple-500 transition-all'
+                        className='w-full rounded-lg p-3 pe-10 border-2 border-primary/15 focus:border-primary transition-all'
                         {...field}
                       />
                     </motion.div>
@@ -127,10 +127,10 @@ export default function EditProfilePage() {
                       whileHover={{ scale: 1.02 }}
                       className='relative'
                     >
-                      <Mail className='absolute right-3 top-1/2 transform -translate-y-1/2 text-purple-400' />
+                      <Mail className='absolute end-3 top-1/2 transform -translate-y-1/2 text-primary' />
                       <Input
                         placeholder={t('auth.emailPlaceholder', 'your@email.com')}
-                        className='w-full rounded-lg p-3 pr-10 border-2 border-purple-100 focus:border-purple-500 transition-all'
+                        className='w-full rounded-lg p-3 pe-10 border-2 border-primary/15 focus:border-primary transition-all'
                         {...field}
                       />
                     </motion.div>
@@ -155,10 +155,10 @@ export default function EditProfilePage() {
                           whileHover={{ scale: 1.02 }}
                           className='relative'
                         >
-                          <FileText className='absolute right-3 top-3 text-purple-400' />
+                          <FileText className='absolute end-3 top-3 text-primary' />
                           <textarea
                             placeholder={t('profileEdit.hostingExperiencePlaceholder', 'Tell us more about your hosting experience...')}
-                            className='w-full rounded-lg p-3 pr-10 border-2 border-purple-100 focus:border-purple-500 transition-all min-h-[100px]'
+                            className='w-full rounded-lg p-3 pe-10 border-2 border-primary/15 focus:border-primary transition-all min-h-[100px]'
                             {...field}
                           />
                         </motion.div>
@@ -178,7 +178,7 @@ export default function EditProfilePage() {
                       <FormControl>
                         <Input
                           placeholder={t('profileEdit.enterCategoryName', 'Enter category name')}
-                          className='w-full rounded-lg p-3 border-2 border-purple-100 focus:border-purple-500 transition-all'
+                          className='w-full rounded-lg p-3 border-2 border-primary/15 focus:border-primary transition-all'
                           {...field}
                         />
                       </FormControl>
@@ -201,7 +201,7 @@ export default function EditProfilePage() {
             >
               {loading ? (
                 <div className='flex items-center justify-center'>
-                  <Loader2 className='animate-spin mr-2' />
+                  <Loader2 className='animate-spin me-2' />
                   {t('eventEditForm.saving', 'Saving...')}
                 </div>
               ) : (

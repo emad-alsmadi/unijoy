@@ -1,4 +1,5 @@
-﻿// components/EditCategoryDialog.tsx
+'use client';
+// components/EditCategoryDialog.tsx
 
 import {
   Dialog,
@@ -17,6 +18,7 @@ import { Loader2 } from 'lucide-react';
 import { HostCategory } from '@/types';
 import { fetchCategories } from '@/lib/api/hostCategories';
 import { API_BASE_URL } from '@/lib/api/base';
+import { useI18n } from '@/context/I18nContext';
 
 type EditCategoryDialogProps = {
   open: boolean;
@@ -35,6 +37,7 @@ export default function EditCategoryDialog({
   onSuccess,
   toast,
 }: EditCategoryDialogProps) {
+  const { t } = useI18n();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [loading, setLoading] = useState(false);
@@ -68,8 +71,8 @@ export default function EditCategoryDialog({
       const data = await res.json();
 
       toast({
-        title: 'Host category Updated',
-        description: `${name} was updated successfully.`,
+        title: t('categoryDialog.hostCategoryUpdated', 'Host category Updated'),
+        description: t('common.nameUpdated', '{name} was updated successfully.', { name }),
         className: 'bg-green-500 text-white',
       });
       onSuccess(data.hostCategory);
@@ -77,7 +80,7 @@ export default function EditCategoryDialog({
       onClose();
     } catch (err: any) {
       toast({
-        title: 'Error',
+        title: t('common.error', 'Error'),
         description: err.message,
         variant: 'destructive',
       });
@@ -93,12 +96,12 @@ export default function EditCategoryDialog({
         open={open}
         onOpenChange={onClose}
       >
-        <DialogContent className='max-w-lg p-8 rounded-2xl border-0 bg-gradient-to-br from-white via-purple-50 to-purple-100 shadow-lg'>
+        <DialogContent className='max-w-lg p-8 rounded-2xl border-0 bg-gradient-to-br from-card via-primary/5 to-primary/10 shadow-lg'>
           <DialogHeader className='text-center space-y-2'>
-            <DialogTitle>Edit Host Category</DialogTitle>
+            <DialogTitle>{t('categoryDialog.editHostCategory', 'Edit Host Category')}</DialogTitle>
           </DialogHeader>
-          <DialogDescription className='text-gray-500 text-sm'>
-            Edit a Host Category with name, and description.
+          <DialogDescription className='text-muted-foreground text-sm'>
+            {t('categoryDialog.editAHostCategoryWith', 'Edit a Host Category with name, and description.')}
           </DialogDescription>
           <motion.div
             initial={{ opacity: 0, y: 25 }}
@@ -108,27 +111,27 @@ export default function EditCategoryDialog({
           >
             <div>
               <div>
-                <label className='block text-sm font-semibold text-purple-800 mb-2'>
-                  Host Category Name
+                <label className='block text-sm font-semibold text-primary mb-2'>
+                  {t('categoryDialog.hostCategoryName', 'Host Category Name')}
                 </label>
                 <Input
-                  placeholder='Hall Name'
+                  placeholder={t('categoryDialog.hallName', 'Hall Name')}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className='rounded-xl border-2 border-purple-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-300 shadow-sm transition-all placeholder:text-gray-400'
+                  className='rounded-xl border-2 border-primary/25 focus:border-primary focus:ring-2 focus:ring-primary shadow-sm transition-all placeholder:text-gray-400'
                 />
               </div>
 
               <div>
-                <label className='block text-sm font-semibold text-purple-800 mb-2'>
-                  Description
+                <label className='block text-sm font-semibold text-primary mb-2'>
+                  {t('common.description', 'Description')}
                 </label>
                 <Textarea
-                  placeholder='Host Category Description'
+                  placeholder={t('categoryDialog.hostCategoryDescription', 'Host Category Description')}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   rows={4}
-                  className='rounded-xl border-2 border-purple-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-300 shadow-sm transition-all placeholder:text-gray-400'
+                  className='rounded-xl border-2 border-primary/25 focus:border-primary focus:ring-2 focus:ring-primary shadow-sm transition-all placeholder:text-gray-400'
                 />
               </div>
             </div>
@@ -138,9 +141,9 @@ export default function EditCategoryDialog({
               variant='outline'
               onClick={onClose}
               disabled={loading}
-              className='rounded-xl border-purple-300 text-purple-700 hover:bg-purple-50 hover:scale-105 transition-transform'
+              className='rounded-xl border-primary/40 text-primary hover:bg-primary/10 hover:scale-105 transition-transform'
             >
-              Cancel
+              {t('common.cancel', 'Cancel')}
             </Button>
             <Button
               onClick={handleSubmit}
@@ -149,10 +152,10 @@ export default function EditCategoryDialog({
             >
               {loading ? (
                 <span className='flex items-center gap-2'>
-                  <Loader2 className='w-4 h-4 animate-spin' /> Updating...
+                  <Loader2 className='w-4 h-4 animate-spin' /> {t('categoryDialog.updating', 'Updating...')}
                 </span>
               ) : (
-                'Update'
+                t('common.update', 'Update')
               )}
             </Button>
           </DialogFooter>

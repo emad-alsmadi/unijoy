@@ -49,3 +49,31 @@ describe('translations', () => {
     assert.deepEqual(mismatched, []);
   });
 });
+
+describe('errorBoundary translations', () => {
+  // ErrorFallback builds these keys dynamically, so the source scan above cannot find them.
+  const keys = Object.keys(locales.en.errorBoundary ?? {});
+
+  it('has the namespace', () => {
+    assert.ok(keys.length > 0);
+  });
+
+  it('en and ar have the same keys and placeholders', () => {
+    assert.deepEqual(Object.keys(locales.ar.errorBoundary ?? {}).sort(), [...keys].sort());
+    const vars = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');
+    const mismatched = keys.filter((k) => vars(locales.en.errorBoundary[k]) !== vars(locales.ar.errorBoundary[k]));
+    assert.deepEqual(mismatched, []);
+  });
+
+  it('every key used by the error components exists', () => {
+    const src = ['components/errors/ErrorFallback.tsx', 'app/(auth)/admin/error.tsx', 'app/(auth)/host/error.tsx']
+      .map((f) => readFileSync(join(root, f), 'utf8'))
+      .join('\n');
+    const used = new Set([
+      ...[...src.matchAll(/\bt\(\s*'([A-Za-z]+)'/g)].map((m) => m[1]),
+      ...[...src.matchAll(/'errorBoundary\.([A-Za-z]+)'/g)].map((m) => m[1]),
+    ]);
+    assert.ok(used.size > 5);
+    assert.deepEqual([...used].filter((k) => !keys.includes(k)), []);
+  });
+});

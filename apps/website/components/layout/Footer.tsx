@@ -36,7 +36,7 @@ const Footer = () => {
             {/* قسم الخريطة */}
             <div className='mt-10 mb-6'>
               <h3 className='flex items-center text-xl font-bold mb-4 text-amber-400'>
-                <MapPin className='mr-2' />{t('footer.location')}
+                <MapPin className='me-2' />{t('footer.location')}
               </h3>
 
               <div className='rounded-xl overflow-hidden shadow-2xl border-2 border-amber-500/20'>
@@ -63,7 +63,7 @@ const Footer = () => {
           <div>
 
             <h2 className='text-lg font-semibold mb-4 flex items-center'>
-              <Calendar className='w-5 h-5 mr-2' />{t('footer.planEvents')}
+              <Calendar className='w-5 h-5 me-2' />{t('footer.planEvents')}
             </h2>
             <ul className='space-y-3'>
               <li>
@@ -71,7 +71,7 @@ const Footer = () => {
                   href='#'
                   className='text-gray-400 hover:text-white flex items-center transition'
                 >
-                  <Settings className='w-4 h-4 mr-2' />
+                  <Settings className='w-4 h-4 me-2' />
                   {t('footer.createSetup')}
                 </Link>
               </li>
@@ -81,7 +81,7 @@ const Footer = () => {
                   href='#'
                   className='text-gray-400 hover:text-white flex items-center transition'
                 >
-                  <Ticket className='w-4 h-4 mr-2' />
+                  <Ticket className='w-4 h-4 me-2' />
                   {t('footer.sellTickets')}
                 </Link>
               </li>
@@ -91,7 +91,7 @@ const Footer = () => {
                   href='#'
                   className='text-gray-400 hover:text-white flex items-center transition'
                 >
-                  <ClipboardList className='w-4 h-4 mr-2' />
+                  <ClipboardList className='w-4 h-4 me-2' />
                   {t('footer.onlineRSVP')}
                 </Link>
               </li>
@@ -101,7 +101,7 @@ const Footer = () => {
                   href='#'
                   className='text-gray-400 hover:text-white flex items-center transition'
                 >
-                  <Monitor className='w-4 h-4 mr-2' />
+                  <Monitor className='w-4 h-4 me-2' />
                   {t('footer.onlineEvents')}
                 </Link>
               </li>
@@ -137,7 +137,7 @@ const Footer = () => {
             <div>
 
               <h2 className='text-lg font-semibold mb-4 flex items-center'>
-                <Info className='w-5 h-5 mr-2' />{t('footer.eventick')}
+                <Info className='w-5 h-5 me-2' />{t('footer.eventick')}
               </h2>
               <ul className='space-y-3'>
                 <li>
@@ -201,7 +201,7 @@ const Footer = () => {
             {/* قسم Stay In The Loop */}
             <div className='lg:col-start-4 mt-12'>
               <h2 className='text-lg font-semibold mb-4 flex items-center'>
-                <Mail className='w-5 h-5 mr-2' />{t('footer.stayInTheLoop')}
+                <Mail className='w-5 h-5 me-2' />{t('footer.stayInTheLoop')}
               </h2>
               <p className='text-gray-400 mb-4'>
                 {t('footer.joinMailingList', 'Join our mailing list to stay in the loop with our newest events and concerts.')}
@@ -210,12 +210,12 @@ const Footer = () => {
                 <input
                   type='email'
                   placeholder={t('footer.emailPlaceholder')}
-                  className='bg-gray-800 text-white px-4 py-2 rounded-l-md focus:outline-none focus:ring-2 focus:ring-purple-500 w-full'
+                  className='bg-gray-800 text-white px-4 py-2 rounded-s-md focus:outline-none focus:ring-2 focus:ring-primary w-full'
                   required
                 />
                 <button
                   type='submit'
-                  className='bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-r-md transition'
+                  className='bg-primary hover:bg-primary/90 px-4 py-2 rounded-e-md transition'
                 >
                   {t('footer.subscribe')}
                 </button>

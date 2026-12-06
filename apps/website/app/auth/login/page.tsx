@@ -98,10 +98,10 @@ const Login = () => {
                         whileHover={{ scale: 1.01 }}
                         className='relative'
                       >
-                        <Mail className='absolute right-3 top-1/2 -translate-y-1/2 text-white/60' />
+                        <Mail className='absolute end-3 top-1/2 -translate-y-1/2 text-white/60' />
                         <Input
                           placeholder={t('auth.emailPlaceholder', 'your@email.com')}
-                          className='w-full rounded-xl p-3 pr-10 bg-white/10 border-white/20 text-white placeholder-white/60 focus-visible:ring-4 focus-visible:ring-white/30'
+                          className='w-full rounded-xl p-3 pe-10 bg-white/10 border-white/20 text-white placeholder-white/60 focus-visible:ring-4 focus-visible:ring-white/30'
                           {...field}
                         />
                       </motion.div>
@@ -123,11 +123,11 @@ const Login = () => {
                         whileHover={{ scale: 1.01 }}
                         className='relative'
                       >
-                        <Lock className='absolute right-3 top-1/2 -translate-y-1/2 text-white/60' />
+                        <Lock className='absolute end-3 top-1/2 -translate-y-1/2 text-white/60' />
                         <Input
                           type='password'
                           placeholder='••••••••'
-                          className='w-full rounded-xl p-3 pr-10 bg-white/10 border-white/20 text-white placeholder-white/60 focus-visible:ring-4 focus-visible:ring-white/30'
+                          className='w-full rounded-xl p-3 pe-10 bg-white/10 border-white/20 text-white placeholder-white/60 focus-visible:ring-4 focus-visible:ring-white/30'
                           {...field}
                         />
                       </motion.div>
@@ -148,7 +148,7 @@ const Login = () => {
               >
                 {form.formState.isSubmitting ? (
                   <div className='flex items-center justify-center'>
-                    <Loader2 className='animate-spin mr-2' />
+                    <Loader2 className='animate-spin me-2' />
                     {t('auth.signingIn', 'Signing in...')}
                   </div>
                 ) : (

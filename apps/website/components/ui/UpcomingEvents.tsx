@@ -126,7 +126,7 @@ const UpcomingEvents = ({
         >
           <path
             d='M0,32 C240,64 480,0 720,16 C960,32 1200,96 1440,64 L1440,0 L0,0 Z'
-            fill='#ffffff'
+            className='fill-background'
           />
         </svg>
       </div>

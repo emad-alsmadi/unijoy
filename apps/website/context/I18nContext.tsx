@@ -1,11 +1,13 @@
 'use client';
 
 import { createContext, useContext, ReactNode, useEffect, useState } from 'react';
+import { DirectionProvider } from '@radix-ui/react-direction';
 
 type Language = 'en' | 'ar';
 
 interface I18nContextProps {
   language: Language;
+  dir: 'rtl' | 'ltr';
   setLanguage: (lang: Language) => void;
   t: (key: string, defaults?: string, params?: Record<string, string | number>) => string;
 }
@@ -90,9 +92,11 @@ export const I18nProvider = ({
     }
   };
 
+  const dir = language === 'ar' ? 'rtl' : 'ltr';
+
   return (
-    <I18nContext.Provider value={{ language, setLanguage: setLang, t: translate }}>
-      {children}
+    <I18nContext.Provider value={{ language, dir, setLanguage: setLang, t: translate }}>
+      <DirectionProvider dir={dir}>{children}</DirectionProvider>
     </I18nContext.Provider>
   );
 };
@@ -106,3 +110,16 @@ export const useI18n = (): I18nContextProps => {
 };
 
 export const useTranslation = useI18n;
+
+/** Like useI18n, but returns undefined outside I18nProvider instead of throwing (used by error fallbacks). */
+export const useOptionalI18n = (): I18nContextProps | undefined => useContext(I18nContext);
+
+/** Key for an English message, e.g. "Invalid email address" -> "invalidEmailAddress". */
+export const messageKey = (text: string) =>
+  text
+    .replace(/[^A-Za-z0-9 ]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 8)
+    .map((w, i) => (i === 0 ? w.toLowerCase() : w[0].toUpperCase() + w.slice(1).toLowerCase()))
+    .join('');

@@ -116,7 +116,7 @@ export default function HallsClient({
     <>
       {isLoading ? (
         <div className='flex items-center justify-center h-[70vh]'>
-          <div className='animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-purple-500'></div>
+          <div className='animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-primary'></div>
         </div>
       ) : isError ? (
         <div className='p-6'>
@@ -127,7 +127,7 @@ export default function HallsClient({
           />
         </div>
       ) : (
-        <div className='p-6 space-y-6 bg-gradient-to-br from-blue-50 to-purple-50 min-h-screen'>
+        <div className='p-6 space-y-6 bg-gradient-to-br from-blue-50 dark:from-blue-500/10 to-primary/5 min-h-screen'>
           <div className='grid grid-cols-1 md:grid-cols-3 items-center gap-4'>
             <SearchInput
               name='Hall'
@@ -140,7 +140,7 @@ export default function HallsClient({
                 value={statusFilter}
                 onValueChange={(v) => setStatusFilter(v as any)}
               >
-                <SelectTrigger className='w-full md:w-[180px] bg-white/60 backdrop-blur border-purple-200'>
+                <SelectTrigger className='w-full md:w-[180px] bg-card/60 backdrop-blur border-primary/25'>
                   <SelectValue placeholder={t('halls.status', 'Status')} />
                 </SelectTrigger>
                 <SelectContent>
@@ -154,7 +154,7 @@ export default function HallsClient({
                 value={capacityFilter}
                 onValueChange={(v) => setCapacityFilter(v as any)}
               >
-                <SelectTrigger className='w-full md:w-[200px] bg-white/60 backdrop-blur border-purple-200'>
+                <SelectTrigger className='w-full md:w-[200px] bg-card/60 backdrop-blur border-primary/25'>
                   <SelectValue placeholder={t('halls.capacity', 'Capacity')} />
                 </SelectTrigger>
                 <SelectContent>
@@ -192,7 +192,7 @@ export default function HallsClient({
           )}
 
           {!!totalItems && (
-            <div className='text-sm text-gray-600'>
+            <div className='text-sm text-muted-foreground'>
               {t('halls.total', 'Total: {count}', { count: totalItems })}
             </div>
           )}

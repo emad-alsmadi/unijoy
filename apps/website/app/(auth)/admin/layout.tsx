@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import DashboardSidebar from '@/components/ui/DashboardSidebar';
 import DashboardHeader from '@/components/ui/DashboardHeader';
 import { motion } from 'framer-motion';
+import ErrorBoundary from '@/components/errors/ErrorBoundary';
 
 const AdminLayout = ({ children }: { children: React.ReactNode }) => {
   const [mounted, setMounted] = useState(false);
@@ -15,39 +16,30 @@ const AdminLayout = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   return (
-    <div className='relative min-h-screen bg-gray-50'>
+    <div className='relative min-h-screen bg-muted/60'>
       {/* Sidebar mounts itself fixed; no wrapper needed to avoid blocking content */}
-      <DashboardSidebar
-        sidebarOpen={sidebarOpen}
-        setSidebarOpen={setSidebarOpen}
-      />
+      <ErrorBoundary name='AdminSidebar' variant='inline'>
+        <DashboardSidebar
+          sidebarOpen={sidebarOpen}
+          setSidebarOpen={setSidebarOpen}
+        />
+      </ErrorBoundary>
 
-      {/* Content area with animated left margin on desktop only */}
       <motion.div
         className='overflow-y-auto scrollbar-hide'
         initial={false}
-        animate={{
-          marginLeft: undefined,
-        }}
-        // Use a function to compute responsive margin left. On mobile, no shift. On lg+, shift between 4rem and 16rem
-        style={{}}
       >
         <div
-          className='transition-[margin] duration-500 ease-out'
-          style={{
-            marginLeft: mounted
-              ? window.matchMedia('(min-width: 1024px)').matches
-                ? sidebarOpen
-                  ? '16rem'
-                  : '4rem'
-                : '0rem'
-              : '0rem',
-          }}
+          className={`transition-[margin] duration-500 ease-out ${
+            mounted ? (sidebarOpen ? 'lg:ms-64' : 'lg:ms-16') : ''
+          }`}
         >
-          <DashboardHeader
-            sidebarOpen={sidebarOpen}
-            setSidebarOpen={setSidebarOpen}
-          />
+          <ErrorBoundary name='AdminHeader' variant='inline'>
+            <DashboardHeader
+              sidebarOpen={sidebarOpen}
+              setSidebarOpen={setSidebarOpen}
+            />
+          </ErrorBoundary>
           <main>{children}</main>
         </div>
       </motion.div>

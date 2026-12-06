@@ -1,6 +1,7 @@
 'use client';
 import { Button } from './button';
 import { Trash2 } from 'lucide-react';
+import { useI18n } from '@/context/I18nContext';
 
 type DeleteActionProps = {
   onClick: () => void;
@@ -10,14 +11,15 @@ type DeleteActionProps = {
 };
 
 export function DeleteAction({ onClick, label = 'Delete', size = 'icon', className }: DeleteActionProps) {
+  const { t } = useI18n();
   if (size === 'icon') {
     return (
       <Button
         variant='outline'
         size='icon'
         onClick={onClick}
-        className={`text-red-600 hover:bg-red-50 ${className || ''}`}
-        aria-label='Delete'
+        className={`text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/15 ${className || ''}`}
+        aria-label={t('common.delete', 'Delete')}
       >
         <Trash2 className='h-4 w-4' />
       </Button>
@@ -31,7 +33,7 @@ export function DeleteAction({ onClick, label = 'Delete', size = 'icon', classNa
       onClick={onClick}
       className={className}
     >
-      <Trash2 className='h-4 w-4 mr-2' /> {label}
+      <Trash2 className='h-4 w-4 me-2' /> {label}
     </Button>
   );
 }

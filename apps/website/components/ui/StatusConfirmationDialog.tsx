@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import type { User } from '@/app/(auth)/admin/users/AdminUsersClient';
+import { useI18n } from '@/context/I18nContext';
 
 interface StatusConfirmationDialogProps {
   open: boolean;
@@ -24,11 +25,15 @@ export const StatusConfirmationDialog = ({
   onCancel,
   onConfirm,
 }: StatusConfirmationDialogProps) => {
-  const title = status === 'approved' ? 'Approve Host' : 'Reject Host';
+  const { t } = useI18n();
+  const title =
+    status === 'approved'
+      ? t('statusDialog.approveHost', 'Approve Host')
+      : t('statusDialog.rejectHost', 'Reject Host');
   const message =
     status === 'approved'
-      ? `Are you sure you want to approve ${user?.name}?`
-      : `Are you sure you want to reject ${user?.name}?`;
+      ? t('statusDialog.confirmApproveName', 'Are you sure you want to approve "{name}"?', { name: user?.name || '' })
+      : t('statusDialog.confirmRejectName', 'Are you sure you want to reject "{name}"?', { name: user?.name || '' });
 
   const buttonClass =
     status === 'approved'
@@ -50,13 +55,13 @@ export const StatusConfirmationDialog = ({
             variant='outline'
             onClick={onCancel}
           >
-            Cancel
+            {t('common.cancel', 'Cancel')}
           </Button>
           <Button
             className={buttonClass + ' text-white'}
             onClick={() => user && onConfirm(user)}
           >
-            {status === 'approved' ? 'Approve' : 'Reject'}
+            {status === 'approved' ? t('common.approve', 'Approve') : t('common.reject', 'Reject')}
           </Button>
         </div>
       </DialogContent>

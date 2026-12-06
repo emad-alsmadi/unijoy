@@ -31,6 +31,9 @@ const DashboardSidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
   });
 
   const navItems = userRole === 'admin' ? adminSidbarItems : hostSidbarItems;
+  // The drawer is anchored to the inline-start edge, so it slides in from the right in RTL.
+  const offscreen = language === 'ar' ? '100%' : '-100%';
+  const itemShift = language === 'ar' ? 8 : -8;
 
   const sidebarDesktopVariants = {
     open: {
@@ -50,7 +53,7 @@ const DashboardSidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
       transition: { type: 'spring', damping: 24, stiffness: 260 },
     },
     closed: {
-      x: '-100%',
+      x: offscreen,
       opacity: 0,
       transition: { type: 'spring', damping: 24, stiffness: 260 },
     },
@@ -63,7 +66,7 @@ const DashboardSidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
 
   const itemVariants = {
     open: { opacity: 1, x: 0 },
-    closed: { opacity: 0, x: -8 },
+    closed: { opacity: 0, x: itemShift },
   } as const;
 
   return (
@@ -88,7 +91,7 @@ const DashboardSidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
           <motion.aside
             key='mobile'
             ref={mobileRef}
-            className='fixed inset-y-0 left-0 z-40 h-screen overflow-y-auto text-white ring-1 ring-white/10 bg-gradient-to-br from-purple-950/90 via-purple-900/85 to-pink-900/80 backdrop-blur-xl lg:hidden min-w-64 max-w-72 shadow-2xl'
+            className='fixed inset-y-0 start-0 z-40 h-screen overflow-y-auto text-white ring-1 ring-white/10 bg-gradient-to-br from-purple-950/90 via-purple-900/85 to-pink-900/80 backdrop-blur-xl lg:hidden min-w-64 max-w-72 shadow-2xl'
             variants={sidebarMobileVariants}
             initial='closed'
             animate='open'
@@ -143,7 +146,7 @@ const DashboardSidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
                   className={`group w-full flex items-center gap-3 p-3 rounded-xl bg-white/0 hover:bg-white/5 transition-all ring-1 ring-white/5 hover:ring-white/10`}
                   onClick={handleLogout}
                 >
-                  <LogOut className='w-5 h-5 text-purple-200 group-hover:text-white' />
+                  <LogOut className='rtl:-scale-x-100 w-5 h-5 text-purple-200 group-hover:text-white' />
                   <motion.span
                     className='text-purple-100 group-hover:text-white'
                     variants={itemVariants}
@@ -164,7 +167,7 @@ const DashboardSidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
         key='desktop'
         ref={desktopRef}
         className={
-          'hidden lg:flex fixed inset-y-0 left-0 z-40 h-screen overflow-y-auto text-white shadow-2xl ring-1 ring-white/10 bg-gradient-to-br from-purple-950/90 via-purple-900/80 to-pink-900/80 backdrop-blur-xl'
+          'hidden lg:flex fixed inset-y-0 start-0 z-40 h-screen overflow-y-auto text-white shadow-2xl ring-1 ring-white/10 bg-gradient-to-br from-purple-950/90 via-purple-900/80 to-pink-900/80 backdrop-blur-xl'
         }
         initial={false}
         animate={sidebarOpen ? 'open' : 'collapsed'}
@@ -242,7 +245,7 @@ const DashboardSidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
               className={`group w-full flex items-center gap-3 p-3 rounded-xl bg-white/0 hover:bg-white/5 transition-all ring-1 ring-white/5 hover:ring-white/10`}
               onClick={handleLogout}
             >
-              <LogOut className='w-5 h-5 text-purple-200 group-hover:text-white transition-colors flex-shrink-0' />
+              <LogOut className='rtl:-scale-x-100 w-5 h-5 text-purple-200 group-hover:text-white transition-colors flex-shrink-0' />
               <motion.span
                 className={`w-5 h-5 text-purple-200 group-hover:text-white transition-colors flex-shrink-0`}
                 variants={itemVariants}

@@ -288,7 +288,7 @@ const HostDashboard = () => {
   if (loading) {
     return (
       <div className='flex items-center justify-center h-[70vh]'>
-        <div className='animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-purple-500'></div>
+        <div className='animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-primary'></div>
       </div>
     );
   }
@@ -350,10 +350,10 @@ const HostDashboard = () => {
           >
             <Card className='hover:shadow-lg transition-shadow h-full'>
               <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-                <CardTitle className='text-sm font-medium text-gray-500'>
+                <CardTitle className='text-sm font-medium text-muted-foreground'>
                   {stat.title}
                 </CardTitle>
-                <stat.icon className='h-5 w-5 text-purple-500' />
+                <stat.icon className='h-5 w-5 text-primary' />
               </CardHeader>
               <CardContent>
                 <div className='text-2xl font-bold'>{stat.value}</div>
@@ -373,12 +373,12 @@ const HostDashboard = () => {
       >
         {/* Search Input */}
         <div className='relative flex-1 max-w-full'>
-          <div className='absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none'>
-            <Search className='h-5 w-5 text-purple-400' />
+          <div className='absolute inset-y-0 start-0 ps-3 flex items-center pointer-events-none'>
+            <Search className='h-5 w-5 text-primary' />
           </div>
           <Input
             placeholder={t('hostDashboard.searchEvents', 'Search events...')}
-            className='pl-10 pr-4 py-2 rounded-full border border-purple-300 focus:ring-2 focus:ring-purple-500 focus:border-transparent w-full'
+            className='ps-10 pe-4 py-2 rounded-full border border-primary/40 focus:ring-2 focus:ring-primary focus:border-transparent w-full'
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
@@ -402,7 +402,7 @@ const HostDashboard = () => {
                 <TabsTrigger
                   value={value}
                   key={value}
-                  className='data-[state=active]:bg-purple-600 data-[state=active]:text-white rounded-full px-3 py-1 text-xs md:text-sm md:px-4 md:py-2 transition-all whitespace-nowrap'
+                  className='data-[state=active]:bg-primary data-[state=active]:text-white rounded-full px-3 py-1 text-xs md:text-sm md:px-4 md:py-2 transition-all whitespace-nowrap'
                 >
                   <div className='flex items-center gap-1 md:gap-2'>
                     <Icon className='h-3 w-3 md:h-4 md:w-4' />
@@ -475,10 +475,10 @@ const HostDashboard = () => {
                         <span
                           className={`px-2 py-1 rounded-full text-xs ${
                             event.status === 'approved'
-                              ? 'bg-green-100 text-green-800'
+                              ? 'bg-green-100 dark:bg-green-500/15 text-green-800 dark:text-green-300'
                               : event.status === 'pending'
-                                ? 'bg-yellow-100 text-yellow-800'
-                                : 'bg-red-100 text-red-800'
+                                ? 'bg-yellow-100 dark:bg-yellow-500/15 text-yellow-800 dark:text-yellow-300'
+                                : 'bg-red-100 dark:bg-red-500/15 text-red-800 dark:text-red-300'
                           }`}
                         >
                           {event.status}
@@ -501,13 +501,13 @@ const HostDashboard = () => {
                       {/* الإجراءات */}
                       <div className='pt-4 flex gap-2 flex-wrap'>
                         <Button
-                          className='bg-purple-500 border-none hover:bg-purple-600'
+                          className='bg-primary border-none hover:bg-primary'
                           variant='outline'
                           size='sm'
                           asChild
                         >
                           <Link href={`/host/events/${event._id}`}>
-                            <Eye className='h-4 w-4 mr-2' />
+                            <Eye className='h-4 w-4 me-2' />
                             {t('hostDashboard.view', 'View')}
                           </Link>
                         </Button>
@@ -518,7 +518,7 @@ const HostDashboard = () => {
                           asChild
                         >
                           <Link href={`/host/events/${event._id}/edit`}>
-                            <Edit className='h-4 w-4 mr-2' />
+                            <Edit className='h-4 w-4 me-2' />
                             {t('hostDashboard.edit', 'Edit')}
                           </Link>
                         </Button>
@@ -535,7 +535,7 @@ const HostDashboard = () => {
                               t('hostDashboard.downloading', 'Downloading...')
                             ) : (
                               <>
-                                <Download className='h-4 w-4 mr-2' />
+                                <Download className='h-4 w-4 me-2' />
                                 {t('hostDashboard.report', 'Report')}
                               </>
                             )}
@@ -554,16 +554,16 @@ const HostDashboard = () => {
                               variant='destructive'
                               onClick={() => setSelectedEvent(event)}
                             >
-                              <Delete className='h-4 w-4 mr-2' />
+                              <Delete className='h-4 w-4 me-2' />
                               {t('hostDashboard.delete', 'Delete')}
                             </Button>
                           </DialogTrigger>
 
                           <DialogContent className='max-w-md'>
-                            <DialogTitle className='text-red-600'>
+                            <DialogTitle className='text-red-600 dark:text-red-400'>
                               {t('hostDashboard.confirmDeletion', 'Confirm deletion')}
                             </DialogTitle>
-                            <DialogDescription className='text-gray-600'>
+                            <DialogDescription className='text-muted-foreground'>
                               {t('hostDashboard.confirmDeleteEvent', 'Are you sure you want to delete the event')}{' '}
                               <strong> {selectedEvent?.title}</strong> ?
                               <br />
@@ -606,7 +606,7 @@ const HostDashboard = () => {
                   onClick={() => paginate(Math.max(1, currentPage - 1))}
                   disabled={currentPage === 1}
                 >
-                  <ChevronLeft className='h-4 w-4' />
+                  <ChevronLeft className='rtl:-scale-x-100 h-4 w-4' />
                 </Button>
 
                 {Array.from({ length: Math.min(5, totalPages) }).map(
@@ -657,7 +657,7 @@ const HostDashboard = () => {
                   }
                   disabled={currentPage === totalPages}
                 >
-                  <ChevronRight className='h-4 w-4' />
+                  <ChevronRight className='rtl:-scale-x-100 h-4 w-4' />
                 </Button>
               </div>
             </div>

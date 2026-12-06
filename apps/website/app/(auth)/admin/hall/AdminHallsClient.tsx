@@ -41,6 +41,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { AddHallDialog } from '@/components/dialog/AddHallDialog';
+import { useI18n } from '@/context/I18nContext';
 
 export default function AdminHallsClient({
   initialHalls,
@@ -57,6 +58,7 @@ export default function AdminHallsClient({
   perPage: number;
   initialToken?: string;
 }) {
+  const { t } = useI18n();
   const { toast } = useToast();
   const { token } = useAuth();
 
@@ -118,8 +120,8 @@ export default function AdminHallsClient({
       del<{ message?: string }>(`/halls/${hallId}`, { token }),
     onSuccess: (_, hallId) => {
       toast({
-        title: 'Deleted Successfully',
-        description: 'Hall deleted.',
+        title: t('adminHalls.deletedSuccessfully', 'Deleted Successfully'),
+        description: t('adminHalls.hallDeleted', 'Hall deleted.'),
         className: 'bg-green-500 text-white',
       });
       setHalls((prev) => prev.filter((h) => h._id !== hallId));
@@ -129,8 +131,8 @@ export default function AdminHallsClient({
     },
     onError: (err: any) => {
       toast({
-        title: 'Error',
-        description: err?.message || 'Failed to delete hall',
+        title: t('common.error', 'Error'),
+        description: err?.message || t('adminHalls.failedToDeleteHall', 'Failed to delete hall'),
         variant: 'destructive',
       });
     },
@@ -141,8 +143,8 @@ export default function AdminHallsClient({
       post<{ message?: string; hall?: HallType }>(`/halls`, newHall, { token }),
     onSuccess: (res) => {
       toast({
-        title: 'Successfully!',
-        description: res?.message || 'Hall created.',
+        title: t('adminHalls.successfully', 'Successfully!'),
+        description: res?.message || t('adminHalls.hallCreated', 'Hall created.'),
         className: 'bg-green-600 text-white border-0',
       });
       setIsAddDialogOpen(false);
@@ -150,8 +152,8 @@ export default function AdminHallsClient({
     },
     onError: (err: any) => {
       toast({
-        title: 'Error',
-        description: err?.message || 'Something went wrong.',
+        title: t('common.error', 'Error'),
+        description: err?.message || t('common.somethingWentWrong', 'Something went wrong.'),
         variant: 'destructive',
       });
     },
@@ -194,7 +196,7 @@ export default function AdminHallsClient({
     return (
       <div className='p-6'>
         <ErrorState
-          title='Could not load halls'
+          title={t('adminHalls.couldNotLoadHalls', 'Could not load halls')}
           error={error}
           onRetry={() => refetch()}
         />
@@ -215,25 +217,25 @@ export default function AdminHallsClient({
             value={statusFilter}
             onValueChange={(v) => setStatusFilter(v as any)}
           >
-            <SelectTrigger className='w-[160px] rounded-full border-purple-200 focus:ring-purple-400'>
-              <SelectValue placeholder='Status' />
+            <SelectTrigger className='w-[160px] rounded-full border-primary/25 focus:ring-primary'>
+              <SelectValue placeholder={t('adminHalls.status', 'Status')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value='all'>All Status</SelectItem>
-              <SelectItem value='available'>Available</SelectItem>
-              <SelectItem value='unavailable'>Unavailable</SelectItem>
+              <SelectItem value='all'>{t('adminHalls.allStatus', 'All Status')}</SelectItem>
+              <SelectItem value='available'>{t('adminHalls.available', 'Available')}</SelectItem>
+              <SelectItem value='unavailable'>{t('adminHalls.unavailable', 'Unavailable')}</SelectItem>
             </SelectContent>
           </Select>
           <Select
             value={capacityFilter}
             onValueChange={(v) => setCapacityFilter(v as any)}
           >
-            <SelectTrigger className='w-[180px] rounded-full border-purple-200 focus:ring-purple-400'>
-              <SelectValue placeholder='Capacity' />
+            <SelectTrigger className='w-[180px] rounded-full border-primary/25 focus:ring-primary'>
+              <SelectValue placeholder={t('common.capacity', 'Capacity')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value='all'>All Capacities</SelectItem>
-              <SelectItem value='<=50'>Up to 50</SelectItem>
+              <SelectItem value='all'>{t('adminHalls.allCapacities', 'All Capacities')}</SelectItem>
+              <SelectItem value='<=50'>{t('adminHalls.upTo50', 'Up to 50')}</SelectItem>
               <SelectItem value='51-100'>51 - 100</SelectItem>
               <SelectItem value='101-200'>101 - 200</SelectItem>
               <SelectItem value='>200'>200+</SelectItem>
@@ -243,7 +245,7 @@ export default function AdminHallsClient({
             onClick={() => setIsAddDialogOpen(true)}
             className='gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white rounded-full'
           >
-            <Plus className='h-4 w-4' /> Add Hall
+            <Plus className='h-4 w-4' /> {t('adminHalls.addHall', 'Add Hall')}
           </Button>
         </div>
       </div>
@@ -271,7 +273,7 @@ export default function AdminHallsClient({
           ))}
         </motion.div>
       ) : (
-        <NotFound message='No halls found' />
+        <NotFound message={t('adminHalls.noHallsFound', 'No halls found')} />
       )}
 
       {filteredHalls.length > 0 && (
@@ -305,8 +307,10 @@ export default function AdminHallsClient({
       <DeleteConfirmationDialog
         open={isDeleteDialogOpen}
         onClose={() => setIsDeleteDialogOpen(false)}
-        title='Delete Hall'
-        description={`Are you sure you want to delete ${selectedHall?.name}?`}
+        title={t('adminHalls.deleteHall', 'Delete Hall')}
+        description={t('common.confirmDeleteName', 'Are you sure you want to delete {name}?', {
+          name: selectedHall?.name || '',
+        })}
         onConfirm={() => {
           if (!selectedHall) return;
           deleteMutation.mutate(selectedHall._id as string);

@@ -47,23 +47,23 @@ function Metric({
       transition={{ delay }}
       className={`h-full rounded-2xl border p-5 shadow-sm transition-shadow ${
         href ? 'hover:shadow-md' : ''
-      } ${attention ? 'border-amber-200 bg-amber-50' : 'border-purple-100 bg-white'}`}
+      } ${attention ? 'border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/15' : 'border-primary/15 bg-card'}`}
     >
       <div className='flex items-start justify-between gap-3'>
         <div className='min-w-0'>
-          <p className='text-sm text-gray-500'>{label}</p>
+          <p className='text-sm text-muted-foreground'>{label}</p>
           <p
             className={`mt-1 text-3xl font-extrabold tracking-tight tabular-nums ${
-              attention ? 'text-amber-700' : 'text-purple-900'
+              attention ? 'text-amber-700 dark:text-amber-300' : 'text-primary'
             }`}
           >
             {value}
           </p>
-          {hint && <p className='mt-1 text-xs text-gray-500'>{hint}</p>}
+          {hint && <p className='mt-1 text-xs text-muted-foreground'>{hint}</p>}
         </div>
         <div
           className={`shrink-0 rounded-xl p-3 ${
-            attention ? 'bg-amber-100 text-amber-700' : 'bg-purple-100 text-purple-700'
+            attention ? 'bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-primary/10 text-primary'
           }`}
         >
           <Icon className='h-6 w-6' aria-hidden />
@@ -72,7 +72,7 @@ function Metric({
     </motion.div>
   );
   return href ? (
-    <Link href={href} className='block h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 rounded-2xl'>
+    <Link href={href} className='block h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-2xl'>
       {body}
     </Link>
   ) : (
@@ -99,13 +99,13 @@ export default function AdminDashboardPage() {
     new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(d));
 
   return (
-    <main className='min-h-screen bg-gray-50 py-8'>
+    <main className='min-h-screen bg-muted/60 py-8'>
       <div className='mx-auto max-w-7xl px-4 sm:px-8'>
         <header className='mb-6'>
-          <h1 className='text-2xl font-bold text-purple-900 md:text-3xl'>
+          <h1 className='text-2xl font-bold text-primary md:text-3xl'>
             {t('adminDashboard.title', 'Dashboard')}
           </h1>
-          <p className='mt-1 text-gray-600'>
+          <p className='mt-1 text-muted-foreground'>
             {t('adminDashboard.subtitle', 'Platform overview and items waiting for your review')}
           </p>
         </header>
@@ -113,13 +113,13 @@ export default function AdminDashboardPage() {
         {isLoading && (
           <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4' aria-busy='true'>
             {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className='h-28 animate-pulse rounded-2xl bg-white shadow-sm' />
+              <div key={i} className='h-28 animate-pulse rounded-2xl bg-card shadow-sm' />
             ))}
           </div>
         )}
 
         {isError && (
-          <div className='rounded-2xl border border-red-200 bg-red-50 p-5 text-red-700'>
+          <div className='rounded-2xl border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/15 p-5 text-red-700 dark:text-red-300'>
             <p>{(error as Error)?.message || t('adminDashboard.loadError', 'Could not load statistics.')}</p>
             <button
               type='button'
@@ -199,35 +199,35 @@ export default function AdminDashboardPage() {
             </section>
 
             <section className='mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2'>
-              <div className='rounded-2xl border border-purple-100 bg-white p-5 shadow-sm'>
+              <div className='rounded-2xl border border-primary/15 bg-card p-5 shadow-sm'>
                 <div className='mb-3 flex items-center justify-between'>
-                  <h2 className='font-semibold text-purple-900'>
+                  <h2 className='font-semibold text-primary'>
                     {t('adminDashboard.latestPendingEvents', 'Latest events awaiting review')}
                   </h2>
-                  <Link href='/admin/events' className='inline-flex items-center gap-1 text-sm text-purple-700 hover:underline'>
+                  <Link href='/admin/events' className='inline-flex items-center gap-1 text-sm text-primary hover:underline'>
                     {t('adminDashboard.viewAll', 'View all')}
                     <Arrow className='h-4 w-4' aria-hidden />
                   </Link>
                 </div>
                 {data.pendingEvents.length === 0 ? (
-                  <p className='py-6 text-center text-sm text-gray-500'>
+                  <p className='py-6 text-center text-sm text-muted-foreground'>
                     {t('adminDashboard.noPendingEvents', 'No events are waiting for review.')}
                   </p>
                 ) : (
-                  <ul className='divide-y divide-gray-100'>
+                  <ul className='divide-y divide-border'>
                     {data.pendingEvents.map((e) => (
                       <li key={e._id}>
                         <Link
                           href={`/admin/events/${e._id}`}
-                          className='flex items-center justify-between gap-3 rounded-lg px-2 py-3 hover:bg-purple-50'
+                          className='flex items-center justify-between gap-3 rounded-lg px-2 py-3 hover:bg-primary/10'
                         >
                           <span className='min-w-0'>
-                            <span className='block truncate font-medium text-gray-900'>{e.title}</span>
-                            <span className='block truncate text-xs text-gray-500'>
+                            <span className='block truncate font-medium text-foreground'>{e.title}</span>
+                            <span className='block truncate text-xs text-muted-foreground'>
                               {e.host?.name || '—'}
                             </span>
                           </span>
-                          <span className='shrink-0 text-xs text-gray-500 tabular-nums'>
+                          <span className='shrink-0 text-xs text-muted-foreground tabular-nums'>
                             {e.startDate ? date(e.startDate) : ''}
                           </span>
                         </Link>
@@ -237,31 +237,31 @@ export default function AdminDashboardPage() {
                 )}
               </div>
 
-              <div className='rounded-2xl border border-purple-100 bg-white p-5 shadow-sm'>
+              <div className='rounded-2xl border border-primary/15 bg-card p-5 shadow-sm'>
                 <div className='mb-3 flex items-center justify-between'>
-                  <h2 className='font-semibold text-purple-900'>
+                  <h2 className='font-semibold text-primary'>
                     {t('adminDashboard.latestPendingHosts', 'Latest host requests')}
                   </h2>
-                  <Link href='/admin/users' className='inline-flex items-center gap-1 text-sm text-purple-700 hover:underline'>
+                  <Link href='/admin/users' className='inline-flex items-center gap-1 text-sm text-primary hover:underline'>
                     {t('adminDashboard.viewAll', 'View all')}
                     <Arrow className='h-4 w-4' aria-hidden />
                   </Link>
                 </div>
                 {data.pendingHosts.length === 0 ? (
-                  <p className='py-6 text-center text-sm text-gray-500'>
+                  <p className='py-6 text-center text-sm text-muted-foreground'>
                     {t('adminDashboard.noPendingHosts', 'No host requests are waiting.')}
                   </p>
                 ) : (
-                  <ul className='divide-y divide-gray-100'>
+                  <ul className='divide-y divide-border'>
                     {data.pendingHosts.map((h) => (
                       <li key={h._id} className='flex items-center justify-between gap-3 px-2 py-3'>
                         <span className='min-w-0'>
-                          <span className='block truncate font-medium text-gray-900'>{h.name}</span>
-                          <span className='block truncate text-xs text-gray-500' dir='ltr'>
+                          <span className='block truncate font-medium text-foreground'>{h.name}</span>
+                          <span className='block truncate text-xs text-muted-foreground' dir='ltr'>
                             {h.email}
                           </span>
                         </span>
-                        <span className='shrink-0 text-xs text-gray-500 tabular-nums'>
+                        <span className='shrink-0 text-xs text-muted-foreground tabular-nums'>
                           {h.createdAt ? date(h.createdAt) : ''}
                         </span>
                       </li>

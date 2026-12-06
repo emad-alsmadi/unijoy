@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter as DialogF, Dial
 import { Image as ImageIcon, Settings, Save, Link2, AlertTriangle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useTheme } from "@/context/ThemeContext";
+import { useI18n } from '@/context/I18nContext';
 
 const schema = z.object({
   platformName: z.string().min(2),
@@ -29,6 +30,7 @@ const schema = z.object({
 export type SystemSettingsValues = z.infer<typeof schema>;
 
 export default function SystemSettingsSection() {
+  const { t } = useI18n();
   const { toast } = useToast();
   const { theme, setTheme } = useTheme();
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
@@ -40,7 +42,7 @@ export default function SystemSettingsSection() {
     resolver: zodResolver(schema),
     defaultValues: {
       platformName: "UniJoy",
-      description: "University events management platform",
+      description: t('settingsSystem.universityEventsManagementPlatform', 'University events management platform'),
       themeColor: "#6b21a8",
       facebook: "",
       instagram: "",
@@ -53,7 +55,7 @@ export default function SystemSettingsSection() {
   });
 
   const onSubmit = (data: SystemSettingsValues) => {
-    toast({ title: "Saved", description: "System settings updated", className: "bg-green-600 text-white border-0" });
+    toast({ title: t('common.saved', 'Saved'), description: t('settingsSystem.systemSettingsUpdated', 'System settings updated'), className: "bg-green-600 text-white border-0" });
   };
 
   const onUpload = (file: File, kind: "logo" | "favicon") => {
@@ -67,109 +69,111 @@ export default function SystemSettingsSection() {
 
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} whileHover={{ y: -2 }} transition={{ duration: 0.25 }}>
-      <Card className="bg-white/90 dark:bg-slate-900/60 backdrop-blur rounded-2xl shadow-md hover:shadow-xl transition-shadow border border-gray-200/80 dark:border-white/10 overflow-hidden">
-        <CardHeader className="border-b border-gray-200/70 dark:border-white/10 bg-gradient-to-r from-white/60 to-transparent dark:from-slate-900/40">
-          <CardTitle className="flex items-center gap-2 text-xl text-gray-900 dark:text-slate-100">
-            <Settings className="text-indigo-600" size={22} />
-            System Settings
+      <Card className="bg-card/90 backdrop-blur rounded-2xl shadow-md hover:shadow-xl transition-shadow border border-border/80 overflow-hidden">
+        <CardHeader className="border-b border-border/70 bg-gradient-to-r from-card/60 to-transparent">
+          <CardTitle className="flex items-center gap-2 text-xl text-foreground">
+            <Settings className="text-primary" size={22} />
+            {t('settingsSystem.systemSettings', 'System Settings')}
           </CardTitle>
         </CardHeader>
         <CardContent className="p-6 space-y-8">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Theme Mode */}
             <div className="space-y-3 md:col-span-2">
-              <Label className="text-gray-700 dark:text-slate-200">Theme Mode</Label>
-              <div className="flex items-center justify-between rounded-xl border border-gray-200/80 dark:border-white/10 p-4 bg-white/70 dark:bg-slate-900/40">
+              <Label className="text-foreground">{t('settingsSystem.themeMode', 'Theme Mode')}</Label>
+              <div className="flex items-center justify-between rounded-xl border border-border/80 p-4 bg-card/70">
                 <div>
-                  <p className="font-medium text-gray-800 dark:text-slate-100">Dark Mode</p>
-                  <p className="text-sm text-gray-500 dark:text-slate-400">Toggle between Light and Dark appearance across the site</p>
+                  <p className="font-medium text-foreground">{t('settingsSystem.darkMode', 'Dark Mode')}</p>
+                  <p className="text-sm text-muted-foreground">{t('settingsSystem.toggleBetweenLightAndDark', 'Toggle between Light and Dark appearance across the site')}</p>
                 </div>
                 <Switch
                   checked={theme === 'dark'}
                   onCheckedChange={(val) => {
                     setTheme(val ? 'dark' : 'light');
-                    toast({ title: 'Theme updated', description: `Switched to ${val ? 'Dark' : 'Light'} mode`, className: 'bg-green-600 text-white border-0' });
+                    toast({ title: t('settingsSystem.themeUpdated', 'Theme updated'), description: val
+                        ? t('settingsSystem.switchedToDark', 'Switched to Dark mode')
+                        : t('settingsSystem.switchedToLight', 'Switched to Light mode'), className: 'bg-green-600 text-white border-0' });
                   }}
                 />
               </div>
             </div>
             <div className="space-y-3">
-              <Label className="text-gray-700 dark:text-slate-200">Platform Name</Label>
-              <input {...form.register("platformName")} className="w-full rounded-lg border border-gray-300 dark:border-white/10 bg-white dark:bg-slate-800/60 text-gray-900 dark:text-slate-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/80" />
+              <Label className="text-foreground">{t('settingsSystem.platformName', 'Platform Name')}</Label>
+              <input {...form.register("platformName")} className="w-full rounded-lg border border-border bg-card text-foreground px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/80" />
             </div>
             <div className="space-y-3">
-              <Label className="text-gray-700 dark:text-slate-200">Primary Color</Label>
-              <input type="text" {...form.register("themeColor")} className="w-full rounded-lg border border-gray-300 dark:border-white/10 bg-white dark:bg-slate-800/60 text-gray-900 dark:text-slate-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/80" />
+              <Label className="text-foreground">{t('settingsSystem.primaryColor', 'Primary Color')}</Label>
+              <input type="text" {...form.register("themeColor")} className="w-full rounded-lg border border-border bg-card text-foreground px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/80" />
             </div>
             <div className="space-y-3 md:col-span-2">
-              <Label className="text-gray-700 dark:text-slate-200">Description</Label>
-              <textarea {...form.register("description")} rows={3} className="w-full rounded-lg border border-gray-300 dark:border-white/10 bg-white dark:bg-slate-800/60 text-gray-900 dark:text-slate-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/80" />
+              <Label className="text-foreground">{t('common.description', 'Description')}</Label>
+              <textarea {...form.register("description")} rows={3} className="w-full rounded-lg border border-border bg-card text-foreground px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/80" />
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-3">
-              <Label className="text-gray-700 dark:text-slate-200">Logo</Label>
+              <Label className="text-foreground">{t('settingsSystem.logo', 'Logo')}</Label>
               <div className="flex items-center gap-4">
-                <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-300 dark:border-white/10 bg-white dark:bg-slate-800/60 text-sm cursor-pointer hover:bg-gray-50 dark:hover:bg-slate-800">
+                <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-border bg-card text-sm cursor-pointer hover:bg-muted/60">
                   <ImageIcon className="h-4 w-4" />
-                  Choose file
+                  {t('settingsSystem.chooseFile', 'Choose file')}
                   <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && onUpload(e.target.files[0], "logo")} />
                 </label>
-                {logoPreview && <img src={logoPreview} alt="logo" className="h-10 rounded-md border border-gray-200 dark:border-white/10" />}
+                {logoPreview && <img src={logoPreview} alt="logo" className="h-10 rounded-md border border-border" />}
               </div>
             </div>
             <div className="space-y-3">
-              <Label className="text-gray-700 dark:text-slate-200">Favicon</Label>
+              <Label className="text-foreground">{t('settingsSystem.favicon', 'Favicon')}</Label>
               <div className="flex items-center gap-4">
-                <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-300 dark:border-white/10 bg-white dark:bg-slate-800/60 text-sm cursor-pointer hover:bg-gray-50 dark:hover:bg-slate-800">
+                <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-border bg-card text-sm cursor-pointer hover:bg-muted/60">
                   <ImageIcon className="h-4 w-4" />
-                  Choose file
+                  {t('settingsSystem.chooseFile', 'Choose file')}
                   <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && onUpload(e.target.files[0], "favicon")} />
                 </label>
-                {faviconPreview && <img src={faviconPreview} alt="favicon" className="h-10 w-10 rounded-md border border-gray-200 dark:border-white/10" />}
+                {faviconPreview && <img src={faviconPreview} alt="favicon" className="h-10 w-10 rounded-md border border-border" />}
               </div>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="space-y-2">
-              <Label className="text-gray-700 dark:text-slate-200">Facebook</Label>
-              <input {...form.register("facebook")} placeholder="https://facebook.com/unijoy" className="w-full rounded-lg border border-gray-300 dark:border-white/10 bg-white dark:bg-slate-800/60 text-gray-900 dark:text-slate-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/80" />
+              <Label className="text-foreground">Facebook</Label>
+              <input {...form.register("facebook")} placeholder="https://facebook.com/unijoy" className="w-full rounded-lg border border-border bg-card text-foreground px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/80" />
             </div>
             <div className="space-y-2">
-              <Label className="text-gray-700 dark:text-slate-200">Instagram</Label>
-              <input {...form.register("instagram")} placeholder="https://instagram.com/unijoy" className="w-full rounded-lg border border-gray-300 dark:border-white/10 bg-white dark:bg-slate-800/60 text-gray-900 dark:text-slate-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/80" />
+              <Label className="text-foreground">Instagram</Label>
+              <input {...form.register("instagram")} placeholder="https://instagram.com/unijoy" className="w-full rounded-lg border border-border bg-card text-foreground px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/80" />
             </div>
             <div className="space-y-2">
-              <Label className="text-gray-700 dark:text-slate-200">LinkedIn</Label>
-              <input {...form.register("linkedin")} placeholder="https://linkedin.com/company/unijoy" className="w-full rounded-lg border border-gray-300 dark:border-white/10 bg-white dark:bg-slate-800/60 text-gray-900 dark:text-slate-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/80" />
+              <Label className="text-foreground">LinkedIn</Label>
+              <input {...form.register("linkedin")} placeholder="https://linkedin.com/company/unijoy" className="w-full rounded-lg border border-border bg-card text-foreground px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/80" />
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
             <div className="space-y-2 md:col-span-2">
-              <Label className="text-gray-700 dark:text-slate-200">SMTP Host</Label>
-              <input {...form.register("smtpHost")} className="w-full rounded-lg border border-gray-300 dark:border-white/10 bg-white dark:bg-slate-800/60 text-gray-900 dark:text-slate-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/80" />
+              <Label className="text-foreground">{t('settingsSystem.smtpHost', 'SMTP Host')}</Label>
+              <input {...form.register("smtpHost")} className="w-full rounded-lg border border-border bg-card text-foreground px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/80" />
             </div>
             <div className="space-y-2">
-              <Label className="text-gray-700 dark:text-slate-200">SMTP Port</Label>
-              <input type="number" {...form.register("smtpPort", { valueAsNumber: true })} className="w-full rounded-lg border border-gray-300 dark:border-white/10 bg-white dark:bg-slate-800/60 text-gray-900 dark:text-slate-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/80" />
+              <Label className="text-foreground">{t('settingsSystem.smtpPort', 'SMTP Port')}</Label>
+              <input type="number" {...form.register("smtpPort", { valueAsNumber: true })} className="w-full rounded-lg border border-border bg-card text-foreground px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/80" />
             </div>
             <div className="space-y-2">
-              <Label className="text-gray-700 dark:text-slate-200">SMTP User</Label>
-              <input {...form.register("smtpUser")} className="w-full rounded-lg border border-gray-300 dark:border-white/10 bg-white dark:bg-slate-800/60 text-gray-900 dark:text-slate-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/80" />
+              <Label className="text-foreground">{t('settingsSystem.smtpUser', 'SMTP User')}</Label>
+              <input {...form.register("smtpUser")} className="w-full rounded-lg border border-border bg-card text-foreground px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/80" />
             </div>
             <div className="space-y-2 md:col-span-2">
-              <Label className="text-gray-700 dark:text-slate-200">SMTP Password</Label>
-              <input type="password" {...form.register("smtpPass")} className="w-full rounded-lg border border-gray-300 dark:border-white/10 bg-white dark:bg-slate-800/60 text-gray-900 dark:text-slate-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/80" />
+              <Label className="text-foreground">{t('settingsSystem.smtpPassword', 'SMTP Password')}</Label>
+              <input type="password" {...form.register("smtpPass")} className="w-full rounded-lg border border-border bg-card text-foreground px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/80" />
             </div>
           </div>
 
-          <div className="flex items-center justify-between rounded-xl border border-gray-200/80 dark:border-white/10 p-4 bg-white/70 dark:bg-slate-900/40">
+          <div className="flex items-center justify-between rounded-xl border border-border/80 p-4 bg-card/70">
             <div>
-              <p className="font-medium text-gray-800 dark:text-slate-100">Maintenance Mode</p>
-              <p className="text-sm text-gray-500 dark:text-slate-400">A maintenance message will be shown to users</p>
+              <p className="font-medium text-foreground">{t('settingsSystem.maintenanceMode', 'Maintenance Mode')}</p>
+              <p className="text-sm text-muted-foreground">{t('settingsSystem.aMaintenanceMessageWillBe', 'A maintenance message will be shown to users')}</p>
             </div>
             <Switch checked={maintenance} onCheckedChange={() => setMaintenanceOpen(true)} />
           </div>
@@ -178,20 +182,20 @@ export default function SystemSettingsSection() {
             <DialogContent>
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
-                  <AlertTriangle className="text-amber-600" /> Confirm enabling Maintenance Mode
+                  <AlertTriangle className="text-amber-600 dark:text-amber-400" /> {t('settingsSystem.confirmEnablingMaintenanceMode', 'Confirm enabling Maintenance Mode')}
                 </DialogTitle>
-                <DialogDescription>All users will be affected. Do you want to continue?</DialogDescription>
+                <DialogDescription>{t('settingsSystem.allUsersWillBeAffected', 'All users will be affected. Do you want to continue?')}</DialogDescription>
               </DialogHeader>
               <DialogF className="flex gap-2 justify-end">
-                <Button variant="outline" onClick={() => setMaintenanceOpen(false)}>Cancel</Button>
-                <Button className="bg-indigo-600 text-white hover:bg-indigo-700" onClick={() => { setMaintenance((v) => !v); setMaintenanceOpen(false); toast({ title: "Updated", description: "Maintenance mode changed" }); }}>Confirm</Button>
+                <Button variant="outline" onClick={() => setMaintenanceOpen(false)}>{t('common.cancel', 'Cancel')}</Button>
+                <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => { setMaintenance((v) => !v); setMaintenanceOpen(false); toast({ title: t('settingsSystem.updated', 'Updated'), description: t('settingsSystem.maintenanceModeChanged', 'Maintenance mode changed') }); }}>{t('common.confirm', 'Confirm')}</Button>
               </DialogF>
             </DialogContent>
           </Dialog>
         </CardContent>
-        <CardFooter className="p-6 border-t border-gray-200/70 dark:border-white/10 flex items-center justify-end bg-gradient-to-r from-transparent to-white/40 dark:to-slate-900/20">
-          <Button onClick={form.handleSubmit(onSubmit)} className="bg-indigo-600 hover:bg-indigo-700 text-white">
-            <Save className="h-4 w-4 mr-2" /> Save Settings
+        <CardFooter className="p-6 border-t border-border/70 flex items-center justify-end bg-gradient-to-r from-transparent to-card/40">
+          <Button onClick={form.handleSubmit(onSubmit)} className="bg-primary hover:bg-primary/90 text-primary-foreground">
+            <Save className="h-4 w-4 me-2" /> {t('common.saveSettings', 'Save Settings')}
           </Button>
         </CardFooter>
       </Card>

@@ -16,6 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { HallType } from '@/types';
 import { Loader2 } from 'lucide-react';
 import { API_BASE_URL } from '@/lib/api/base';
+import { useI18n } from '@/context/I18nContext';
 interface EditHallDialogProps {
   open: boolean;
   onClose: () => void;
@@ -34,6 +35,7 @@ export default function EditHallDialog({
 
   toast,
 }: EditHallDialogProps) {
+  const { t } = useI18n();
   const [name, setName] = useState('');
   const [location, setLocation] = useState('');
   const [capacity, setCapacity] = useState(1);
@@ -65,8 +67,8 @@ export default function EditHallDialog({
       const data = await res.json();
 
       toast({
-        title: 'Hall Updated',
-        description: `${name} was updated successfully.`,
+        title: t('hallDialog.hallUpdated', 'Hall Updated'),
+        description: t('common.nameUpdated', '{name} was updated successfully.', { name }),
         className: 'bg-green-500 text-white',
       });
 
@@ -74,7 +76,7 @@ export default function EditHallDialog({
       onClose();
     } catch (err: any) {
       toast({
-        title: 'Error',
+        title: t('common.error', 'Error'),
         description: err.message,
         variant: 'destructive',
       });
@@ -89,13 +91,13 @@ export default function EditHallDialog({
         open={open}
         onOpenChange={onClose}
       >
-        <DialogContent className='max-w-lg p-8 rounded-2xl border-0 bg-gradient-to-br from-white via-purple-50 to-purple-100 shadow-lg'>
+        <DialogContent className='max-w-lg p-8 rounded-2xl border-0 bg-gradient-to-br from-card via-primary/5 to-primary/10 shadow-lg'>
           <DialogHeader className='text-center space-y-2'>
-            <DialogTitle>Edit Hall</DialogTitle>
+            <DialogTitle>{t('hallDialog.editHall', 'Edit Hall')}</DialogTitle>
           </DialogHeader>
 
-          <DialogDescription className='text-gray-500 text-sm'>
-            Edit a hall with name, location, and capacity.
+          <DialogDescription className='text-muted-foreground text-sm'>
+            {t('hallDialog.editAHallWithName', 'Edit a hall with name, location, and capacity.')}
           </DialogDescription>
 
           <motion.div
@@ -107,39 +109,39 @@ export default function EditHallDialog({
             {' '}
             <div>
               <div>
-                <label className='block text-sm font-semibold text-purple-800 mb-2'>
-                  Hall Name
+                <label className='block text-sm font-semibold text-primary mb-2'>
+                  {t('hallDialog.hallName', 'Hall Name')}
                 </label>
                 <Input
-                  placeholder='Hall Name'
+                  placeholder={t('hallDialog.hallName', 'Hall Name')}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className='rounded-xl border-2 border-purple-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-300 shadow-sm transition-all placeholder:text-gray-400'
+                  className='rounded-xl border-2 border-primary/25 focus:border-primary focus:ring-2 focus:ring-primary shadow-sm transition-all placeholder:text-gray-400'
                 />
               </div>
 
               <div>
-                <label className='block text-sm font-semibold text-purple-800 mb-2'>
-                  Location
+                <label className='block text-sm font-semibold text-primary mb-2'>
+                  {t('common.location', 'Location')}
                 </label>
                 <Input
-                  placeholder='Location'
+                  placeholder={t('common.location', 'Location')}
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
-                  className='rounded-xl border-2 border-purple-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-300 shadow-sm transition-all placeholder:text-gray-400'
+                  className='rounded-xl border-2 border-primary/25 focus:border-primary focus:ring-2 focus:ring-primary shadow-sm transition-all placeholder:text-gray-400'
                 />
               </div>
 
               <div>
-                <label className='block text-sm font-semibold text-purple-800 mb-2'>
-                  Capacity
+                <label className='block text-sm font-semibold text-primary mb-2'>
+                  {t('common.capacity', 'Capacity')}
                 </label>
                 <Input
                   type='number'
-                  placeholder='Capacity'
+                  placeholder={t('common.capacity', 'Capacity')}
                   value={capacity}
                   onChange={(e) => setCapacity(Number(e.target.value))}
-                  className='rounded-xl border-2 border-purple-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-300 shadow-sm transition-all placeholder:text-gray-400'
+                  className='rounded-xl border-2 border-primary/25 focus:border-primary focus:ring-2 focus:ring-primary shadow-sm transition-all placeholder:text-gray-400'
                 />
               </div>
             </div>
@@ -149,9 +151,9 @@ export default function EditHallDialog({
               variant='outline'
               onClick={onClose}
               disabled={loading}
-              className='rounded-xl border-purple-300 text-purple-700 hover:bg-purple-50 hover:scale-105 transition-transform'
+              className='rounded-xl border-primary/40 text-primary hover:bg-primary/10 hover:scale-105 transition-transform'
             >
-              Cancel
+              {t('common.cancel', 'Cancel')}
             </Button>
             <Button
               onClick={handleSubmit}
@@ -160,10 +162,10 @@ export default function EditHallDialog({
             >
               {loading ? (
                 <span className='flex items-center gap-2'>
-                  <Loader2 className='w-4 h-4 animate-spin' /> Updating...
+                  <Loader2 className='w-4 h-4 animate-spin' /> {t('hallDialog.updating', 'Updating...')}
                 </span>
               ) : (
-                'Update'
+                t('common.update', 'Update')
               )}
             </Button>
           </DialogFooter>

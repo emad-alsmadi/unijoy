@@ -1,6 +1,7 @@
 'use client'
 import Image from 'next/image'
 import { useState, useEffect } from 'react';
+import { useI18n } from '@/context/I18nContext';
 import image0 from '@/public/bg-0.png';
 import image1 from '@/public/bg-10.png';
 import image2 from '@/public/bg-9.png';
@@ -16,6 +17,7 @@ const images = [
 ];
 
 const Slider = () => {
+    const { t } = useI18n();
     const [currentIndex, setCurrentIndex] = useState(0);
 
     useEffect(() => {
@@ -35,7 +37,7 @@ const Slider = () => {
                 >
                     <Image
                         src={image}
-                        alt={`Slide ${index + 1}`}
+                        alt={t('common.slideN', 'Slide {n}', { n: index + 1 })}
                         width={900}
                         height={600}
                         className="z-20 border border-transparent h-[400px] rounded-xl mx-auto my-10"

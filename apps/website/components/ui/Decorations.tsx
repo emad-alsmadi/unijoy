@@ -17,7 +17,7 @@ const Decorations = () => {
 
     return (
         <motion.div
-            className="fixed top-0 left-0 w-full h-full pointer-events-none z-0"
+            className="fixed top-0 start-0 w-full h-full pointer-events-none z-0"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
         >
@@ -34,7 +34,7 @@ const Decorations = () => {
                         repeat: Infinity,
                         ease: "easeInOut",
                     }}
-                    className="absolute text-purple-400/20"
+                    className="absolute text-primary/20"
                     style={{
                         left: pos.left,
                         top: pos.top,

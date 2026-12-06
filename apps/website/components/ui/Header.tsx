@@ -72,14 +72,14 @@ const Header = () => {
                 {t('header.latestEvents', 'Do you want to know the latest events ?')}
               </span>
             </h1>
-            <div className='hidden md:flex items-center ml-auto md:ml-0'>
+            <div className='hidden md:flex items-center ms-auto md:ms-0'>
               <ThemeToggle />
             </div>
             <LanguageSwitcher />
           </div>
 
           {/* القائمة الرئيسية */}
-          <div className='flex flex-wrap items-center justify-between gap-3 md:gap-5 text-lightColor bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/60 border-b border-black/5 shadow-[0_8px_20px_-12px_rgba(91,33,182,0.25)] dark:bg-slate-900/70 dark:supports-[backdrop-filter]:bg-slate-900/60 dark:border-white/10 px-3 md:px-6 mx-2 md:mx-4'>
+          <div className='flex flex-wrap items-center justify-between gap-3 md:gap-5 text-foreground bg-card/80 backdrop-blur-md supports-[backdrop-filter]:bg-card/60 border-b border-border shadow-[0_8px_20px_-12px_rgba(91,33,182,0.25)] dark:supports-[backdrop-filter]:bg-slate-900/60 px-3 md:px-6 mx-2 md:mx-4'>
             {/* Logo */}
             <div className='flex justify-center md:justify-start items-center ms-2 lg:ms-4'>
               <Image
@@ -88,7 +88,7 @@ const Header = () => {
                 src={srcImage}
                 alt={t('header.logoAlt', 'UniJoy')}
               />
-              <h1 className='ml-2 bg-clip-text text-transparent bg-gradient-to-r from-purple-700 via-indigo-700 to-purple-500 font-bold text-xl lg:text-3xl text-center md:text-end'>
+              <h1 className='ms-2 bg-clip-text text-transparent bg-gradient-to-r from-purple-700 via-indigo-700 to-purple-500 font-bold text-xl lg:text-3xl text-center md:text-end'>
                 UniJoy
                 <br />
               </h1>
@@ -101,7 +101,7 @@ const Header = () => {
               </div>
 
               {/* القائمة الجانبية للجوال */}
-              <div className='block md:hidden mr-4'>
+              <div className='block md:hidden me-4'>
                 <MobileMenu />
               </div>
               {mounted && token ? (
@@ -119,7 +119,7 @@ const Header = () => {
                   </Link>
                   <Link
                     href='/auth/signup/user'
-                    className='hidden md:block bg-white/90 px-4 py-2 text-base md:text-sm lg:text-lg font-semibold border border-black/10 rounded-full hover:bg-white shadow-sm hover:shadow-md text-black transition-all duration-300'
+                    className='hidden md:block bg-card/90 px-4 py-2 text-base md:text-sm lg:text-lg font-semibold border border-border rounded-full hover:bg-card shadow-sm hover:shadow-md text-foreground transition-all duration-300'
                   >
                     {t('header.registerUser', 'Register User')}
                   </Link>

@@ -16,6 +16,7 @@ import {
     PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { useI18n } from '@/context/I18nContext';
 
 export function MultiSelect({
     options,
@@ -30,6 +31,7 @@ export function MultiSelect({
     placeholder?: string;
     className?: string;
 }) {
+  const { t } = useI18n();
     const [open, setOpen] = React.useState(false);
 
     const toggleOption = (option: string) => {
@@ -61,23 +63,23 @@ export function MultiSelect({
                                     <Badge
                                         key={option}
                                         variant="secondary"
-                                        className="mr-1 mb-1"
+                                        className="me-1 mb-1"
                                         onClick={(e) => removeOption(option, e)}
                                     >
                                         {option}
-                                        <X className="ml-1 h-3 w-3" />
+                                        <X className="ms-1 h-3 w-3" />
                                     </Badge>
                                 ))
                             ) : (
                                 <span className="text-muted-foreground">{placeholder}</span>
                             )}
                         </div>
-                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-full p-0 bg-gray-800 border-gray-700">
                     <Command>
-                        <CommandEmpty>No options found.</CommandEmpty>
+                        <CommandEmpty>{t('multiSelect.noOptionsFound', 'No options found.')}</CommandEmpty>
                         <CommandGroup className="max-h-60 overflow-y-auto">
                             {options.map((option) => (
                                 <CommandItem
@@ -87,7 +89,7 @@ export function MultiSelect({
                                 >
                                     <Check
                                         className={cn(
-                                            "mr-2 h-4 w-4",
+                                            "me-2 h-4 w-4",
                                             selected.includes(option) ? "opacity-100" : "opacity-0"
                                         )}
                                     />

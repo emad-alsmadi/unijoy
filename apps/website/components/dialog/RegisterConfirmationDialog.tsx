@@ -45,7 +45,7 @@ export default function RegisterConfirmationDialog({
         <div className='py-4'>
           {event && (
             <div className='flex items-center gap-4'>
-              <div className='bg-gray-200 border-2 border-dashed rounded-xl w-16 h-16' />
+              <div className='bg-muted border-2 border-dashed rounded-xl w-16 h-16' />
               <div>
                 <h4 className='font-semibold'>{event.title}</h4>
               </div>

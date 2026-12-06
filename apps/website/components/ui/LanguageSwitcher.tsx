@@ -34,19 +34,19 @@ export const LanguageSwitcher = () => {
 
       {isMenuOpen && (
         <div
-          className='absolute right-0 mt-2 w-32 rounded-md bg-white shadow-lg border border-gray-200 z-50'
+          className='absolute end-0 mt-2 w-32 rounded-md bg-card shadow-lg border border-border z-50'
           style={{ direction: language === 'ar' ? 'rtl' : 'ltr' }}
         >
           <button
             onClick={() => setLanguage('ar')}
-            className={language === 'ar' ? 'bg-indigo-600 text-white' : 'hover:bg-gray-100'}
+            className={language === 'ar' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}
             style={{ direction: 'rtl' }}
           >
             <span className='font-bold'>{t('footer.language_arabic')}</span>
           </button>
           <button
             onClick={() => setLanguage('en')}
-            className={language === 'en' ? 'bg-indigo-600 text-white' : 'hover:bg-gray-100'}
+            className={language === 'en' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}
             style={{ direction: 'ltr' }}
           >
             <span className='font-bold'>{t('footer.language_english')}</span>

@@ -43,12 +43,14 @@ import PaymentSettingsSection from '@/components/admin/settings/PaymentSettingsS
 import NotificationsSection from '@/components/admin/settings/NotificationsSection';
 import AnalyticsLogsSection from '@/components/admin/settings/AnalyticsLogsSection';
 import AdvancedSettingsSection from '@/components/admin/settings/AdvancedSettingsSection';
+import { useI18n } from '@/context/I18nContext';
+import ErrorBoundary from '@/components/errors/ErrorBoundary';
 
 // تعريف مخطط Zod لنموذج المستخدم
 const userSchema = z.object({
   id: z.string(),
-  name: z.string().min(2, 'يجب أن يكون الاسم مكون من حرفين على الأقل'),
-  email: z.string().email('بريد إلكتروني غير صالح'),
+  name: z.string().min(2, 'Name must be at least 2 characters'),
+  email: z.string().email('Invalid email address'),
   role: z.enum(['student', 'host', 'admin']),
   status: z.enum(['active', 'disabled']),
   joinDate: z.string(),
@@ -57,6 +59,7 @@ const userSchema = z.object({
 type User = z.infer<typeof userSchema>;
 
 const AdminSettingsPage = () => {
+  const { t } = useI18n();
 
   const { toast } = useToast();
   const [users, setUsers] = useState<User[]>([]);
@@ -172,8 +175,8 @@ const AdminSettingsPage = () => {
         setFilteredUsers(mockUsers);
       } catch (error) {
         toast({
-          title: 'Failed to fetch data',
-          description: 'An error occurred while fetching users data',
+          title: t('adminSettings.failedToFetchData', 'Failed to fetch data'),
+          description: t('adminSettings.anErrorOccurredWhileFetching', 'An error occurred while fetching users data'),
           variant: 'destructive',
         });
       } finally {
@@ -252,16 +255,16 @@ const AdminSettingsPage = () => {
       );
 
       toast({
-        title: 'Updated successfully',
-        description: 'User information has been updated',
+        title: t('adminSettings.updatedSuccessfully', 'Updated successfully'),
+        description: t('adminSettings.userInformationHasBeenUpdated', 'User information has been updated'),
         className: 'bg-green-600 text-white border-0',
       });
 
       handleCloseEditModal();
     } catch (error) {
       toast({
-        title: 'Update failed',
-        description: 'An error occurred while updating the user',
+        title: t('adminSettings.updateFailed', 'Update failed'),
+        description: t('adminSettings.anErrorOccurredWhileUpdating', 'An error occurred while updating the user'),
         variant: 'destructive',
       });
     }
@@ -286,8 +289,8 @@ const AdminSettingsPage = () => {
       );
 
       toast({
-        title: 'Deleted successfully',
-        description: 'The user has been deleted',
+        title: t('adminSettings.deletedSuccessfully', 'Deleted successfully'),
+        description: t('adminSettings.theUserHasBeenDeleted', 'The user has been deleted'),
         className: 'bg-green-600 text-white border-0',
       });
 
@@ -295,8 +298,8 @@ const AdminSettingsPage = () => {
       setUserToDelete(null);
     } catch (error) {
       toast({
-        title: 'Delete failed',
-        description: 'An error occurred while deleting the user',
+        title: t('adminSettings.deleteFailed', 'Delete failed'),
+        description: t('adminSettings.anErrorOccurredWhileDeleting', 'An error occurred while deleting the user'),
         variant: 'destructive',
       });
     }
@@ -317,14 +320,17 @@ const AdminSettingsPage = () => {
       );
 
       toast({
-        title: `Account ${newStatus === 'active' ? 'enabled' : 'disabled'}`,
-        description: 'User status changed successfully',
+        title:
+          newStatus === 'active'
+            ? t('adminSettings.accountEnabled', 'Account enabled')
+            : t('adminSettings.accountDisabled', 'Account disabled'),
+        description: t('adminSettings.userStatusChangedSuccessfully', 'User status changed successfully'),
         className: 'bg-green-600 text-white border-0',
       });
     } catch (error) {
       toast({
-        title: 'Update failed',
-        description: 'An error occurred while changing user status',
+        title: t('adminSettings.updateFailed', 'Update failed'),
+        description: t('adminSettings.anErrorOccurredWhileChanging', 'An error occurred while changing user status'),
         variant: 'destructive',
       });
     }
@@ -343,9 +349,9 @@ const AdminSettingsPage = () => {
   // عرض شارة الدور
   const renderRoleBadge = (role: User['role']) => {
     const roleConfig = {
-      student: { label: 'طالب', color: 'bg-blue-100 text-blue-800' },
-      host: { label: 'مضيف', color: 'bg-purple-100 text-purple-800' },
-      admin: { label: 'مشرف', color: 'bg-amber-100 text-amber-800' },
+      student: { label: t('adminSettings.roleStudent', 'Student'), color: 'bg-blue-100 dark:bg-blue-500/15 text-blue-800 dark:text-blue-300' },
+      host: { label: t('common.host', 'Host'), color: 'bg-primary/10 text-primary' },
+      admin: { label: t('common.admin', 'Admin'), color: 'bg-amber-100 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300' },
     };
 
     return (
@@ -358,12 +364,12 @@ const AdminSettingsPage = () => {
   // عرض شارة الحالة
   const renderStatusBadge = (status: User['status']) => {
     return status === 'active' ? (
-      <Badge className='bg-green-100 text-green-800 px-3 py-1 rounded-full'>
-        نشط
+      <Badge className='bg-green-100 dark:bg-green-500/15 text-green-800 dark:text-green-300 px-3 py-1 rounded-full'>
+        {t('common.active', 'Active')}
       </Badge>
     ) : (
-      <Badge className='bg-gray-100 text-gray-800 px-3 py-1 rounded-full'>
-        معطل
+      <Badge className='bg-muted text-foreground px-3 py-1 rounded-full'>
+        {t('adminSettings.disabled', 'Disabled')}
       </Badge>
     );
   };
@@ -381,15 +387,17 @@ const AdminSettingsPage = () => {
       [setting]: !prev[setting],
     }));
 
+    const settingName =
+      setting === 'emailNotifications'
+        ? t('adminSettings.settingNotifications', 'Notifications')
+        : setting === 'darkMode'
+          ? t('adminSettings.settingDarkMode', 'Dark mode')
+          : t('adminSettings.settingAutoSave', 'Auto-save');
     toast({
-      title: 'تم تحديث الإعدادات',
-      description: `تم ${systemSettings[setting] ? 'تعطيل' : 'تفعيل'} ${
-        setting === 'emailNotifications'
-          ? 'الإشعارات'
-          : setting === 'darkMode'
-          ? 'الوضع الليلي'
-          : 'الحفظ التلقائي'
-      }`,
+      title: t('adminSettings.settingsUpdated', 'Settings updated'),
+      description: systemSettings[setting]
+        ? t('adminSettings.settingDisabled', '{setting} disabled', { setting: settingName })
+        : t('adminSettings.settingEnabled', '{setting} enabled', { setting: settingName }),
       className: 'bg-blue-600 text-white border-0',
     });
   };
@@ -427,8 +435,8 @@ const AdminSettingsPage = () => {
     );
 
     toast({
-      title: 'Users updated',
-      description: `Changed status for ${selectedUsers.length} users`,
+      title: t('adminSettings.usersUpdated', 'Users updated'),
+      description: t('adminSettings.changedStatusFor', 'Changed status for {count} users', { count: selectedUsers.length }),
       className: 'bg-green-600 text-white border-0',
     });
 
@@ -437,7 +445,7 @@ const AdminSettingsPage = () => {
   };
 
   return (
-    <div className='min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-6'>
+    <div className='min-h-screen bg-gradient-to-br from-muted to-muted p-6'>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -454,28 +462,28 @@ const AdminSettingsPage = () => {
             <div>
               <h1 className='text-2xl font-bold flex items-center gap-3'>
                 <Settings className='text-white' size={28} />
-                Admin Control Panel
+                {t('adminSettings.adminControlPanel', 'Admin Control Panel')}
               </h1>
-              <p className='mt-2 opacity-90'>Manage advanced settings for the UniJoy platform</p>
+              <p className='mt-2 opacity-90'>{t('adminSettings.manageAdvancedSettingsForThe', 'Manage advanced settings for the UniJoy platform')}</p>
             </div>
             <Avatar className='border-2 border-white'>
-              <AvatarFallback className='bg-indigo-700'>SA</AvatarFallback>
+              <AvatarFallback className='bg-primary'>SA</AvatarFallback>
             </Avatar>
           </div>
 
           <div className='grid grid-cols-3 gap-4 mt-8'>
             <div className='bg-white/10 p-4 rounded-lg'>
-              <p className='text-sm opacity-80'>Users</p>
+              <p className='text-sm opacity-80'>{t('adminSettings.users', 'Users')}</p>
               <p className='text-2xl font-bold mt-1'>{users.length}</p>
             </div>
             <div className='bg-white/10 p-4 rounded-lg'>
-              <p className='text-sm opacity-80'>Active</p>
+              <p className='text-sm opacity-80'>{t('common.active', 'Active')}</p>
               <p className='text-2xl font-bold mt-1'>
                 {users.filter((u) => u.status === 'active').length}
               </p>
             </div>
             <div className='bg-white/10 p-4 rounded-lg'>
-              <p className='text-sm opacity-80'>Admins</p>
+              <p className='text-sm opacity-80'>{t('adminSettings.admins', 'Admins')}</p>
               <p className='text-2xl font-bold mt-1'>
                 {users.filter((u) => u.role === 'admin').length}
               </p>
@@ -486,27 +494,37 @@ const AdminSettingsPage = () => {
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
           <Tabs defaultValue='system' className='w-full'>
             <TabsList className='mb-4'>
-              <TabsTrigger value='system'>System</TabsTrigger>
-              <TabsTrigger value='payment'>Payments</TabsTrigger>
-              <TabsTrigger value='notifications'>Notifications</TabsTrigger>
-              <TabsTrigger value='analytics'>Analytics & Logs</TabsTrigger>
-              <TabsTrigger value='advanced'>Advanced</TabsTrigger>
+              <TabsTrigger value='system'>{t('adminSettings.system', 'System')}</TabsTrigger>
+              <TabsTrigger value='payment'>{t('adminSettings.payments', 'Payments')}</TabsTrigger>
+              <TabsTrigger value='notifications'>{t('adminSettings.notifications', 'Notifications')}</TabsTrigger>
+              <TabsTrigger value='analytics'>{t('adminSettings.analyticsLogs', 'Analytics & Logs')}</TabsTrigger>
+              <TabsTrigger value='advanced'>{t('adminSettings.advanced', 'Advanced')}</TabsTrigger>
             </TabsList>
 
             <TabsContent value='system'>
-              <SystemSettingsSection />
+              <ErrorBoundary name='SystemSettings'>
+                <SystemSettingsSection />
+              </ErrorBoundary>
             </TabsContent>
             <TabsContent value='payment'>
-              <PaymentSettingsSection />
+              <ErrorBoundary name='PaymentSettings'>
+                <PaymentSettingsSection />
+              </ErrorBoundary>
             </TabsContent>
             <TabsContent value='notifications'>
-              <NotificationsSection />
+              <ErrorBoundary name='NotificationSettings'>
+                <NotificationsSection />
+              </ErrorBoundary>
             </TabsContent>
             <TabsContent value='analytics'>
-              <AnalyticsLogsSection />
+              <ErrorBoundary name='AnalyticsLogs'>
+                <AnalyticsLogsSection />
+              </ErrorBoundary>
             </TabsContent>
             <TabsContent value='advanced'>
-              <AdvancedSettingsSection />
+              <ErrorBoundary name='AdvancedSettings'>
+                <AdvancedSettingsSection />
+              </ErrorBoundary>
             </TabsContent>
           </Tabs>
         </motion.div>

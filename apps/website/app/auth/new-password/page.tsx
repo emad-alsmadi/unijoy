@@ -7,7 +7,7 @@ import { motion } from 'framer-motion';
 import { useToast } from '@/hooks/use-toast';
 
 import { post } from '@/lib/api/base';
-import { useI18n } from '@/context/I18nContext';
+import { messageKey, useI18n } from '@/context/I18nContext';
 import { strongPasswordSchema } from '@/lib/validation/passwordSchema';
 
 function NewPasswordForm() {
@@ -33,7 +33,8 @@ function NewPasswordForm() {
 
     const parsed = strongPasswordSchema.safeParse(password);
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message || 'Invalid password');
+      const msg = parsed.error.issues[0]?.message || 'Invalid password';
+      setError(t(`validation.${messageKey(msg)}`, msg));
       return;
     }
     setError('');

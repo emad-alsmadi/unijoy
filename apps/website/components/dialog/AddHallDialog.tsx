@@ -15,6 +15,7 @@ import { Loader2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useState } from 'react';
 import { HallType } from '@/types';
+import { useI18n } from '@/context/I18nContext';
 
 interface AddHallDialogProps {
   open: boolean;
@@ -30,6 +31,7 @@ export const AddHallDialog = ({
   onSubmit,
   loading = false,
 }: AddHallDialogProps) => {
+  const { t } = useI18n();
   const [name, setName] = useState('');
   const [location, setLocation] = useState('');
   const [capacity, setCapacity] = useState<number | ''>('');
@@ -48,13 +50,13 @@ export const AddHallDialog = ({
       onOpenChange={onClose}
     >
 
-      <DialogContent className='max-w-lg p-8 rounded-2xl border-0 bg-gradient-to-br from-white via-purple-50 to-purple-100 shadow-lg'>
+      <DialogContent className='max-w-lg p-8 rounded-2xl border-0 bg-gradient-to-br from-card via-primary/5 to-primary/10 shadow-lg'>
         <DialogHeader className='text-center space-y-2'>
-          <DialogTitle className='text-2xl font-bold text-purple-800'>
-            Add New Hall
+          <DialogTitle className='text-2xl font-bold text-primary'>
+            {t('hallDialog.addNewHall', 'Add New Hall')}
           </DialogTitle>
-          <DialogDescription className='text-gray-500 text-sm'>
-            Add a new hall with name, location, and capacity.
+          <DialogDescription className='text-muted-foreground text-sm'>
+            {t('hallDialog.addANewHallWith', 'Add a new hall with name, location, and capacity.')}
           </DialogDescription>
         </DialogHeader>
 
@@ -65,39 +67,39 @@ export const AddHallDialog = ({
           className='space-y-5 mt-4'
         >
           <div>
-            <label className='block text-sm font-semibold text-purple-800 mb-2'>
-              Hall Name
+            <label className='block text-sm font-semibold text-primary mb-2'>
+              {t('hallDialog.hallName', 'Hall Name')}
             </label>
             <Input
-              placeholder='Enter hall name'
+              placeholder={t('hallDialog.enterHallName', 'Enter hall name')}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className='rounded-xl border-2 border-purple-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-300 shadow-sm transition-all placeholder:text-gray-400'
+              className='rounded-xl border-2 border-primary/25 focus:border-primary focus:ring-2 focus:ring-primary shadow-sm transition-all placeholder:text-gray-400'
             />
           </div>
 
           <div>
-            <label className='block text-sm font-semibold text-purple-800 mb-2'>
-              Location
+            <label className='block text-sm font-semibold text-primary mb-2'>
+              {t('common.location', 'Location')}
             </label>
             <Input
-              placeholder='Enter hall location'
+              placeholder={t('hallDialog.enterHallLocation', 'Enter hall location')}
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              className='rounded-xl border-2 border-purple-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-300 shadow-sm transition-all placeholder:text-gray-400'
+              className='rounded-xl border-2 border-primary/25 focus:border-primary focus:ring-2 focus:ring-primary shadow-sm transition-all placeholder:text-gray-400'
             />
           </div>
 
           <div>
-            <label className='block text-sm font-semibold text-purple-800 mb-2'>
-              Capacity
+            <label className='block text-sm font-semibold text-primary mb-2'>
+              {t('common.capacity', 'Capacity')}
             </label>
             <Input
               type='number'
-              placeholder='Enter capacity'
+              placeholder={t('hallDialog.enterCapacity', 'Enter capacity')}
               value={capacity}
               onChange={(e) => setCapacity(Number(e.target.value))}
-              className='rounded-xl border-2 border-purple-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-300 shadow-sm transition-all placeholder:text-gray-400'
+              className='rounded-xl border-2 border-primary/25 focus:border-primary focus:ring-2 focus:ring-primary shadow-sm transition-all placeholder:text-gray-400'
             />
           </div>
         </motion.div>
@@ -105,9 +107,9 @@ export const AddHallDialog = ({
           <Button
             variant='outline'
             onClick={onClose}
-            className='rounded-xl border-purple-300 text-purple-700 hover:bg-purple-50 hover:scale-105 transition-transform'
+            className='rounded-xl border-primary/40 text-primary hover:bg-primary/10 hover:scale-105 transition-transform'
           >
-            Cancel
+            {t('common.cancel', 'Cancel')}
           </Button>
           <Button
             onClick={handleSubmit}
@@ -117,10 +119,10 @@ export const AddHallDialog = ({
           >
             {loading ? (
               <span className='flex items-center gap-2'>
-                <Loader2 className='w-4 h-4 animate-spin' /> Saving...
+                <Loader2 className='w-4 h-4 animate-spin' /> {t('hallDialog.saving', 'Saving...')}
               </span>
             ) : (
-              'Save'
+              t('common.save', 'Save')
             )}
           </Button>
         </DialogFooter>

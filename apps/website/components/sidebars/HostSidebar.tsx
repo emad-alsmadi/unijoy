@@ -36,7 +36,7 @@ const HostSidebar = ({ sidebarOpen, setSidebarOpen }: AdminSidebarProps) => {
           <Link
             key={item.href}
             href={item.href}
-            className='flex items-center gap-3 p-3 hover:bg-purple-700 rounded-lg'
+            className='flex items-center gap-3 p-3 hover:bg-primary/90 rounded-lg'
           >
             {item.icon}
             <span>{item.label}</span>
@@ -45,8 +45,8 @@ const HostSidebar = ({ sidebarOpen, setSidebarOpen }: AdminSidebarProps) => {
       </nav>
       {/* قسم الخروج */}
       <div className='p-4 border-t'>
-        <button className='w-full flex items-center gap-3 p-3 hover:bg-purple-700 rounded-lg'>
-          <LogOut className='w-5 h-5' />
+        <button className='w-full flex items-center gap-3 p-3 hover:bg-primary/90 rounded-lg'>
+          <LogOut className='rtl:-scale-x-100 w-5 h-5' />
           <span onClick={handleLogout}>{t('common.logout', 'Logout')}</span>
         </button>
       </div>

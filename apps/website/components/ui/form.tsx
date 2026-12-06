@@ -15,6 +15,7 @@ import {
 
 import { cn } from "@/lib/utils"
 import { Label } from "@/components/ui/label"
+import { messageKey, useI18n } from "@/context/I18nContext"
 
 const Form = FormProvider
 
@@ -137,7 +138,10 @@ function FormDescription({ className, ...props }: React.ComponentProps<"p">) {
 
 function FormMessage({ className, ...props }: React.ComponentProps<"p">) {
   const { error, formMessageId } = useFormField()
-  const body = error ? String(error?.message ?? "") : props.children
+  const { t } = useI18n()
+  // Zod schemas carry English messages; translate them at display time.
+  const raw = error ? String(error?.message ?? "") : ""
+  const body = error ? (raw ? t(`validation.${messageKey(raw)}`, raw) : "") : props.children
 
   if (!body) {
     return null

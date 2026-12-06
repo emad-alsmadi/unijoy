@@ -71,7 +71,7 @@ export default function HostRegisteredUsersClient({ initialEvents, initialToken 
   return (
     <div className='max-w-6xl mx-auto p-6 space-y-6'>
       <div className='flex items-center justify-between gap-4 flex-wrap'>
-        <motion.h1 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className='text-2xl font-bold text-purple-900'>
+        <motion.h1 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className='text-2xl font-bold text-primary'>
           {t('admin.sidebar.registeredUsers', 'Registered Users')}
         </motion.h1>
         <SearchInput name='Users' searchQuery={search} setSearchQuery={setSearch} setCurrentPage={() => {}} />
@@ -85,8 +85,8 @@ export default function HostRegisteredUsersClient({ initialEvents, initialToken 
             <motion.div key={ev._id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
               <Card className='p-4'>
                 <div className='flex items-center justify-between mb-4'>
-                  <h2 className='text-lg font-semibold text-purple-800'>{ev.title}</h2>
-                  <span className='text-sm text-gray-500'>
+                  <h2 className='text-lg font-semibold text-primary'>{ev.title}</h2>
+                  <span className='text-sm text-muted-foreground'>
                     {t('halls.total', 'Total: {count}', { count: ev.registeredUsers?.length || 0 })}
                   </span>
                 </div>
@@ -97,8 +97,8 @@ export default function HostRegisteredUsersClient({ initialEvents, initialToken 
                     columns={columns}
                     data={(ev.registeredUsers || []) as RegisteredUser[]}
                     pageSize={10}
-                    headerClassName='bg-gray-50 dark:bg-slate-900/40'
-                    rowClassName='hover:bg-purple-50/50'
+                    headerClassName='bg-muted/60'
+                    rowClassName='hover:bg-primary/10'
                   />
                 )}
               </Card>

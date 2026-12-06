@@ -14,6 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Loader2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useState } from 'react';
+import { useI18n } from '@/context/I18nContext';
 
 interface AddCategoryDialogProps {
   open: boolean;
@@ -31,6 +32,7 @@ export const AddCategoryDialog = ({
   onSubmit,
   loading = false,
 }: AddCategoryDialogProps) => {
+  const { t } = useI18n();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
 
@@ -46,13 +48,13 @@ export const AddCategoryDialog = ({
       open={open}
       onOpenChange={onClose}
     >
-      <DialogContent className='max-w-lg p-8 rounded-2xl border-0 bg-gradient-to-br from-white via-purple-50 to-purple-100 shadow-lg'>
+      <DialogContent className='max-w-lg p-8 rounded-2xl border-0 bg-gradient-to-br from-card via-primary/5 to-primary/10 shadow-lg'>
         <DialogHeader className='text-center space-y-2'>
-          <DialogTitle className='text-2xl font-bold text-purple-800'>
-            Add New Category
+          <DialogTitle className='text-2xl font-bold text-primary'>
+            {t('categoryDialog.addNewCategory', 'Add New Category')}
           </DialogTitle>
-          <DialogDescription className='text-gray-500 text-sm'>
-            Add a new host category with name and description.
+          <DialogDescription className='text-muted-foreground text-sm'>
+            {t('categoryDialog.addANewHostCategory', 'Add a new host category with name and description.')}
           </DialogDescription>
         </DialogHeader>
 
@@ -63,26 +65,26 @@ export const AddCategoryDialog = ({
           className='space-y-5 mt-4'
         >
           <div>
-            <label className='block text-sm font-semibold text-purple-800 mb-2'>
-              Category Name
+            <label className='block text-sm font-semibold text-primary mb-2'>
+              {t('categoryDialog.categoryName', 'Category Name')}
             </label>
             <Input
-              placeholder='Enter category name'
+              placeholder={t('categoryDialog.enterCategoryName', 'Enter category name')}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className='rounded-xl border-2 border-purple-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-300 shadow-sm transition-all placeholder:text-gray-400'
+              className='rounded-xl border-2 border-primary/25 focus:border-primary focus:ring-2 focus:ring-primary shadow-sm transition-all placeholder:text-gray-400'
             />
           </div>
 
           <div>
-            <label className='block text-sm font-semibold text-purple-800 mb-2'>
-              Description
+            <label className='block text-sm font-semibold text-primary mb-2'>
+              {t('common.description', 'Description')}
             </label>
             <Textarea
-              placeholder='Enter category description'
+              placeholder={t('categoryDialog.enterCategoryDescription', 'Enter category description')}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className='rounded-xl border-2 border-purple-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-300 shadow-sm transition-all placeholder:text-gray-400 resize-none'
+              className='rounded-xl border-2 border-primary/25 focus:border-primary focus:ring-2 focus:ring-primary shadow-sm transition-all placeholder:text-gray-400 resize-none'
             />
           </div>
         </motion.div>
@@ -91,9 +93,9 @@ export const AddCategoryDialog = ({
           <Button
             variant='outline'
             onClick={onClose}
-            className='rounded-xl border-purple-300 text-purple-700 hover:bg-purple-50 hover:scale-105 transition-transform'
+            className='rounded-xl border-primary/40 text-primary hover:bg-primary/10 hover:scale-105 transition-transform'
           >
-            Cancel
+            {t('common.cancel', 'Cancel')}
           </Button>
           <Button
             onClick={handleSubmit}
@@ -102,10 +104,10 @@ export const AddCategoryDialog = ({
           >
             {loading ? (
               <span className='flex items-center gap-2'>
-                <Loader2 className='w-4 h-4 animate-spin' /> Saving...
+                <Loader2 className='w-4 h-4 animate-spin' /> {t('categoryDialog.saving', 'Saving...')}
               </span>
             ) : (
-              'Save'
+              t('common.save', 'Save')
             )}
           </Button>
         </DialogFooter>

@@ -81,7 +81,7 @@ const Contact = () => {
   };
 
   return (
-    <div className='min-h-screen bg-gradient-to-b from-amber-50 via-orange-50 to-rose-50 py-12 px-4'>
+    <div className='min-h-screen bg-gradient-to-b from-amber-50 dark:from-amber-500/10 via-orange-50 dark:via-orange-500/10 to-rose-50 dark:to-rose-500/10 py-12 px-4'>
       <div className='max-w-6xl mx-auto'>
         <motion.div
           className='grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch'
@@ -92,25 +92,25 @@ const Contact = () => {
           {/* Info panel with illustration and map */}
           <motion.aside
             {...fadeIn}
-            className='relative overflow-hidden rounded-2xl bg-white/70 backdrop-blur border border-amber-100 shadow-sm'
+            className='relative overflow-hidden rounded-2xl bg-card/70 backdrop-blur border border-amber-100 dark:border-amber-500/30 shadow-sm'
           >
             <div className='p-6 space-y-6'>
               <div className='flex items-center gap-3'>
-                <span className='inline-flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 text-amber-700'>
+                <span className='inline-flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300'>
                   💬
                 </span>
-                <h2 className='text-xl font-semibold text-amber-900'>
-                  يسعدنا تواصلك
+                <h2 className='text-xl font-semibold text-amber-900 dark:text-amber-300'>
+                  {t('contact.gladToHear', "We'd love to hear from you")}
                 </h2>
               </div>
 
-              <p className='text-amber-800/80 leading-relaxed'>
-                نحن هنا لمساعدتك. أرسل لنا تفاصيلك وسنعود إليك قريباً.
+              <p className='text-amber-800/80 dark:text-amber-300 leading-relaxed'>
+                {t('contact.description', "We're here to help. Send us your details and we'll get back to you soon.")}
               </p>
 
               <img
                 src='https://images.unsplash.com/photo-1526778548025-fa2f459cd5c1?q=80&w=1200&auto=format&fit=crop'
-                alt='Friendly team'
+                alt={t('contact.teamImageAlt', 'Friendly team')}
                 className='w-full h-40 md:h-48 object-cover rounded-xl shadow-sm'
                 loading='lazy'
               />
@@ -121,7 +121,7 @@ const Contact = () => {
             </div>
             <div className='h-56 md:h-64'>
               <iframe
-                title='موقعنا'
+                title={t('contactInfo.location', 'Location')}
                 src='https://maps.google.com/maps?q=splash%20n%20party&t=&z=13&ie=UTF8&iwloc=&output=embed'
                 className='w-full h-full rounded-b-2xl border-t'
                 allowFullScreen
@@ -134,18 +134,18 @@ const Contact = () => {
           <motion.section
             {...fadeIn}
             transition={{ ...fadeIn.transition, delay: 0.05 }}
-            className='rounded-2xl bg-white/80 backdrop-blur border border-amber-100 shadow-sm p-6 md:p-8'
+            className='rounded-2xl bg-card/80 backdrop-blur border border-amber-100 dark:border-amber-500/30 shadow-sm p-6 md:p-8'
           >
             <form
               className='space-y-6'
               onSubmit={handleSubmit}
               noValidate
             >
-              <div className='text-center md:text-right'>
-                <h1 className='text-2xl md:text-3xl font-bold text-amber-900'>
+              <div className='text-center md:text-end'>
+                <h1 className='text-2xl md:text-3xl font-bold text-amber-900 dark:text-amber-300'>
                   {t('contact.title', 'Stay In Touch')}
                 </h1>
-                <p className='text-amber-800/70 mt-2'>
+                <p className='text-amber-800/70 dark:text-amber-300 mt-2'>
                   {t('contact.subtitle', 'We love hearing your suggestions and questions')}
                 </p>
               </div>
@@ -154,7 +154,7 @@ const Contact = () => {
                 <div>
                   <label
                     htmlFor='fullName'
-                    className='block text-sm font-medium text-amber-900 mb-2'
+                    className='block text-sm font-medium text-amber-900 dark:text-amber-300 mb-2'
                   >
                     {t('contact.fullName', 'Full Name')}
                   </label>
@@ -164,8 +164,8 @@ const Contact = () => {
                     name='fullName'
                     value={formData.fullName}
                     onChange={handleChange}
-                    className={`w-full px-4 py-3 rounded-xl border transition-all bg-white/70 focus:bg-white outline-none focus:ring-4 focus:ring-amber-200 focus:border-amber-400 ${
-                      errors.fullName ? 'border-rose-300' : 'border-amber-200'
+                    className={`w-full px-4 py-3 rounded-xl border transition-all bg-card/70 focus:bg-card outline-none focus:ring-4 focus:ring-amber-200 dark:focus:ring-amber-500/30 focus:border-amber-400 ${
+                      errors.fullName ? 'border-rose-300 dark:border-rose-500/30' : 'border-amber-200 dark:border-amber-500/30'
                     }`}
                     placeholder={t('contact.fullNamePlaceholder', 'Mohammed Ahmed')}
                     aria-invalid={!!errors.fullName}
@@ -175,7 +175,7 @@ const Contact = () => {
                   {errors.fullName && (
                     <p
                       id='fullName-error'
-                      className='mt-1 text-sm text-rose-600'
+                      className='mt-1 text-sm text-rose-600 dark:text-rose-400'
                     >
                       {errors.fullName}
                     </p>
@@ -184,7 +184,7 @@ const Contact = () => {
                 <div>
                   <label
                     htmlFor='phone'
-                    className='block text-sm font-medium text-amber-900 mb-2'
+                    className='block text-sm font-medium text-amber-900 dark:text-amber-300 mb-2'
                   >
                     {t('contact.phone', 'Phone')}
                   </label>
@@ -194,8 +194,8 @@ const Contact = () => {
                     name='phone'
                     value={formData.phone}
                     onChange={handleChange}
-                    className={`w-full px-4 py-3 rounded-xl border transition-all bg-white/70 focus:bg-white outline-none focus:ring-4 focus:ring-amber-200 focus:border-amber-400 ${
-                      errors.phone ? 'border-rose-300' : 'border-amber-200'
+                    className={`w-full px-4 py-3 rounded-xl border transition-all bg-card/70 focus:bg-card outline-none focus:ring-4 focus:ring-amber-200 dark:focus:ring-amber-500/30 focus:border-amber-400 ${
+                      errors.phone ? 'border-rose-300 dark:border-rose-500/30' : 'border-amber-200 dark:border-amber-500/30'
                     }`}
                     placeholder={t('contact.phonePlaceholder', '05xxxxxxxx')}
                     aria-invalid={!!errors.phone}
@@ -205,7 +205,7 @@ const Contact = () => {
                   {errors.phone && (
                     <p
                       id='phone-error'
-                      className='mt-1 text-sm text-rose-600'
+                      className='mt-1 text-sm text-rose-600 dark:text-rose-400'
                     >
                       {errors.phone}
                     </p>
@@ -217,7 +217,7 @@ const Contact = () => {
                 <div>
                   <label
                     htmlFor='subject'
-                    className='block text-sm font-medium text-amber-900 mb-2'
+                    className='block text-sm font-medium text-amber-900 dark:text-amber-300 mb-2'
                   >
                     {t('contact.subject', 'Subject')}
                   </label>
@@ -227,8 +227,8 @@ const Contact = () => {
                     name='subject'
                     value={formData.subject}
                     onChange={handleChange}
-                    className={`w-full px-4 py-3 rounded-xl border transition-all bg-white/70 focus:bg-white outline-none focus:ring-4 focus:ring-amber-200 focus:border-amber-400 ${
-                      errors.subject ? 'border-rose-300' : 'border-amber-200'
+                    className={`w-full px-4 py-3 rounded-xl border transition-all bg-card/70 focus:bg-card outline-none focus:ring-4 focus:ring-amber-200 dark:focus:ring-amber-500/30 focus:border-amber-400 ${
+                      errors.subject ? 'border-rose-300 dark:border-rose-500/30' : 'border-amber-200 dark:border-amber-500/30'
                     }`}
                     placeholder={t('contact.subjectPlaceholder', 'Message Title')}
                     aria-invalid={!!errors.subject}
@@ -238,7 +238,7 @@ const Contact = () => {
                   {errors.subject && (
                     <p
                       id='subject-error'
-                      className='mt-1 text-sm text-rose-600'
+                      className='mt-1 text-sm text-rose-600 dark:text-rose-400'
                     >
                       {errors.subject}
                     </p>
@@ -247,7 +247,7 @@ const Contact = () => {
                 <div>
                   <label
                     htmlFor='date'
-                    className='block text-sm font-medium text-amber-900 mb-2'
+                    className='block text-sm font-medium text-amber-900 dark:text-amber-300 mb-2'
                   >
                     {t('contact.date', 'Date')}
                   </label>
@@ -257,8 +257,8 @@ const Contact = () => {
                     name='date'
                     value={formData.date}
                     onChange={handleChange}
-                    className={`w-full px-4 py-3 rounded-xl border transition-all bg-white/70 focus:bg-white outline-none focus:ring-4 focus:ring-amber-200 focus:border-amber-400 ${
-                      errors.date ? 'border-rose-300' : 'border-amber-200'
+                    className={`w-full px-4 py-3 rounded-xl border transition-all bg-card/70 focus:bg-card outline-none focus:ring-4 focus:ring-amber-200 dark:focus:ring-amber-500/30 focus:border-amber-400 ${
+                      errors.date ? 'border-rose-300 dark:border-rose-500/30' : 'border-amber-200 dark:border-amber-500/30'
                     }`}
                     aria-invalid={!!errors.date}
                     aria-describedby='date-error'
@@ -267,7 +267,7 @@ const Contact = () => {
                   {errors.date && (
                     <p
                       id='date-error'
-                      className='mt-1 text-sm text-rose-600'
+                      className='mt-1 text-sm text-rose-600 dark:text-rose-400'
                     >
                       {errors.date}
                     </p>
@@ -278,7 +278,7 @@ const Contact = () => {
               <div>
                 <label
                   htmlFor='message'
-                  className='block text-sm font-medium text-amber-900 mb-2'
+                  className='block text-sm font-medium text-amber-900 dark:text-amber-300 mb-2'
                 >
                   {t('contact.message', 'Message')}
                 </label>
@@ -288,8 +288,8 @@ const Contact = () => {
                   rows={5}
                   value={formData.message}
                   onChange={handleChange}
-                  className={`w-full px-4 py-3 rounded-xl border transition-all bg-white/70 focus:bg-white outline-none focus:ring-4 focus:ring-amber-200 focus:border-amber-400 ${
-                    errors.message ? 'border-rose-300' : 'border-amber-200'
+                  className={`w-full px-4 py-3 rounded-xl border transition-all bg-card/70 focus:bg-card outline-none focus:ring-4 focus:ring-amber-200 dark:focus:ring-amber-500/30 focus:border-amber-400 ${
+                    errors.message ? 'border-rose-300 dark:border-rose-500/30' : 'border-amber-200 dark:border-amber-500/30'
                   }`}
                   placeholder={t('contact.messagePlaceholder', 'Write your message here')}
                   aria-invalid={!!errors.message}
@@ -299,7 +299,7 @@ const Contact = () => {
                 {errors.message && (
                   <p
                     id='message-error'
-                    className='mt-1 text-sm text-rose-600'
+                    className='mt-1 text-sm text-rose-600 dark:text-rose-400'
                   >
                     {errors.message}
                   </p>
@@ -309,7 +309,7 @@ const Contact = () => {
               <div className='flex items-center justify-center md:justify-end'>
                 <motion.button
                   type='submit'
-                  className='inline-flex items-center justify-center gap-2 bg-amber-600 text-white px-6 py-3 rounded-xl shadow-sm hover:bg-amber-700 active:bg-amber-800 transition-all focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-200 disabled:opacity-60 disabled:cursor-not-allowed'
+                  className='inline-flex items-center justify-center gap-2 bg-amber-600 text-white px-6 py-3 rounded-xl shadow-sm hover:bg-amber-700 active:bg-amber-800 transition-all focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-200 dark:focus-visible:ring-amber-500/30 disabled:opacity-60 disabled:cursor-not-allowed'
                   whileTap={{ scale: 0.98 }}
                   disabled={submitting}
                 >

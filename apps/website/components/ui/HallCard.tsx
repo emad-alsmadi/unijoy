@@ -5,6 +5,7 @@ import { Card, CardContent } from './Card';
 import { Button } from './button';
 import { HallType } from '@/types';
 import { memo } from 'react';
+import { useI18n } from '@/context/I18nContext';
 
 interface HallCardProps {
   hall: HallType;
@@ -19,6 +20,7 @@ const HallCard = ({
   onEdit,
   onDelete,
 }: HallCardProps) => {
+  const { t } = useI18n();
   return (
     <motion.div
       initial={{ opacity: 0, y: 30 }}
@@ -27,7 +29,7 @@ const HallCard = ({
       whileHover={{ scale: 1.01 }}
       className='group'
     >
-      <Card className='rounded-2xl overflow-hidden border border-purple-200 shadow-md hover:shadow-purple-300 transition-shadow duration-300 bg-white/80 backdrop-blur'>
+      <Card className='rounded-2xl overflow-hidden border border-primary/25 shadow-md hover:shadow-purple-300 transition-shadow duration-300 bg-card/80 backdrop-blur'>
         {/* Media */}
         <div className='relative aspect-[16/9] overflow-hidden'>
           <motion.img
@@ -39,7 +41,7 @@ const HallCard = ({
             transition={{ type: 'spring', stiffness: 200, damping: 20 }}
           />
           <div className='absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent pointer-events-none' />
-          <div className='absolute bottom-3 left-3 right-3 flex items-center justify-between'>
+          <div className='absolute bottom-3 start-3 end-3 flex items-center justify-between'>
             <div className='text-white drop-shadow flex items-center gap-2'>
               <Users className='w-4 h-4' />
               <span className='text-xs'>{hall.capacity} seats</span>
@@ -50,7 +52,7 @@ const HallCard = ({
             </div>
           </div>
           <span
-            className={`absolute top-3 right-3 text-[10px] px-2 py-1 rounded-full ${
+            className={`absolute top-3 end-3 text-[10px] px-2 py-1 rounded-full ${
               hall.status === 'available'
                 ? 'bg-green-500/90 text-white'
                 : 'bg-red-500/90 text-white'
@@ -63,33 +65,33 @@ const HallCard = ({
         {/* Content */}
         <CardContent className='p-5 space-y-3'>
           <div className='flex items-start justify-between'>
-            <h3 className='text-lg font-semibold text-gray-900 flex items-center gap-2'>
-              <Building2 className='text-purple-500' size={18} />
+            <h3 className='text-lg font-semibold text-foreground flex items-center gap-2'>
+              <Building2 className='text-primary' size={18} />
               {hall.name}
             </h3>
           </div>
 
           {isAdmin && (
             <>
-              <div className='text-xs text-purple-600 mt-4'>
-                Created at: {hall?.createdAt ? new Date(hall.createdAt).toLocaleString() : '-'} <br />
-                Updated at: {hall?.updatedAt ? new Date(hall.updatedAt).toLocaleString() : '-'}
+              <div className='text-xs text-primary mt-4'>
+                {t('hallCard.createdAt', 'Created at:')} {hall?.createdAt ? new Date(hall.createdAt).toLocaleString() : '-'} <br />
+                {t('hallCard.updatedAt', 'Updated at:')} {hall?.updatedAt ? new Date(hall.updatedAt).toLocaleString() : '-'}
               </div>
               <div className='flex justify-end gap-3 pt-3'>
                 <Button
                   variant='outline'
                   size='sm'
                   onClick={() => onEdit?.(hall)}
-                  className='border-purple-300 hover:bg-purple-100 text-purple-700'
+                  className='border-primary/40 hover:bg-primary/10 text-primary'
                 >
-                  Edit
+                  {t('common.edit', 'Edit')}
                 </Button>
                 <Button
                   variant='destructive'
                   size='sm'
                   onClick={() => onDelete?.(hall)}
                 >
-                  Delete
+                  {t('common.delete', 'Delete')}
                 </Button>
               </div>
             </>

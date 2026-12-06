@@ -7,6 +7,7 @@ import { AuthProvider } from '@/context/AuthContext';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { I18nProvider } from '@/context/I18nContext';
 import Providers from './providers';
+import ErrorBoundary from '@/components/errors/ErrorBoundary';
 
 export const metadata: Metadata = {
   title: {
@@ -98,7 +99,7 @@ const RootLayout = ({ children }: { children: React.ReactNode }) => {
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var l=localStorage.getItem('uni_joy_language');if(l!=='en'&&l!=='ar'){var n=(navigator.languages&&navigator.languages[0]||navigator.language||'').split('-')[0];l=n==='en'?'en':'ar';}document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';}catch(e){}})();`,
+            __html: `(function(){try{var l=localStorage.getItem('uni_joy_language');if(l!=='en'&&l!=='ar'){var n=(navigator.languages&&navigator.languages[0]||navigator.language||'').split('-')[0];l=n==='en'?'en':'ar';}document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';if(localStorage.getItem('theme')==='dark')document.documentElement.classList.add('dark');}catch(e){}})();`,
           }}
         />
       </head>
@@ -108,10 +109,14 @@ const RootLayout = ({ children }: { children: React.ReactNode }) => {
           <Providers>
             <ThemeProvider>
               <AuthProvider>
-                <Header />
+                <ErrorBoundary name='Header' variant='inline'>
+                  <Header />
+                </ErrorBoundary>
                 {children}
                 <Toaster />
-                <Footer />
+                <ErrorBoundary name='Footer' variant='inline'>
+                  <Footer />
+                </ErrorBoundary>
               </AuthProvider>
             </ThemeProvider>
           </Providers>

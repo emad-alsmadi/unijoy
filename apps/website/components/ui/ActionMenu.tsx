@@ -50,16 +50,16 @@ export function ActionMenu({
     const items = [];
 
     if (role === 'admin') {
-      if (onApprove) items.push({ label: t('eventCard.approve', 'Approve'), onClick: onApprove, className: 'text-green-700' });
-      if (onReject) items.push({ label: t('eventCard.reject', 'Reject'), onClick: onReject, className: 'text-red-700' });
-      if (onStatusChange) items.push({ label: t('actionMenu.changeStatus', 'Change Status'), onClick: onStatusChange, className: 'text-purple-700' });
-      if (onEdit) items.push({ label: t('hostDashboard.edit', 'Edit'), onClick: onEdit, className: 'text-gray-800' });
-      if (onDelete) items.push({ label: t('hostDashboard.delete', 'Delete'), onClick: onDelete, className: 'text-red-600' });
-      if (onDownloadInvoice) items.push({ label: t('actionMenu.downloadInvoice', 'Download Invoice'), onClick: onDownloadInvoice, className: 'text-purple-800' });
+      if (onApprove) items.push({ label: t('eventCard.approve', 'Approve'), onClick: onApprove, className: 'text-green-700 dark:text-green-300' });
+      if (onReject) items.push({ label: t('eventCard.reject', 'Reject'), onClick: onReject, className: 'text-red-700 dark:text-red-300' });
+      if (onStatusChange) items.push({ label: t('actionMenu.changeStatus', 'Change Status'), onClick: onStatusChange, className: 'text-primary' });
+      if (onEdit) items.push({ label: t('hostDashboard.edit', 'Edit'), onClick: onEdit, className: 'text-foreground' });
+      if (onDelete) items.push({ label: t('hostDashboard.delete', 'Delete'), onClick: onDelete, className: 'text-red-600 dark:text-red-400' });
+      if (onDownloadInvoice) items.push({ label: t('actionMenu.downloadInvoice', 'Download Invoice'), onClick: onDownloadInvoice, className: 'text-primary' });
     } else if (role === 'host') {
-      if (onEdit) items.push({ label: t('hostDashboard.edit', 'Edit'), onClick: onEdit, className: 'text-gray-800' });
-      if (onDelete) items.push({ label: t('hostDashboard.delete', 'Delete'), onClick: onDelete, className: 'text-red-600' });
-      if (onDownloadInvoice) items.push({ label: t('actionMenu.downloadInvoice', 'Download Invoice'), onClick: onDownloadInvoice, className: 'text-purple-800' });
+      if (onEdit) items.push({ label: t('hostDashboard.edit', 'Edit'), onClick: onEdit, className: 'text-foreground' });
+      if (onDelete) items.push({ label: t('hostDashboard.delete', 'Delete'), onClick: onDelete, className: 'text-red-600 dark:text-red-400' });
+      if (onDownloadInvoice) items.push({ label: t('actionMenu.downloadInvoice', 'Download Invoice'), onClick: onDownloadInvoice, className: 'text-primary' });
     }
     // يمكن إضافة أدوار أخرى هنا مثل 'moderator', 'user' إلخ
 
@@ -80,7 +80,7 @@ export function ActionMenu({
         aria-haspopup='menu'
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className='inline-flex items-center justify-center rounded-full bg-purple-600 hover:bg-purple-700 text-white shadow px-3 py-1 text-xs'
+        className='inline-flex items-center justify-center rounded-full bg-primary hover:bg-primary/90 text-primary-foreground shadow px-3 py-1 text-xs'
       >
         {t('actionMenu.manage', 'Manage')}
       </button>
@@ -90,7 +90,7 @@ export function ActionMenu({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             role='menu'
-            className='absolute right-0 mt-2 w-44 rounded-lg border border-purple-100 bg-white shadow-xl z-30 p-1'
+            className='absolute end-0 mt-2 w-44 rounded-lg border border-primary/15 bg-card shadow-xl z-30 p-1'
           >
             {menuItems.map((item, index) => (
               <li key={index}>
@@ -100,7 +100,7 @@ export function ActionMenu({
                     setOpen(false); 
                     item.onClick?.(); 
                   }} 
-                  className={`w-full text-left px-3 py-2 rounded-md hover:bg-purple-50 text-sm ${item.className}`}
+                  className={`w-full text-start px-3 py-2 rounded-md hover:bg-primary/10 text-sm ${item.className}`}
                 >
                   {item.label}
                 </button>

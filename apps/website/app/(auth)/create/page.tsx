@@ -42,8 +42,10 @@ import { fetchHalls } from '@/lib/api/halls';
 import { Loading } from '@/components/ui/Loading';
 import { API_BASE_URL } from '@/lib/api/base';
 import { eventSchema } from '@/lib/validation/eventSchema';
+import { useI18n } from '@/context/I18nContext';
 
 const CreateEventPage = () => {
+  const { t } = useI18n();
   const { toast } = useToast();
   const { token, userRole } = useAuth();
   const router = useRouter();
@@ -108,15 +110,15 @@ const CreateEventPage = () => {
       }
 
       toast({
-        title: 'Success',
-        description: data.message || 'Event created successfully',
+        title: t('createEvent.success', 'Success'),
+        description: data.message || t('createEvent.eventCreatedSuccessfully', 'Event created successfully'),
         className: 'bg-green-500 text-white',
       });
 
       router.push(`/${userRole}/events`);
     } catch (err: any) {
       toast({
-        title: 'Error',
+        title: t('common.error', 'Error'),
         description: err.message,
         variant: 'destructive',
       });
@@ -146,12 +148,12 @@ const CreateEventPage = () => {
   }
 
   return (
-    <div className='min-h-screen bg-gradient-to-br from-[#F9FAFB] via-[#E0E7FF] to-white relative overflow-hidden p-4'>
+    <div className='min-h-screen bg-gradient-to-br from-muted via-primary/10 to-card relative overflow-hidden p-4'>
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 0.3, scale: 1 }}
         transition={{ duration: 1.8, ease: 'easeOut' }}
-        className="pointer-events-none absolute top-0 left-0 w-full h-full bg-[url('/grid-pattern.svg')] bg-repeat"
+        className="pointer-events-none absolute top-0 start-0 w-full h-full bg-[url('/grid-pattern.svg')] bg-repeat"
       />
 
       <AnimatePresence>
@@ -165,18 +167,18 @@ const CreateEventPage = () => {
             <div className='inline-flex p-4 bg-gradient-to-r from-[#6C63FF] to-[#4F46E5] rounded-full mb-4'>
               <CalendarIcon className='h-8 w-8 text-white' />
             </div>
-            <h1 className='text-3xl font-bold text-[#4F46E5] mb-1'>
-              Create New Event
+            <h1 className='text-3xl font-bold text-primary mb-1'>
+              {t('createEvent.createNewEvent', 'Create New Event')}
             </h1>
-            <p className='text-slate-600'>
-              Fill in the details to organize your amazing event
+            <p className='text-muted-foreground'>
+              {t('createEvent.fillInTheDetailsTo', 'Fill in the details to organize your amazing event')}
             </p>
           </div>
 
           <div className='grid grid-cols-1 lg:grid-cols-3 gap-6'>
             <motion.div
               whileHover={{ scale: 1.002 }}
-              className='lg:col-span-2 bg-white/70 backdrop-blur-xl rounded-2xl border border-white/50 shadow-[0_8px_30px_rgb(0,0,0,0.06)] overflow-hidden'
+              className='lg:col-span-2 bg-card/70 backdrop-blur-xl rounded-2xl border border-border shadow-[0_8px_30px_rgb(0,0,0,0.06)] overflow-hidden'
             >
               <div className='p-6'>
                 <Form {...form}>
@@ -198,23 +200,23 @@ const CreateEventPage = () => {
                             name={field as keyof typeof form.watch}
                             render={({ field: formField }) => (
                               <FormItem>
-                                <FormLabel className='text-slate-800'>
+                                <FormLabel className='text-foreground'>
                                   {field === 'title'
-                                    ? 'Event Title'
-                                    : 'Description'}
+                                    ? t('common.eventTitle', 'Event Title')
+                                    : t('common.description', 'Description')}
                                 </FormLabel>
                                 <FormControl>
                                   {field === 'title' ? (
                                     <Input
-                                      placeholder='Enter event title'
+                                      placeholder={t('createEvent.enterEventTitle', 'Enter event title')}
                                       {...formField}
-                                      className='rounded-xl border-slate-200 text-slate-900 placeholder-slate-400'
+                                      className='rounded-xl border-border text-foreground placeholder-muted-foreground'
                                     />
                                   ) : (
                                     <Textarea
-                                      placeholder='Describe your event'
+                                      placeholder={t('createEvent.describeYourEvent', 'Describe your event')}
                                       {...formField}
-                                      className='rounded-xl border-slate-200 text-slate-900 placeholder-slate-400 min-h-[120px]'
+                                      className='rounded-xl border-border text-foreground placeholder-muted-foreground min-h-[120px]'
                                     />
                                   )}
                                 </FormControl>
@@ -246,8 +248,8 @@ const CreateEventPage = () => {
                             name={dateField as 'startDate' | 'endDate'}
                             render={({ field }) => (
                               <FormItem className='flex flex-col'>
-                                <FormLabel className='text-slate-900'>
-                                  {isStart ? 'Start Date' : 'End Date'}
+                                <FormLabel className='text-foreground'>
+                                  {isStart ? t('createEvent.startDate', 'Start Date') : t('createEvent.endDate', 'End Date')}
                                 </FormLabel>
                                 <Popover
                                   open={open}
@@ -259,22 +261,22 @@ const CreateEventPage = () => {
                                         <div
                                           tabIndex={0}
                                           className={cn(
-                                            'pl-3 text-left font-normal bg-white border border-slate-200 hover:bg-slate-50 rounded-md py-2 px-4 cursor-pointer flex items-center gap-2 text-slate-800',
-                                            !field.value && 'text-slate-500',
+                                            'ps-3 text-start font-normal bg-card border border-border hover:bg-muted/60 rounded-md py-2 px-4 cursor-pointer flex items-center gap-2 text-foreground',
+                                            !field.value && 'text-muted-foreground',
                                           )}
                                           onClick={() => setOpen(true)}
                                         >
                                           {field.value ? (
                                             format(field.value, 'PPP')
                                           ) : (
-                                            <span>Pick a date</span>
+                                            <span>{t('common.pickDate', 'Pick a date')}</span>
                                           )}
-                                          <CalendarIcon className='ml-auto h-4 w-4 text-slate-400' />
+                                          <CalendarIcon className='ms-auto h-4 w-4 text-slate-400' />
                                         </div>
                                       </motion.div>
                                     </FormControl>
                                   </PopoverTrigger>
-                                  <PopoverContent className='w-auto p-0 bg-white border border-slate-200'>
+                                  <PopoverContent className='w-auto p-0 bg-card border border-border'>
                                     <Calendar
                                       mode='single'
                                       selected={field.value}
@@ -283,7 +285,7 @@ const CreateEventPage = () => {
                                         setOpen(false);
                                       }}
                                       initialFocus
-                                      className='bg-white'
+                                      className='bg-card'
                                       classNames={{
                                         day_selected:
                                           'bg-gradient-to-r from-[#6C63FF] to-[#4F46E5] text-white',
@@ -303,8 +305,8 @@ const CreateEventPage = () => {
                           name='time'
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel className='text-slate-900'>
-                                Time
+                              <FormLabel className='text-foreground'>
+                                {t('common.time', 'Time')}
                               </FormLabel>
                               <FormControl>
                                 <Input
@@ -315,7 +317,7 @@ const CreateEventPage = () => {
                                     const timeValue = e.target.value;
                                     field.onChange(timeValue);
                                   }}
-                                  className='rounded-xl border-slate-200 text-slate-900 placeholder-slate-400'
+                                  className='rounded-xl border-border text-foreground placeholder-muted-foreground'
                                 />
                               </FormControl>
                               <FormMessage className='text-red-500' />
@@ -333,10 +335,10 @@ const CreateEventPage = () => {
                           name={fieldName as 'location' | 'capacity'}
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel className='text-slate-800'>
+                              <FormLabel className='text-foreground'>
                                 {fieldName === 'location'
-                                  ? 'Location'
-                                  : 'Capacity'}
+                                  ? t('common.location', 'Location')
+                                  : t('common.capacity', 'Capacity')}
                               </FormLabel>
                               <FormControl>
                                 <div className='relative'>
@@ -348,8 +350,8 @@ const CreateEventPage = () => {
                                     }
                                     placeholder={
                                       fieldName === 'location'
-                                        ? 'Enter event location'
-                                        : 'Enter max attendees'
+                                        ? t('createEvent.enterEventLocation', 'Enter event location')
+                                        : t('createEvent.enterMaxAttendees', 'Enter max attendees')
                                     }
                                     value={field.value ?? ''}
                                     onChange={(e) => {
@@ -364,12 +366,12 @@ const CreateEventPage = () => {
                                         field.onChange(e.target.value);
                                       }
                                     }}
-                                    className='rounded-xl border-slate-200 text-slate-900 placeholder-slate-400 pl-10'
+                                    className='rounded-xl border-border text-foreground placeholder-muted-foreground ps-10'
                                   />
                                   {fieldName === 'location' ? (
-                                    <MapPin className='absolute left-3 top-3 h-4 w-4 text-slate-400' />
+                                    <MapPin className='absolute start-3 top-3 h-4 w-4 text-slate-400' />
                                   ) : (
-                                    <Users className='absolute left-3 top-3 h-4 w-4 text-slate-400' />
+                                    <Users className='absolute start-3 top-3 h-4 w-4 text-slate-400' />
                                   )}
                                 </div>
                               </FormControl>
@@ -383,8 +385,8 @@ const CreateEventPage = () => {
                         name='date'
                         render={({ field }) => (
                           <FormItem className='flex flex-col'>
-                            <FormLabel className='text-slate-900'>
-                              Event Date
+                            <FormLabel className='text-foreground'>
+                              {t('createEvent.eventDate', 'Event Date')}
                             </FormLabel>
                             <Popover>
                               <PopoverTrigger asChild>
@@ -392,26 +394,26 @@ const CreateEventPage = () => {
                                   <Button
                                     variant='outline'
                                     className={cn(
-                                      'pl-3 text-left font-normal bg-white border border-slate-200 hover:bg-slate-50 rounded-md py-2 px-4 text-slate-800',
-                                      !field.value && 'text-slate-500',
+                                      'ps-3 text-start font-normal bg-card border border-border hover:bg-muted/60 rounded-md py-2 px-4 text-foreground',
+                                      !field.value && 'text-muted-foreground',
                                     )}
                                   >
                                     {field.value ? (
                                       format(field.value, 'PPP')
                                     ) : (
-                                      <span>Pick a date</span>
+                                      <span>{t('common.pickDate', 'Pick a date')}</span>
                                     )}
-                                    <CalendarIcon className='ml-auto h-4 w-4 text-slate-400' />
+                                    <CalendarIcon className='ms-auto h-4 w-4 text-slate-400' />
                                   </Button>
                                 </FormControl>
                               </PopoverTrigger>
-                              <PopoverContent className='w-auto p-0 bg-white border border-slate-200'>
+                              <PopoverContent className='w-auto p-0 bg-card border border-border'>
                                 <Calendar
                                   mode='single'
                                   selected={field.value}
                                   onSelect={field.onChange}
                                   initialFocus
-                                  className='bg-white'
+                                  className='bg-card'
                                   classNames={{
                                     day_selected:
                                       'bg-gradient-to-r from-[#6C63FF] to-[#4F46E5] text-white',
@@ -433,8 +435,8 @@ const CreateEventPage = () => {
                           name='category'
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel className='text-slate-900 font-medium'>
-                                Category Type
+                              <FormLabel className='text-foreground font-medium'>
+                                {t('createEvent.categoryType', 'Category Type')}
                               </FormLabel>
 
                               <Select
@@ -443,7 +445,7 @@ const CreateEventPage = () => {
                                 }
                               >
                                 <SelectTrigger className=''>
-                                  <SelectValue placeholder='Select Category' />
+                                  <SelectValue placeholder={t('createEvent.selectCategory', 'Select Category')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                   {categories?.map(
@@ -471,8 +473,8 @@ const CreateEventPage = () => {
                           name='hall'
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel className='text-slate-900 font-medium'>
-                                Hall Type
+                              <FormLabel className='text-foreground font-medium'>
+                                {t('createEvent.hallType', 'Hall Type')}
                               </FormLabel>
 
                               <Select
@@ -481,7 +483,7 @@ const CreateEventPage = () => {
                                 }
                               >
                                 <SelectTrigger className=''>
-                                  <SelectValue placeholder='Select Hall' />
+                                  <SelectValue placeholder={t('createEvent.selectHall', 'Select Hall')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                   {halls?.map((hall: HallType) => (
@@ -511,21 +513,21 @@ const CreateEventPage = () => {
                           name='price'
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel className='text-slate-800'>
-                                Ticket Price (Optional)
+                              <FormLabel className='text-foreground'>
+                                {t('createEvent.ticketPriceOptional', 'Ticket Price (Optional)')}
                               </FormLabel>
                               <FormControl>
                                 <div className='relative'>
                                   <Input
                                     type='number'
-                                    placeholder='Enter ticket price'
+                                    placeholder={t('createEvent.enterTicketPrice', 'Enter ticket price')}
                                     {...field}
                                     onChange={(e) =>
                                       field.onChange(parseInt(e.target.value))
                                     }
-                                    className='rounded-xl border-slate-200 text-slate-900 placeholder-slate-400 pl-10'
+                                    className='rounded-xl border-border text-foreground placeholder-muted-foreground ps-10'
                                   />
-                                  <Tag className='absolute left-3 top-3 h-4 w-4 text-slate-400' />
+                                  <Tag className='absolute start-3 top-3 h-4 w-4 text-slate-400' />
                                 </div>
                               </FormControl>
                               <FormMessage className='text-red-500' />
@@ -545,8 +547,8 @@ const CreateEventPage = () => {
                         name='image'
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className='text-slate-800'>
-                              Event Image
+                            <FormLabel className='text-foreground'>
+                              {t('common.eventImage', 'Event Image')}
                             </FormLabel>
                             <FormControl>
                               <ImageUploadComponent
@@ -576,10 +578,10 @@ const CreateEventPage = () => {
                         {isSubmitting || loading ? (
                           <>
                             <span className='h-4 w-4 border-2 border-white/70 border-t-transparent rounded-full animate-spin' />
-                            <span>Creating...</span>
+                            <span>{t('createEvent.creating', 'Creating...')}</span>
                           </>
                         ) : (
-                          <span>Create Event</span>
+                          <span>{t('createEvent.createEvent', 'Create Event')}</span>
                         )}
                       </Button>
                     </motion.div>
@@ -588,68 +590,68 @@ const CreateEventPage = () => {
               </div>
             </motion.div>
 
-            <motion.div className='lg:col-span-1 bg-white/70 backdrop-blur-xl rounded-2xl border border-white/50 shadow-[0_8px_30px_rgb(0,0,0,0.06)] p-6'>
-              <h2 className='text-sm font-semibold uppercase tracking-wide text-[#4F46E5] mb-3'>
-                Live Preview
+            <motion.div className='lg:col-span-1 bg-card/70 backdrop-blur-xl rounded-2xl border border-border shadow-[0_8px_30px_rgb(0,0,0,0.06)] p-6'>
+              <h2 className='text-sm font-semibold uppercase tracking-wide text-primary mb-3'>
+                {t('common.livePreview', 'Live Preview')}
               </h2>
-              <div className='rounded-xl bg-white border border-slate-200 p-4'>
-                <p className='text-xs text-slate-500'>Title</p>
-                <p className='text-base font-semibold text-slate-900'>
-                  {form.watch('title') || 'Event Title'}
+              <div className='rounded-xl bg-card border border-border p-4'>
+                <p className='text-xs text-muted-foreground'>{t('common.title', 'Title')}</p>
+                <p className='text-base font-semibold text-foreground'>
+                  {form.watch('title') || t('common.eventTitle', 'Event Title')}
                 </p>
                 <div className='mt-3 grid grid-cols-2 gap-3 text-sm'>
                   <div>
-                    <p className='text-xs text-slate-500'>Date</p>
-                    <p className='font-medium text-slate-800'>
+                    <p className='text-xs text-muted-foreground'>{t('common.date', 'Date')}</p>
+                    <p className='font-medium text-foreground'>
                       {form.watch('date')
                         ? format(form.watch('date'), 'PPP')
                         : '-'}
                     </p>
                   </div>
                   <div>
-                    <p className='text-xs text-slate-500'>Time</p>
-                    <p className='font-medium text-slate-800'>
+                    <p className='text-xs text-muted-foreground'>{t('common.time', 'Time')}</p>
+                    <p className='font-medium text-foreground'>
                       {form.watch('time') || '-'}
                     </p>
                   </div>
                 </div>
                 <div className='mt-3 grid grid-cols-2 gap-3 text-sm'>
                   <div>
-                    <p className='text-xs text-slate-500'>Location</p>
-                    <p className='font-medium text-slate-800'>
+                    <p className='text-xs text-muted-foreground'>{t('common.location', 'Location')}</p>
+                    <p className='font-medium text-foreground'>
                       {form.watch('location') || '-'}
                     </p>
                   </div>
                   <div>
-                    <p className='text-xs text-slate-500'>Capacity</p>
-                    <p className='font-medium text-slate-800'>
+                    <p className='text-xs text-muted-foreground'>{t('common.capacity', 'Capacity')}</p>
+                    <p className='font-medium text-foreground'>
                       {form.watch('capacity') || '-'}
                     </p>
                   </div>
                 </div>
                 <div className='mt-3 grid grid-cols-2 gap-3 text-sm'>
                   <div>
-                    <p className='text-xs text-slate-500'>Category</p>
-                    <p className='font-medium text-slate-800'>
+                    <p className='text-xs text-muted-foreground'>{t('common.category', 'Category')}</p>
+                    <p className='font-medium text-foreground'>
                       {form.watch('category') || '-'}
                     </p>
                   </div>
                   <div>
-                    <p className='text-xs text-slate-500'>Hall</p>
-                    <p className='font-medium text-slate-800'>
+                    <p className='text-xs text-muted-foreground'>{t('common.hall', 'Hall')}</p>
+                    <p className='font-medium text-foreground'>
                       {form.watch('hall') || '-'}
                     </p>
                   </div>
                 </div>
                 <div className='mt-3'>
-                  <p className='text-xs text-slate-500'>Price</p>
-                  <p className='font-medium text-slate-800'>
+                  <p className='text-xs text-muted-foreground'>{t('common.price', 'Price')}</p>
+                  <p className='font-medium text-foreground'>
                     {form.watch('price') ?? 0}
                   </p>
                 </div>
                 <div className='mt-3'>
-                  <p className='text-xs text-slate-500'>Description</p>
-                  <p className='text-slate-700 text-sm leading-relaxed line-clamp-5'>
+                  <p className='text-xs text-muted-foreground'>{t('common.description', 'Description')}</p>
+                  <p className='text-foreground text-sm leading-relaxed line-clamp-5'>
                     {form.watch('description') || '—'}
                   </p>
                 </div>

@@ -23,6 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useI18n } from '@/context/I18nContext';
 
 export type { ColumnDef } from '@tanstack/react-table';
 
@@ -60,6 +61,7 @@ export function DataTable<TData>({
   headerClassName,
   rowClassName,
 }: DataTableProps<TData>) {
+  const { t } = useI18n();
   const [sorting, setSorting] = React.useState<SortingState>(initialSorting);
   const paginated = typeof pageSize === 'number' && pageSize > 0;
 
@@ -169,7 +171,7 @@ export function DataTable<TData>({
               size='sm'
               onClick={() => table.previousPage()}
               disabled={!table.getCanPreviousPage()}
-              aria-label='Previous page'
+              aria-label={t('dataTable.previousPage', 'Previous page')}
             >
               <ChevronLeft className='h-4 w-4 rtl:rotate-180' />
             </Button>
@@ -178,7 +180,7 @@ export function DataTable<TData>({
               size='sm'
               onClick={() => table.nextPage()}
               disabled={!table.getCanNextPage()}
-              aria-label='Next page'
+              aria-label={t('dataTable.nextPage', 'Next page')}
             >
               <ChevronRight className='h-4 w-4 rtl:rotate-180' />
             </Button>

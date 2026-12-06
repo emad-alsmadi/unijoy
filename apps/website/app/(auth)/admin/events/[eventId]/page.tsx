@@ -10,8 +10,10 @@ import { useToast } from '@/hooks/use-toast';
 import { Loading } from '@/components/ui/Loading';
 import { useQuery } from '@tanstack/react-query';
 import { get } from '@/lib/api/base';
+import { useI18n } from '@/context/I18nContext';
 
 const EventDetailsPage = () => {
+  const { t } = useI18n();
   const params = useParams();
   const { toast } = useToast();
   const { token, userRole } = useAuth();
@@ -42,7 +44,7 @@ const EventDetailsPage = () => {
     return <Loading />;
   }
   if (isError) {
-    return <NotFound message={(error as Error)?.message || 'Error'} />;
+    return <NotFound message={(error as Error)?.message || t('common.error', 'Error')} />;
   }
   return (
     <>
@@ -52,7 +54,7 @@ const EventDetailsPage = () => {
           userRole={userRole}
         />
       ) : (
-        <NotFound message='Event not found' />
+        <NotFound message={t('adminEvents.eventNotFound', 'Event not found')} />
       )}
     </>
   );

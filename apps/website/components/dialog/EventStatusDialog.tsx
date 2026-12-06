@@ -14,6 +14,7 @@ import { useAuth } from '@/context/AuthContext';
 import { EventCategory } from '@/types';
 import { useState } from 'react';
 import { API_BASE_URL } from '@/lib/api/base';
+import { useI18n } from '@/context/I18nContext';
 
 interface EventStatusDialogProps {
   open: boolean;
@@ -30,6 +31,7 @@ const EventStatusDialog = ({
   action,
   onSuccess,
 }: EventStatusDialogProps) => {
+  const { t } = useI18n();
   const { toast } = useToast();
   const { token } = useAuth();
   const [loading, setLoading] = useState(false);
@@ -51,10 +53,13 @@ const EventStatusDialog = ({
       );
       const data = await res.json();
 
-      if (!res.ok) throw new Error(data.message || 'Failed to update event');
+      if (!res.ok) throw new Error(data.message || t('statusDialog.updateFailed', 'Failed to update event'));
 
       toast({
-        title: `Event ${action === 'approve' ? 'Approved' : 'Rejected'}`,
+        title:
+          action === 'approve'
+            ? t('statusDialog.eventApproved', 'Event Approved')
+            : t('statusDialog.eventRejected', 'Event Rejected'),
         description: data.message,
         className: 'bg-green-500 text-white',
       });
@@ -67,7 +72,7 @@ const EventStatusDialog = ({
     } catch (err: any) {
       toast({
         variant: 'destructive',
-        title: 'Error',
+        title: t('common.error', 'Error'),
         description: err.message,
       });
     } finally {
@@ -82,13 +87,13 @@ const EventStatusDialog = ({
     >
       <DialogContent className='max-w-md'>
         <DialogHeader>
-          <DialogTitle className='text-lg font-bold text-purple-700'>
-            {action === 'approve' ? 'Confirm Approve' : 'Confirm Reject'}
+          <DialogTitle className='text-lg font-bold text-primary'>
+            {action === 'approve' ? t('statusDialog.confirmApprove', 'Confirm Approve') : t('statusDialog.confirmReject', 'Confirm Reject')}
           </DialogTitle>
-          <DialogDescription className='text-gray-600 mt-2'>
+          <DialogDescription className='text-muted-foreground mt-2'>
             {action === 'approve'
-              ? `Are you sure you want to approve "${event?.title}"?`
-              : `Are you sure you want to reject "${event?.title}"?`}
+              ? t('statusDialog.confirmApproveName', 'Are you sure you want to approve "{name}"?', { name: event?.title || '' })
+              : t('statusDialog.confirmRejectName', 'Are you sure you want to reject "{name}"?', { name: event?.title || '' })}
           </DialogDescription>
         </DialogHeader>
 
@@ -98,7 +103,7 @@ const EventStatusDialog = ({
               variant='outline'
               className='flex-1 sm:flex-none'
             >
-              Cancel
+              {t('common.cancel', 'Cancel')}
             </Button>
           </DialogClose>
           <Button
@@ -109,11 +114,11 @@ const EventStatusDialog = ({
           >
             {loading
               ? action === 'approve'
-                ? 'Approving...'
-                : 'Rejecting...'
+                ? t('statusDialog.approving', 'Approving...')
+                : t('statusDialog.rejecting', 'Rejecting...')
               : action === 'approve'
-                ? 'Approve'
-                : 'Reject'}
+                ? t('common.approve', 'Approve')
+                : t('common.reject', 'Reject')}
           </Button>
         </DialogFooter>
       </DialogContent>

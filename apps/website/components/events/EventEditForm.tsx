@@ -163,20 +163,20 @@ export default function EventEditForm({
   };
 
   return (
-    <div className='min-h-screen bg-gradient-to-br from-[#F9FAFB] via-[#E0E7FF] to-white p-4 md:p-8'>
+    <div className='min-h-screen bg-gradient-to-br from-muted via-primary/10 to-card p-4 md:p-8'>
       <div className='mx-auto max-w-6xl'>
         <div className='text-center mb-6'>
-          <h1 className='text-2xl md:text-3xl font-bold text-[#4F46E5]'>
+          <h1 className='text-2xl md:text-3xl font-bold text-primary'>
             {t('eventEditForm.editEvent', 'Edit Event')}
           </h1>
-          <p className='text-slate-600 mt-1'>
+          <p className='text-muted-foreground mt-1'>
             {t('eventEditForm.updatePreview', 'Update details and preview changes instantly')}
           </p>
         </div>
         <div className='grid grid-cols-1 lg:grid-cols-3 gap-6'>
           <motion.div
             layout
-            className='lg:col-span-2 rounded-2xl border border-white/40 bg-white/60 backdrop-blur-xl shadow-[0_8px_30px_rgb(0,0,0,0.06)] p-5 md:p-6'
+            className='lg:col-span-2 rounded-2xl border border-border bg-card/60 backdrop-blur-xl shadow-[0_8px_30px_rgb(0,0,0,0.06)] p-5 md:p-6'
           >
             <Form {...form}>
               <form
@@ -184,33 +184,33 @@ export default function EventEditForm({
                 className='space-y-6'
               >
                 <div>
-                  <h2 className='text-sm font-semibold uppercase tracking-wide text-[#4F46E5] mb-3'>
+                  <h2 className='text-sm font-semibold uppercase tracking-wide text-primary mb-3'>
                     {t('eventEditForm.eventDetails', 'Event Details')}
                   </h2>
                   <div className='grid md:grid-cols-2 gap-4'>
                     <div>
-                      <label className='text-xs font-medium text-slate-700'>
+                      <label className='text-xs font-medium text-foreground'>
                         {t('eventEditForm.title', 'Title')}
                       </label>
                       <div className='relative mt-1'>
-                        <TitleIcon className='absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400' />
+                        <TitleIcon className='absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400' />
                         <Input
                           {...form.register('title')}
                           placeholder={t('eventEditForm.eventTitle', 'Event Title')}
-                          className='pl-9 rounded-xl border-slate-200 focus:ring-2 focus:ring-[#6C63FF]/30'
+                          className='ps-9 rounded-xl border-border focus:ring-2 focus:ring-primary/30'
                         />
                       </div>
                     </div>
                     <div>
-                      <label className='text-xs font-medium text-slate-700'>
+                      <label className='text-xs font-medium text-foreground'>
                         {t('eventEditForm.location', 'Location')}
                       </label>
                       <div className='relative mt-1'>
-                        <MapPin className='absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400' />
+                        <MapPin className='absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400' />
                         <Input
                           {...form.register('location')}
                           placeholder={t('eventEditForm.location', 'Location')}
-                          className='pl-9 rounded-xl border-slate-200 focus:ring-2 focus:ring-[#6C63FF]/30'
+                          className='ps-9 rounded-xl border-border focus:ring-2 focus:ring-primary/30'
                         />
                       </div>
                     </div>
@@ -220,7 +220,7 @@ export default function EventEditForm({
                         name={'date' as any}
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className='text-slate-700'>
+                            <FormLabel className='text-foreground'>
                               {t('eventEditForm.date', 'Date')}
                             </FormLabel>
                             <Popover>
@@ -229,8 +229,8 @@ export default function EventEditForm({
                                   <Button
                                     variant='outline'
                                     className={cn(
-                                      'pl-3 w-full text-left font-normal bg-white border border-slate-200 hover:bg-slate-50 rounded-md py-2 px-4 text-slate-800',
-                                      !field.value && 'text-slate-500',
+                                      'ps-3 w-full text-start font-normal bg-card border border-border hover:bg-muted/60 rounded-md py-2 px-4 text-foreground',
+                                      !field.value && 'text-muted-foreground',
                                     )}
                                   >
                                     {field.value ? (
@@ -238,17 +238,17 @@ export default function EventEditForm({
                                     ) : (
                                       <span>{t('eventEditForm.pickDate', 'Pick a date')}</span>
                                     )}
-                                    <CalendarIcon className='ml-auto h-4 w-4 text-slate-400' />
+                                    <CalendarIcon className='ms-auto h-4 w-4 text-slate-400' />
                                   </Button>
                                 </FormControl>
                               </PopoverTrigger>
-                              <PopoverContent className='w-auto p-0 bg-white border border-slate-200'>
+                              <PopoverContent className='w-auto p-0 bg-card border border-border'>
                                 <Calendar
                                   mode='single'
                                   selected={field.value as any}
                                   onSelect={field.onChange as any}
                                   initialFocus
-                                  className='bg-white'
+                                  className='bg-card'
                                   classNames={{
                                     day_selected:
                                       'bg-gradient-to-r from-[#6C63FF] to-[#4F46E5] text-white',
@@ -262,37 +262,37 @@ export default function EventEditForm({
                       />
                     </div>
                     <div>
-                      <label className='text-xs font-medium text-slate-700'>
+                      <label className='text-xs font-medium text-foreground'>
                         {t('eventEditForm.time', 'Time')}
                       </label>
                       <Input
                         type='time'
                         {...form.register('time')}
-                        className='rounded-xl border-slate-200'
+                        className='rounded-xl border-border'
                       />
                     </div>
                     <div>
-                      <label className='text-xs font-medium text-slate-700'>
+                      <label className='text-xs font-medium text-foreground'>
                         {t('events.price', 'Price')}
                       </label>
                       <div className='relative mt-1'>
-                        <Tag className='absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400' />
+                        <Tag className='absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400' />
                         <Input
                           type='number'
                           step='1'
                           {...form.register('price', { valueAsNumber: true })}
-                          className='pl-9 rounded-xl border-slate-200'
+                          className='ps-9 rounded-xl border-border'
                         />
                       </div>
                     </div>
                     <div>
-                      <label className='text-xs font-medium text-slate-700'>
+                      <label className='text-xs font-medium text-foreground'>
                         {t('eventEditForm.capacity', 'Capacity')}
                       </label>
                       <Input
                         type='number'
                         {...form.register('capacity', { valueAsNumber: true })}
-                        className='rounded-xl border-slate-200'
+                        className='rounded-xl border-border'
                       />
                     </div>
                   </div>
@@ -303,7 +303,7 @@ export default function EventEditForm({
                     control={form.control}
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className='text-slate-700'>
+                        <FormLabel className='text-foreground'>
                           {t('eventEditForm.startDate', 'Start Date')}
                         </FormLabel>
                         <Popover
@@ -315,8 +315,8 @@ export default function EventEditForm({
                               <Button
                                 variant='outline'
                                 className={cn(
-                                  'pl-3 w-full text-left font-normal bg-white border border-slate-200 hover:bg-slate-50 rounded-md py-2 px-4 text-slate-800',
-                                  !field.value && 'text-slate-500',
+                                  'ps-3 w-full text-start font-normal bg-card border border-border hover:bg-muted/60 rounded-md py-2 px-4 text-foreground',
+                                  !field.value && 'text-muted-foreground',
                                 )}
                               >
                                 {field.value ? (
@@ -324,11 +324,11 @@ export default function EventEditForm({
                                 ) : (
                                   <span>{t('eventEditForm.pickDate', 'Pick a date')}</span>
                                 )}
-                                <CalendarIcon className='ml-auto h-4 w-4 text-slate-400' />
+                                <CalendarIcon className='ms-auto h-4 w-4 text-slate-400' />
                               </Button>
                             </FormControl>
                           </PopoverTrigger>
-                          <PopoverContent className='w-auto p-0 bg-white border border-slate-200'>
+                          <PopoverContent className='w-auto p-0 bg-card border border-border'>
                             <Calendar
                               mode='single'
                               selected={field.value as any}
@@ -337,7 +337,7 @@ export default function EventEditForm({
                                 setOpenStartDate(false);
                               }}
                               initialFocus
-                              className='bg-white'
+                              className='bg-card'
                               classNames={{
                                 day_selected:
                                   'bg-gradient-to-r from-[#6C63FF] to-[#4F46E5] text-white',
@@ -354,7 +354,7 @@ export default function EventEditForm({
                     control={form.control}
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className='text-slate-700'>
+                        <FormLabel className='text-foreground'>
                           {t('eventEditForm.endDate', 'End Date')}
                         </FormLabel>
                         <Popover
@@ -366,8 +366,8 @@ export default function EventEditForm({
                               <Button
                                 variant='outline'
                                 className={cn(
-                                  'pl-3 w-full text-left font-normal bg-white border border-slate-200 hover:bg-slate-50 rounded-md py-2 px-4 text-slate-800',
-                                  !field.value && 'text-slate-500',
+                                  'ps-3 w-full text-start font-normal bg-card border border-border hover:bg-muted/60 rounded-md py-2 px-4 text-foreground',
+                                  !field.value && 'text-muted-foreground',
                                 )}
                               >
                                 {field.value ? (
@@ -375,11 +375,11 @@ export default function EventEditForm({
                                 ) : (
                                   <span>{t('eventEditForm.pickDate', 'Pick a date')}</span>
                                 )}
-                                <CalendarIcon className='ml-auto h-4 w-4 text-slate-400' />
+                                <CalendarIcon className='ms-auto h-4 w-4 text-slate-400' />
                               </Button>
                             </FormControl>
                           </PopoverTrigger>
-                          <PopoverContent className='w-auto p-0 bg-white border border-slate-200'>
+                          <PopoverContent className='w-auto p-0 bg-card border border-border'>
                             <Calendar
                               mode='single'
                               selected={field.value as any}
@@ -388,7 +388,7 @@ export default function EventEditForm({
                                 setOpenEndDate(false);
                               }}
                               initialFocus
-                              className='bg-white'
+                              className='bg-card'
                               classNames={{
                                 day_selected:
                                   'bg-gradient-to-r from-[#6C63FF] to-[#4F46E5] text-white',
@@ -407,7 +407,7 @@ export default function EventEditForm({
                     control={form.control}
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className='text-slate-700'>
+                        <FormLabel className='text-foreground'>
                           {t('eventEditForm.category', 'Category')}
                         </FormLabel>
                         <Select
@@ -437,7 +437,7 @@ export default function EventEditForm({
                     control={form.control}
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className='text-slate-700'>{t('eventEditForm.hall', 'Hall')}</FormLabel>
+                        <FormLabel className='text-foreground'>{t('eventEditForm.hall', 'Hall')}</FormLabel>
                         <Select
                           onValueChange={field.onChange}
                           value={field.value ?? ''}
@@ -462,43 +462,43 @@ export default function EventEditForm({
                   />
                 </div>
                 <div>
-                  <h2 className='text-sm font-semibold uppercase tracking-wide text-[#4F46E5] mb-3'>
+                  <h2 className='text-sm font-semibold uppercase tracking-wide text-primary mb-3'>
                     {t('eventEditForm.description', 'Description')}
                   </h2>
                   <Textarea
                     rows={4}
                     {...form.register('description')}
                     placeholder={t('eventEditForm.descriptionPlaceholder', 'Write a short event description')}
-                    className='rounded-xl border-slate-200 focus:ring-2 focus:ring-[#6C63FF]/30'
+                    className='rounded-xl border-border focus:ring-2 focus:ring-primary/30'
                   />
                 </div>
                 <div>
-                  <FormLabel className='text-slate-700'>{t('eventEditForm.eventImage', 'Event Image')}</FormLabel>
+                  <FormLabel className='text-foreground'>{t('eventEditForm.eventImage', 'Event Image')}</FormLabel>
                   <div {...getRootProps()}>
                     <motion.div
                       whileHover={{ scale: 1.01 }}
                       className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all ${
                         isDragActive
-                          ? 'border-[#6C63FF] bg-[#E0E7FF]/40'
-                          : 'border-slate-200 hover:border-slate-300'
+                          ? 'border-primary bg-primary/10'
+                          : 'border-border hover:border-border'
                       }`}
                     >
                       <input {...getInputProps()} />
                       <CalendarIcon
                         className={`mx-auto h-10 w-10 mb-3 ${
-                          isDragActive ? 'text-[#6C63FF]' : 'text-slate-400'
+                          isDragActive ? 'text-primary' : 'text-slate-400'
                         }`}
                       />
                       <p
                         className={`${
-                          isDragActive ? 'text-[#4F46E5]' : 'text-slate-600'
+                          isDragActive ? 'text-primary' : 'text-muted-foreground'
                         }`}
                       >
                         {isDragActive
                           ? t('eventEditForm.dropHere', 'Drop the image here')
                           : t('eventEditForm.dragDrop', 'Drag & drop an image or click to select')}
                       </p>
-                      <p className='text-sm text-slate-500 mt-2'>
+                      <p className='text-sm text-muted-foreground mt-2'>
                         {t('eventEditForm.imageConstraints', 'PNG, JPG (Max 5MB)')}
                       </p>
                     </motion.div>
@@ -520,20 +520,20 @@ export default function EventEditForm({
           </motion.div>
           <motion.div
             layout
-            className='lg:col-span-1 rounded-2xl border border-white/40 bg-white/60 backdrop-blur-xl shadow-[0_8px_30px_rgb(0,0,0,0.06)] p-5 md:p-6'
+            className='lg:col-span-1 rounded-2xl border border-border bg-card/60 backdrop-blur-xl shadow-[0_8px_30px_rgb(0,0,0,0.06)] p-5 md:p-6'
           >
-            <h2 className='text-sm font-semibold uppercase tracking-wide text-[#4F46E5] mb-3'>
+            <h2 className='text-sm font-semibold uppercase tracking-wide text-primary mb-3'>
               {t('eventEditForm.livePreview', 'Live Preview')}
             </h2>
-            <div className='rounded-xl bg-white/70 border border-white/50 p-4'>
-              <p className='text-xs text-slate-500'>{t('eventEditForm.title', 'Title')}</p>
-              <p className='text-base font-semibold text-slate-900'>
+            <div className='rounded-xl bg-card/70 border border-border p-4'>
+              <p className='text-xs text-muted-foreground'>{t('eventEditForm.title', 'Title')}</p>
+              <p className='text-base font-semibold text-foreground'>
                 {(form.watch('title') as any) || t('eventEditForm.eventTitle', 'Event Title')}
               </p>
               <div className='mt-3 grid grid-cols-2 gap-3 text-sm'>
                 <div>
-                  <p className='text-xs text-slate-500'>{t('eventEditForm.date', 'Date')}</p>
-                  <p className='font-medium text-slate-800'>
+                  <p className='text-xs text-muted-foreground'>{t('eventEditForm.date', 'Date')}</p>
+                  <p className='font-medium text-foreground'>
                     {(() => {
                       const d = form.watch('date') as any;
                       if (!d) return '-';
@@ -542,48 +542,48 @@ export default function EventEditForm({
                   </p>
                 </div>
                 <div>
-                  <p className='text-xs text-slate-500'>{t('eventEditForm.time', 'Time')}</p>
-                  <p className='font-medium text-slate-800'>
+                  <p className='text-xs text-muted-foreground'>{t('eventEditForm.time', 'Time')}</p>
+                  <p className='font-medium text-foreground'>
                     {(form.watch('time') as any) || '-'}
                   </p>
                 </div>
               </div>
               <div className='mt-3 grid grid-cols-2 gap-3 text-sm'>
                 <div>
-                  <p className='text-xs text-slate-500'>{t('eventEditForm.location', 'Location')}</p>
-                  <p className='font-medium text-slate-800'>
+                  <p className='text-xs text-muted-foreground'>{t('eventEditForm.location', 'Location')}</p>
+                  <p className='font-medium text-foreground'>
                     {(form.watch('location') as any) || '-'}
                   </p>
                 </div>
                 <div>
-                  <p className='text-xs text-slate-500'>{t('eventEditForm.capacity', 'Capacity')}</p>
-                  <p className='font-medium text-slate-800'>
+                  <p className='text-xs text-muted-foreground'>{t('eventEditForm.capacity', 'Capacity')}</p>
+                  <p className='font-medium text-foreground'>
                     {(form.watch('capacity') as any) || '-'}
                   </p>
                 </div>
               </div>
 
               <div className='mt-5'>
-                <p className='text-xs text-slate-500'>{t('eventEditForm.category', 'Category')}</p>
-                <p className='font-medium text-slate-800'>
+                <p className='text-xs text-muted-foreground'>{t('eventEditForm.category', 'Category')}</p>
+                <p className='font-medium text-foreground'>
                   {(form.watch('category') as any) || '-'}
                 </p>
               </div>
               <div className='mt-5'>
-                <p className='text-xs text-slate-500'>{t('eventEditForm.hall', 'Hall')}</p>
-                <p className='font-medium text-slate-800'>
+                <p className='text-xs text-muted-foreground'>{t('eventEditForm.hall', 'Hall')}</p>
+                <p className='font-medium text-foreground'>
                   {(form.watch('hall') as any) || '-'}
                 </p>
               </div>
               <div className='mt-3'>
-                <p className='text-xs text-slate-500'>{t('events.price', 'Price')}</p>
-                <p className='font-medium text-slate-800'>
+                <p className='text-xs text-muted-foreground'>{t('events.price', 'Price')}</p>
+                <p className='font-medium text-foreground'>
                   {(form.watch('price') as any) ?? 0}
                 </p>
               </div>
               <div className='mt-3'>
-                <p className='text-xs text-slate-500'>{t('eventEditForm.description', 'Description')}</p>
-                <p className='text-slate-700 text-sm leading-relaxed line-clamp-5'>
+                <p className='text-xs text-muted-foreground'>{t('eventEditForm.description', 'Description')}</p>
+                <p className='text-foreground text-sm leading-relaxed line-clamp-5'>
                   {(form.watch('description') as any) || '—'}
                 </p>
               </div>

@@ -256,9 +256,9 @@ const HostRegisterForm = () => {
                                   }
                                   {...field}
 
-                                  className='pl-10 h-12 rounded-xl bg-white/10 border-white/20 text-white placeholder-white/60 focus-visible:ring-4 focus-visible:ring-white/30'
+                                  className='ps-10 h-12 rounded-xl bg-white/10 border-white/20 text-white placeholder-white/60 focus-visible:ring-4 focus-visible:ring-white/30'
                                 />
-                                <Building2 className='absolute left-3 top-3.5 h-5 w-5 text-gray-200' />
+                                <Building2 className='absolute start-3 top-3.5 h-5 w-5 text-gray-200' />
                               </div>
                             </FormControl>
                             <FormMessage />
@@ -302,12 +302,12 @@ const HostRegisterForm = () => {
                                           : t('hostSignup.enterYourPassword', 'Enter your password')
                                       }
                                       {...field}
-                                      className='pl-10 h-12 rounded-xl bg-white/10 border-white/20 text-white placeholder-white/60 focus-visible:ring-4 focus-visible:ring-white/30'
+                                      className='ps-10 h-12 rounded-xl bg-white/10 border-white/20 text-white placeholder-white/60 focus-visible:ring-4 focus-visible:ring-white/30'
                                     />
                                     {fieldName === 'email' ? (
-                                      <MailIcon className='absolute left-3 top-3.5 h-5 w-5 text-gray-200' />
+                                      <MailIcon className='absolute start-3 top-3.5 h-5 w-5 text-gray-200' />
                                     ) : (
-                                      <Blocks className='absolute left-3 top-3.5 h-5 w-5 text-gray-200' />
+                                      <Blocks className='absolute start-3 top-3.5 h-5 w-5 text-gray-200' />
                                     )}
                                   </div>
                                 </FormControl>
@@ -365,12 +365,12 @@ const HostRegisterForm = () => {
                     >
                       {isSubmitting ? (
                         <>
-                          <CircleDashed className='h-5 w-5 mr-2 animate-spin' />
+                          <CircleDashed className='h-5 w-5 me-2 animate-spin' />
                         </>
                       ) : (
                         <>
                           {t('hostSignup.completeRegistration', 'Complete Registration')}
-                          <ArrowRight className='h-5 w-5 ml-2' />
+                          <ArrowRight className='rtl:-scale-x-100 h-5 w-5 ms-2' />
                         </>
                       )}
                     </Button>

@@ -38,7 +38,7 @@ import {
 const EventCard = dynamic(() => import('@/components/ui/EventCard'), {
   ssr: false,
   loading: () => (
-    <div className='h-64 rounded-xl bg-purple-100/40 animate-pulse' />
+    <div className='h-64 rounded-xl bg-primary/10 animate-pulse' />
   ),
 });
 const Pagination = dynamic(() => import('@/components/ui/pagination'), {
@@ -69,6 +69,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { StatCard } from '@/components/ui/StatCard';
 import NotFound from '@/components/ui/NotFound';
 import { Loading } from '@/components/ui/Loading';
+import { useI18n } from '@/context/I18nContext';
 
 export default function AdminEventsClient({
   initialEvents,
@@ -85,6 +86,7 @@ export default function AdminEventsClient({
   perPage: number;
   initialToken?: string;
 }) {
+  const { t } = useI18n();
   const { toast } = useToast();
   const { token } = useAuth();
   const queryClient = useQueryClient();
@@ -182,8 +184,8 @@ export default function AdminEventsClient({
       del<{ message?: string }>(`/host/events/${eventId}`, { token }),
     onSuccess: (res) => {
       toast({
-        title: 'Event Deleted',
-        description: res?.message || 'Event deleted successfully.',
+        title: t('adminEvents.eventDeleted', 'Event Deleted'),
+        description: res?.message || t('adminEvents.eventDeletedSuccessfully', 'Event deleted successfully.'),
         className: 'bg-green-600 text-white border-0',
       });
       queryClient.invalidateQueries({ queryKey: ['events', 'admin'] });
@@ -193,8 +195,8 @@ export default function AdminEventsClient({
     },
     onError: (err: any) => {
       toast({
-        title: 'Error',
-        description: err?.message || 'An unexpected error occurred.',
+        title: t('common.error', 'Error'),
+        description: err?.message || t('common.unexpectedError', 'An unexpected error occurred.'),
         className: 'bg-red-500 text-white border-0',
       });
     },
@@ -220,10 +222,10 @@ export default function AdminEventsClient({
   const kpis = useMemo(() => {
     const total = approvedCount + pendingCount + rejectedCount;
     return [
-      { title: 'Approved', value: approvedCount, change: '', icon: Check },
-      { title: 'Rejected', value: rejectedCount, change: '', icon: X },
-      { title: 'Pending', value: pendingCount, change: '', icon: Clock },
-      { title: 'Total', value: total, change: '', icon: Activity },
+      { title: t('common.approved', 'Approved'), value: approvedCount, change: '', icon: Check },
+      { title: t('common.rejected', 'Rejected'), value: rejectedCount, change: '', icon: X },
+      { title: t('common.pending', 'Pending'), value: pendingCount, change: '', icon: Clock },
+      { title: t('common.total', 'Total'), value: total, change: '', icon: Activity },
     ];
   }, [approvedCount, rejectedCount, pendingCount]);
 
@@ -256,11 +258,11 @@ export default function AdminEventsClient({
   }
   // لا تعرض شاشة Loading كاملة، سنعرض سكيليتون داخل الصفحة بالأسفل
   if (isError) {
-    return <NotFound message={(error as Error)?.message || 'Error'} />;
+    return <NotFound message={(error as Error)?.message || t('common.error', 'Error')} />;
   }
 
   return (
-    <main className='bg-white min-h-screen relative py-10'>
+    <main className='bg-card min-h-screen relative py-10'>
       <div className='max-w-8xl mx-auto px-8 relative'>
         {/* Stats */}
         <motion.div
@@ -293,9 +295,9 @@ export default function AdminEventsClient({
           <div>
             <RoleChart
               data={[
-                { label: 'Approved', value: approvedCount, color: '#16a34a' },
-                { label: 'Pending', value: pendingCount, color: '#f59e0b' },
-                { label: 'Rejected', value: rejectedCount, color: '#ef4444' },
+                { label: t('common.approved', 'Approved'), value: approvedCount, color: '#16a34a' },
+                { label: t('common.pending', 'Pending'), value: pendingCount, color: '#f59e0b' },
+                { label: t('common.rejected', 'Rejected'), value: rejectedCount, color: '#ef4444' },
               ]}
             />
           </div>
@@ -324,7 +326,7 @@ export default function AdminEventsClient({
                   <TabsTrigger
                     value={value as any}
                     key={value}
-                    className='data-[state=active]:bg-purple-600 data-[state=active]:text-white rounded-full px-3 py-1 text-xs md:text-sm md:px-4 md:py-2 transition-all whitespace-nowrap'
+                    className='data-[state=active]:bg-primary data-[state=active]:text-white rounded-full px-3 py-1 text-xs md:text-sm md:px-4 md:py-2 transition-all whitespace-nowrap'
                   >
                     <div className='flex items-center gap-1 md:gap-2'>
                       <Icon className='h-3 w-3 md:h-4 md:w-4' />
@@ -347,12 +349,12 @@ export default function AdminEventsClient({
               }}
               className={`relative flex items-center gap-2 px-4 py-2 rounded-full border-2 transition-all duration-300 ${
                 isFree
-                  ? 'border-purple-500/30 bg-purple-600 text-white'
+                  ? 'border-primary/30 bg-primary text-primary-foreground'
                   : 'border-white/10 bg-purple-900 text-white'
               }`}
             >
               <Gift className='h-4 w-4' />
-              <span className='text-sm'>Free</span>
+              <span className='text-sm'>{t('common.free', 'Free')}</span>
             </motion.button>
             <motion.button
               whileHover={{ scale: 1.05 }}
@@ -364,12 +366,12 @@ export default function AdminEventsClient({
               }}
               className={`relative flex items-center gap-2 px-4 py-2 rounded-full border-2 transition-all duration-300 ${
                 isPrice
-                  ? 'border-purple-500/30 bg-purple-600 text-white'
+                  ? 'border-primary/30 bg-primary text-primary-foreground'
                   : 'border-white/10 bg-purple-900 text-white'
               }`}
             >
               <DollarSign className='h-4 w-4' />
-              <span className='text-sm'>Price</span>
+              <span className='text-sm'>{t('common.price', 'Price')}</span>
             </motion.button>
           </div>
 
@@ -383,7 +385,7 @@ export default function AdminEventsClient({
                 className='rounded-full gap-2'
               >
                 <Calendar className='h-4 w-4' />
-                <span>Select Date</span>
+                <span>{t('common.selectDate', 'Select Date')}</span>
               </Button>
             </PopoverTrigger>
             <PopoverContent
@@ -404,7 +406,7 @@ export default function AdminEventsClient({
 
           <Button className='bg-gradient-to-r from-purple-800 to-pink-700'>
             <Plus className='text-white' />
-            <Link href='/create'>Create Events</Link>
+            <Link href='/create'>{t('common.createEvents', 'Create Events')}</Link>
           </Button>
         </motion.div>
 
@@ -474,15 +476,15 @@ export default function AdminEventsClient({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
           >
-            <div className='text-xl font-bold'>No events found</div>
+            <div className='text-xl font-bold'>{t('common.noEventsFound', 'No events found')}</div>
             <p className='text-muted-foreground'>
               {searchQuery
-                ? 'Try a different search term'
-                : 'Create your first event to get started'}
+                ? t('common.tryDifferentSearch', 'Try a different search term')
+                : t('common.createFirstEvent', 'Create your first event to get started')}
             </p>
             <Button className='bg-gradient-to-r from-purple-800 to-pink-700'>
               <Plus className='text-white' />
-              <Link href='/create'>Create Events</Link>
+              <Link href='/create'>{t('common.createEvents', 'Create Events')}</Link>
             </Button>
           </motion.div>
         )}
@@ -501,8 +503,10 @@ export default function AdminEventsClient({
       <DeleteConfirmationDialog
         open={isDeleteDialogOpen}
         onClose={() => setIsDeleteDialogOpen(false)}
-        title='Delete Event'
-        description={`Are you sure you want to delete ${selectedEvent?.title}?`}
+        title={t('adminEvents.deleteEvent', 'Delete Event')}
+        description={t('common.confirmDeleteName', 'Are you sure you want to delete {name}?', {
+          name: selectedEvent?.title || '',
+        })}
         onConfirm={handleDelete}
       />
       <EventStatusDialog

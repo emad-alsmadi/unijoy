@@ -1,3 +1,4 @@
+'use client';
 // components/EditCategoryDialog.tsx
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -5,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useEffect, useState } from "react";
+import { useI18n } from '@/context/I18nContext';
 
 type EditCategoryDialogProps = {
     open: boolean;
@@ -23,6 +25,7 @@ export default function EditCategoryDialog({
     onCancel,
     onSave,
 }: EditCategoryDialogProps) {
+  const { t } = useI18n();
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");
 
@@ -42,17 +45,17 @@ export default function EditCategoryDialog({
         <Dialog open={open} onOpenChange={onCancel}>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle>Edit Host Category</DialogTitle>
+                    <DialogTitle>{t('categoryDialog.editHostCategory', 'Edit Host Category')}</DialogTitle>
                 </DialogHeader>
 
                 <div className="space-y-4">
                     <Input
-                        placeholder="Category Name"
+                        placeholder={t('categoryDialog.categoryName', 'Category Name')}
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                     />
                     <Textarea
-                        placeholder="Category Description"
+                        placeholder={t('categoryDialog.categoryDescription', 'Category Description')}
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
                         rows={4}
@@ -61,10 +64,10 @@ export default function EditCategoryDialog({
 
                 <DialogFooter className="pt-4">
                     <Button variant="outline" onClick={onCancel}>
-                        Cancel
+                        {t('common.cancel', 'Cancel')}
                     </Button>
                     <Button onClick={handleSubmit} disabled={name.length < 3 || description.length < 5}>
-                        Save
+                        {t('common.save', 'Save')}
                     </Button>
                 </DialogFooter>
             </DialogContent>

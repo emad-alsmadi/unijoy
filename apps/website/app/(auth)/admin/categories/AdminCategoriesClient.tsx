@@ -21,6 +21,7 @@ import {
   useQueryClient,
   keepPreviousData,
 } from '@tanstack/react-query';
+import { useI18n } from '@/context/I18nContext';
 
 const SearchInput = dynamic(() => import('@/components/ui/SearchInput'));
 const Pagination = dynamic(() => import('@/components/ui/pagination'), {
@@ -34,7 +35,7 @@ const Loading = dynamic(
 const CategorieCard = dynamic(() => import('@/components/ui/CategorieCard'), {
   ssr: false,
   loading: () => (
-    <div className='h-60 rounded-xl bg-purple-100/40 animate-pulse' />
+    <div className='h-60 rounded-xl bg-primary/10 animate-pulse' />
   ),
 });
 const AddCategoryDialog = dynamic(
@@ -68,6 +69,7 @@ export default function AdminCategoriesClient({
   perPage: number;
   initialToken?: string;
 }) {
+  const { t } = useI18n();
   const { toast } = useToast();
   const { token } = useAuth();
   const queryClient = useQueryClient();
@@ -140,8 +142,8 @@ export default function AdminCategoriesClient({
     mutationFn: (id: string) => del(`/host-categories/${id}`, { token }),
     onSuccess: () => {
       toast({
-        title: 'Category Deleted',
-        description: 'Category was deleted successfully.',
+        title: t('adminCategories.categoryDeleted', 'Category Deleted'),
+        description: t('adminCategories.categoryWasDeletedSuccessfully', 'Category was deleted successfully.'),
         className: 'bg-green-600 text-white border-0',
       });
       queryClient.invalidateQueries({ queryKey: ['admin-categories'] });
@@ -149,7 +151,7 @@ export default function AdminCategoriesClient({
     },
     onError: (err: any) => {
       toast({
-        title: 'Error',
+        title: t('common.error', 'Error'),
         description: err.message,
         variant: 'destructive' as any,
       });
@@ -165,8 +167,8 @@ export default function AdminCategoriesClient({
       ),
     onSuccess: (res) => {
       toast({
-        title: 'successfully!',
-        description: res.message || 'Category added successfully!',
+        title: t('adminCategories.successfully', 'successfully!'),
+        description: res.message || t('adminCategories.categoryAddedSuccessfully', 'Category added successfully!'),
         className: 'bg-green-600 text-white border-0',
       });
       queryClient.invalidateQueries({ queryKey: ['admin-categories'] });
@@ -175,7 +177,7 @@ export default function AdminCategoriesClient({
     onError: (err: any) => {
       toast({
         title: 'error',
-        description: err.message || 'Something went wrong.',
+        description: err.message || t('common.somethingWentWrong', 'Something went wrong.'),
         variant: 'destructive' as any,
       });
     },
@@ -203,7 +205,7 @@ export default function AdminCategoriesClient({
     return (
       <div className='p-6'>
         <ErrorState
-          title='Could not load categories'
+          title={t('adminCategories.couldNotLoadCategories', 'Could not load categories')}
           error={error}
           onRetry={() => refetch()}
         />
@@ -222,10 +224,10 @@ export default function AdminCategoriesClient({
         <div className='flex justify-between items-center'>
           <div className='flex justify-end'>
             <Button
-              className='mr-4 bg-purple-800'
+              className='me-4 bg-primary'
               onClick={() => setIsAddDialogOpen(true)}
             >
-              + Add Host Category
+              {t('adminCategories.addHostCategory', '+ Add Host Category')}
             </Button>
           </div>
           <DropdownMenu>
@@ -271,7 +273,7 @@ export default function AdminCategoriesClient({
           ))}
         </div>
       ) : (
-        <NotFound message='The Host Categories are not found' />
+        <NotFound message={t('adminCategories.theHostCategoriesAreNot', 'The Host Categories are not found')} />
       )}
 
       <EditCategoryDialog
@@ -288,8 +290,10 @@ export default function AdminCategoriesClient({
       <DeleteConfirmationDialog
         open={isDeleteDialogOpen}
         onClose={() => setIsDeleteDialogOpen(false)}
-        title='Delete Host Category'
-        description={`Are you sure you want to delete ${selectedCategory?.name}?`}
+        title={t('adminCategories.deleteHostCategory', 'Delete Host Category')}
+        description={t('common.confirmDeleteName', 'Are you sure you want to delete {name}?', {
+          name: selectedCategory?.name || '',
+        })}
         onConfirm={handleDelete}
       />
       <AddCategoryDialog

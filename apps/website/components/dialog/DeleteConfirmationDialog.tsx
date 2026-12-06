@@ -45,12 +45,12 @@ export default function DeleteConfirmationDialog({
       open={open}
       onOpenChange={onClose}
     >
-      <DialogContent className='max-w-lg p-8 rounded-2xl border-0 bg-gradient-to-br from-white via-purple-50 to-purple-100 shadow-lg'>
+      <DialogContent className='max-w-lg p-8 rounded-2xl border-0 bg-gradient-to-br from-card via-primary/5 to-primary/10 shadow-lg'>
         <DialogHeader className='text-center space-y-2'>
-          <DialogTitle className='text-2xl font-bold text-purple-800'>
+          <DialogTitle className='text-2xl font-bold text-primary'>
             {resolvedTitle}
           </DialogTitle>
-          <DialogDescription className='text-gray-500 text-sm'>
+          <DialogDescription className='text-muted-foreground text-sm'>
             {resolvedDescription}
           </DialogDescription>
         </DialogHeader>
@@ -63,10 +63,10 @@ export default function DeleteConfirmationDialog({
         >
           {user && (
             <div className='flex items-center gap-4'>
-              <div className='bg-gray-200 border-2 border-dashed rounded-xl w-16 h-16' />
+              <div className='bg-muted border-2 border-dashed rounded-xl w-16 h-16' />
               <div>
                 <h4 className='font-semibold'>{user.name}</h4>
-                <p className='text-gray-500'>{user.email}</p>
+                <p className='text-muted-foreground'>{user.email}</p>
               </div>
             </div>
           )}

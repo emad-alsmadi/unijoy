@@ -60,38 +60,38 @@ const Header = ({ sidebarOpen, setSidebarOpen }: AdminSidebarProps) => {
     // }, []);
 
     return (
-        <header className="bg-white shadow-sm z-10 m-4">
+        <header className="bg-card shadow-sm z-10 m-4">
             <div className="flex items-center justify-between p-4">
                 <div className="flex items-center">
                     <button
                         onClick={() => setSidebarOpen(!sidebarOpen)}
-                        className="p-2 rounded-lg hover:bg-gray-100 mr-2"
+                        className="p-2 rounded-lg hover:bg-muted me-2"
                     >
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
                         </svg>
                     </button>
-                    <div className="relative ml-4">
-                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                    <div className="relative ms-4">
+                        <Search className="absolute start-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
                         <input
                             type="text"
                             placeholder={t('hostDashboard.search', 'Search...')}
-                            className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                            className="ps-10 pe-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
                         />
                     </div>
                 </div>
 
                 <div className="flex items-center space-x-4">
                     <div className="relative">
-                        <button className="p-2 rounded-full hover:bg-gray-100 relative">
-                            <Bell className="text-gray-600 w-5 h-5" />
+                        <button className="p-2 rounded-full hover:bg-muted relative">
+                            <Bell className="text-muted-foreground w-5 h-5" />
                             {notifications.some(n => !n.read) && (
-                                <span className="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full"></span>
+                                <span className="absolute top-0 end-0 w-2 h-2 bg-red-500 rounded-full"></span>
                             )}
                         </button></div>
                     <div className="flex items-center space-x-2">
-                        <div className="w-8 h-8 bg-indigo-100 rounded-full flex items-center justify-center">
-                            <span className="text-indigo-800 font-medium">
+                        <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
+                            <span className="text-primary font-medium">
                                 {hostUser?.name?.[0] ?? 'H'}
                             </span>
                         </div>
@@ -99,11 +99,11 @@ const Header = ({ sidebarOpen, setSidebarOpen }: AdminSidebarProps) => {
                             <p className="text-sm font-medium">
                                 {hostUser?.name ?? t('hostDashboard.hostFallback', 'Host')}
                             </p>
-                            <p className="text-xs text-gray-500">
+                            <p className="text-xs text-muted-foreground">
                                 {hostUser?.email ?? 'YARMOUK'}
                             </p>
                         </div>
-                        <ChevronDown className="text-gray-500 w-5 h-5" />
+                        <ChevronDown className="text-muted-foreground w-5 h-5" />
                     </div>
                 </div>
             </div>

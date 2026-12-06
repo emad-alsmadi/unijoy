@@ -71,7 +71,7 @@ export default function CategoriesClient({
         <Loading />
       ) : (
         <motion.div
-          className='p-6 space-y-10 bg-gradient-to-tr from-purple-100 via-white to-blue-100 min-h-screen'
+          className='p-6 space-y-10 bg-gradient-to-tr from-primary/10 via-card to-blue-100 dark:to-blue-500/10 min-h-screen'
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.8 }}
@@ -95,12 +95,12 @@ export default function CategoriesClient({
               <DropdownMenuTrigger asChild>
                 <Button
                   variant='outline'
-                  className='capitalize w-full md:w-40 text-purple-700 border-purple-400 hover:bg-purple-100'
+                  className='capitalize w-full md:w-40 text-primary border-primary hover:bg-primary/10'
                 >
                   {activeFilter}
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent className='bg-white border border-purple-300 rounded-lg shadow-md'>
+              <DropdownMenuContent className='bg-card border border-primary/40 rounded-lg shadow-md'>
                 {uniqueFilters?.map((filter, index) => (
                   <DropdownMenuItem
                     key={index}
@@ -108,7 +108,7 @@ export default function CategoriesClient({
                       setActiveFilter(filter);
                       setCurrentPage(1);
                     }}
-                    className='capitalize cursor-pointer hover:bg-purple-100'
+                    className='capitalize cursor-pointer hover:bg-primary/10'
                   >
                     {filter}
                   </DropdownMenuItem>

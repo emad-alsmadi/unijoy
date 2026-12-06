@@ -14,7 +14,7 @@ const DashboardHeader = ({ sidebarOpen, setSidebarOpen }: DashboardHeaderProps) 
   const { t } = useI18n();
 
   return (
-    <header className='bg-white shadow-sm z-10 m-4'>
+    <header className='bg-card shadow-sm z-10 m-4'>
       <div className='flex items-center justify-between py-4 px-8'>
         <div className='flex items-center gap-2'>
           {/* Mobile hamburger to open sidebar */}
@@ -22,31 +22,31 @@ const DashboardHeader = ({ sidebarOpen, setSidebarOpen }: DashboardHeaderProps) 
             type='button'
             aria-label={t('common.openSidebar', 'Open sidebar')}
             onClick={() => setSidebarOpen?.(true)}
-            className='lg:hidden p-2 rounded-md hover:bg-gray-100'
+            className='lg:hidden p-2 rounded-md hover:bg-muted'
           >
-            <Menu className='w-6 h-6 text-gray-600' />
+            <Menu className='w-6 h-6 text-muted-foreground' />
           </button>
           <Link
             href={`/`}
-            className={` hover:bg-gray-100`}
+            className={` hover:bg-muted`}
           >
-            <Home className='w-6 h-6 text-gray-500 group-hover:text-white transition-colors flex-shrink-0' />
+            <Home className='w-6 h-6 text-muted-foreground group-hover:text-white transition-colors flex-shrink-0' />
           </Link>
         </div>
         <div className='flex items-center space-x-4'>
           <div className='relative'>
-            <button className='p-2 rounded-full hover:bg-gray-100 relative'>
-              <Bell className='text-gray-600 w-5 h-5' />
-              <span className='absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full'></span>
+            <button className='p-2 rounded-full hover:bg-muted relative'>
+              <Bell className='text-muted-foreground w-5 h-5' />
+              <span className='absolute top-0 end-0 w-2 h-2 bg-red-500 rounded-full'></span>
             </button>
           </div>
           <div className='flex items-center space-x-2'>
             <Link
               href={'/profile'}
-              className='w-8 h-8 bg-indigo-100 rounded-full flex items-center justify-center'
+              className='w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center'
             >
               {' '}
-              <span className='text-indigo-800 font-medium'>
+              <span className='text-primary font-medium'>
                 {detailsProfile?.name[0]}
               </span>
             </Link>
@@ -54,14 +54,14 @@ const DashboardHeader = ({ sidebarOpen, setSidebarOpen }: DashboardHeaderProps) 
             <div>
               <p className='text-sm font-medium'>{detailsProfile?.name}</p>
               {userRole === 'host' ? (
-                <p className='text-xs text-gray-500'>
+                <p className='text-xs text-muted-foreground'>
                   {detailsProfile?.hostCategory}
                 </p>
               ) : (
                 <></>
               )}
             </div>
-            <ChevronDown className='text-gray-500 w-5 h-5' />
+            <ChevronDown className='text-muted-foreground w-5 h-5' />
           </div>
         </div>
       </div>

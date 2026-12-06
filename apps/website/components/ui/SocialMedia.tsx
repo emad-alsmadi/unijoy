@@ -57,7 +57,7 @@ const SocialMedia = ({ className, iconClassName, tooltipClassName }: Props) => {
                 {item?.icon}
               </Link>
             </TooltipTrigger>
-            <TooltipContent className={`bg-white p-1.5 m-2 rounded-md text-xs border-none text-darkColor font-semibold ${tooltipClassName}`}>
+            <TooltipContent className={`bg-card p-1.5 m-2 rounded-md text-xs border-none text-foreground font-semibold ${tooltipClassName}`}>
               {item?.title}
             </TooltipContent>
           </Tooltip>

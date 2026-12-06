@@ -8,12 +8,16 @@ import { useOutSidClick } from '@/hooks/useOutsideClick';
 import { useAuth } from '@/context/AuthContext';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useI18n } from '@/context/I18nContext';
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
 }
 const Sidebar = ({ isOpen, onClose }: Props) => {
+  const { t, language } = useI18n();
+  // The drawer sits at the inline-start edge, so it hides off the right side in RTL.
+  const hiddenX = language === 'ar' ? 320 : -320;
   const { userRole, isAuthenticated } = useAuth();
   const sidebarRef = useOutSidClick<HTMLDivElement>(onClose);
   const [mounted, setMounted] = useState(false);
@@ -46,12 +50,12 @@ const Sidebar = ({ isOpen, onClose }: Props) => {
       onClick={onClose}
     >
       <motion.div
-        initial={{ x: -320, opacity: 1 }}
-        animate={{ x: isOpen ? 0 : -320, opacity: 1 }}
+        initial={{ x: hiddenX, opacity: 1 }}
+        animate={{ x: isOpen ? 0 : hiddenX, opacity: 1 }}
         transition={{ duration: 0.3 }}
         ref={sidebarRef}
         onClick={(e) => e.stopPropagation()}
-        className='w-72 md:w-96 bg-purple-700/95 text-white/90 h-full p-10 border-r border-white/20 flex flex-col gap-6 shadow-xl'
+        className='w-72 md:w-96 bg-primary/95 text-white/90 h-full p-10 border-e border-white/20 flex flex-col gap-6 shadow-xl'
       >
         <div className='flex items-center justify-between'>
           <button
@@ -68,7 +72,7 @@ const Sidebar = ({ isOpen, onClose }: Props) => {
               key={link.id}
               href={link.url}
             >
-              {link?.title}
+              {t(`links.${link.key}`, link.title)}
             </Link>
           ))}
         </div>
@@ -80,7 +84,7 @@ const Sidebar = ({ isOpen, onClose }: Props) => {
               href='/auth/logout'
               className='text-white px-6 py-3 sm:px-4 sm:py-2 text-base md:text-lg lg:text-xl font-semibold border-none rounded-lg transition-all duration-300'
             >
-              Logout
+              {t('common.logout', 'Logout')}
             </Link>
           ) : (
             <>
@@ -91,20 +95,20 @@ const Sidebar = ({ isOpen, onClose }: Props) => {
                   href='/auth/login'
                   className='px-4 py-2 text-base md:text-sm lg:text-lg hover:text-white hoverEffect'
                 >
-                  Login
+                  {t('common.login', 'Login')}
                 </Link>
               )}
               <Link
                 href='/auth/signup/host'
                 className='px-4 py-2 text-base md:text-sm lg:text-lg hoverEffect hover:text-white'
               >
-                Register Host
+                {t('mobileMenu.registerHost', 'Register Host')}
               </Link>
               <Link
                 href='/auth/signup/user'
                 className='px-4 py-2 text-base md:text-sm lg:text-lg hoverEffect hover:text-white'
               >
-                Register User
+                {t('mobileMenu.registerUser', 'Register User')}
               </Link>
             </>
           )}

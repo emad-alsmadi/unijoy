@@ -65,24 +65,24 @@ export default function ContactPage() {
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7 }}
-        className='bg-white rounded-xl p-6 md:p-10 max-w-4xl mx-auto shadow-lg text-black'
+        className='bg-card rounded-xl p-6 md:p-10 max-w-4xl mx-auto shadow-lg text-foreground'
       >
-        <h2 className='text-2xl font-bold mb-6 text-center text-purple-700'>
+        <h2 className='text-2xl font-bold mb-6 text-center text-primary'>
           {t('contactInfo.sendMessage', 'Send us a Message')}
         </h2>
         <form className='grid gap-6'>
           <Input
             placeholder={t('contactInfo.yourName', 'Your Name')}
-            className='bg-gray-100'
+            className='bg-muted'
           />
           <Input
             type='email'
             placeholder={t('contactInfo.yourEmail', 'Your Email')}
-            className='bg-gray-100'
+            className='bg-muted'
           />
           <Textarea
             placeholder={t('contactInfo.yourMessage', 'Your Message...')}
-            className='bg-gray-100'
+            className='bg-muted'
             rows={5}
           />
           <Button className='bg-gradient-to-r from-purple-600 to-blue-500 text-white w-full hover:opacity-90'>
@@ -146,12 +146,12 @@ const InfoCard = ({
 }) => (
   <motion.div
     whileHover={{ scale: 1.05 }}
-    className='bg-white text-black rounded-lg shadow-md p-6 flex flex-col items-center text-center'
+    className='bg-card text-foreground rounded-lg shadow-md p-6 flex flex-col items-center text-center'
   >
     <div className='bg-gradient-to-r from-blue-500 to-purple-500 p-3 rounded-full text-white mb-4'>
       {icon}
     </div>
     <h3 className='font-bold text-lg'>{title}</h3>
-    <p className='text-gray-700'>{text}</p>
+    <p className='text-foreground'>{text}</p>
   </motion.div>
 );

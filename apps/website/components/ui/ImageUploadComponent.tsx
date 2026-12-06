@@ -21,6 +21,7 @@ export function ImageUploadComponent({
   maxSize = 10 * 1024 * 1024, // 10MB
   accept = ['image/png', 'image/jpg', 'image/jpeg'],
 }: ImageUploadComponentProps) {
+  const { t } = useI18n();
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -96,10 +97,10 @@ export function ImageUploadComponent({
       {preview ? (
         // Preview mode
         <div className='relative group'>
-          <div className='relative overflow-hidden rounded-lg border border-slate-200'>
+          <div className='relative overflow-hidden rounded-lg border border-border'>
             <img
               src={preview}
-              alt='Preview'
+              alt={t('imageUpload.preview', 'Preview')}
               className='w-full h-48 object-cover'
             />
             <div className='absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center'>
@@ -112,8 +113,8 @@ export function ImageUploadComponent({
               </button>
             </div>
           </div>
-          <p className='text-xs text-slate-500 mt-1'>
-            Click the X to remove image
+          <p className='text-xs text-muted-foreground mt-1'>
+            {t('imageUpload.clickTheXToRemove', 'Click the X to remove image')}
           </p>
         </div>
       ) : (
@@ -123,8 +124,8 @@ export function ImageUploadComponent({
           className={cn(
             'border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-all',
             isDragActive
-              ? 'border-blue-500 bg-blue-50'
-              : 'border-slate-300 hover:border-slate-400',
+              ? 'border-blue-500 bg-blue-50 dark:bg-blue-500/15'
+              : 'border-border hover:border-muted-foreground/40',
             disabled && 'opacity-50 cursor-not-allowed',
           )}
         >
@@ -133,16 +134,16 @@ export function ImageUploadComponent({
             {isDragActive ? (
               <>
                 <Upload className='h-8 w-8 text-blue-500' />
-                <p className='text-sm text-blue-600'>Drop the image here...</p>
+                <p className='text-sm text-blue-600 dark:text-blue-400'>{t('imageUpload.dropTheImageHere', 'Drop the image here...')}</p>
               </>
             ) : (
               <>
                 <ImageIcon className='h-8 w-8 text-slate-400' />
-                <p className='text-sm text-slate-600'>
-                  Drag & drop an image, or click to select
+                <p className='text-sm text-muted-foreground'>
+                  {t('imageUpload.dragDropAnImageOr', 'Drag & drop an image, or click to select')}
                 </p>
-                <p className='text-xs text-slate-500'>
-                  PNG, JPG, JPEG up to {Math.round(maxSize / 1024 / 1024)}MB
+                <p className='text-xs text-muted-foreground'>
+                  {t('imageUpload.pngJpgJpegUpTo', 'PNG, JPG, JPEG up to')} {Math.round(maxSize / 1024 / 1024)}MB
                 </p>
               </>
             )}
@@ -150,10 +151,11 @@ export function ImageUploadComponent({
         </div>
       )}
 
-      {error && <div className='mt-2 text-sm text-red-600'>{error}</div>}
+      {error && <div className='mt-2 text-sm text-red-600 dark:text-red-400'>{error}</div>}
     </div>
   );
 }
 
 // Add React import
 import React from 'react';
+import { useI18n } from '@/context/I18nContext';

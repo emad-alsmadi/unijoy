@@ -16,10 +16,10 @@ const Pagination = ({ currentPage, totalPages, paginate }: PaginationProps) => {
           className={`p-2 rounded-full ${
             currentPage === 1
               ? 'opacity-50 cursor-not-allowed'
-              : 'hover:bg-purple-500/20'
+              : 'hover:bg-primary/20'
           }`}
         >
-          <ChevronLeft className='text-purple-400' />
+          <ChevronLeft className='rtl:-scale-x-100 text-primary' />
         </button>
 
         {Array.from({ length: totalPages }).map((_, index) => (
@@ -30,8 +30,8 @@ const Pagination = ({ currentPage, totalPages, paginate }: PaginationProps) => {
                                                         ${
                                                           currentPage ===
                                                           index + 1
-                                                            ? 'bg-purple-600 text-white'
-                                                            : 'text-purple-400 hover:bg-purple-500/20'
+                                                            ? 'bg-primary text-primary-foreground'
+                                                            : 'text-primary hover:bg-primary/20'
                                                         } `}
           >
             {index + 1}
@@ -44,10 +44,10 @@ const Pagination = ({ currentPage, totalPages, paginate }: PaginationProps) => {
           className={`p-2 rounded-full ${
             currentPage === totalPages
               ? 'opacity-50 cursor-not-allowed'
-              : 'hover:bg-purple-500/20'
+              : 'hover:bg-primary/20'
           } `}
         >
-          <ChevronRight className='text-purple-400' />
+          <ChevronRight className='rtl:-scale-x-100 text-primary' />
         </button>
       </nav>
     </div>

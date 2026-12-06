@@ -18,7 +18,7 @@ const badgeVariants = cva(
         outline:
           "text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",       
         success: "border-transparent bg-green-500 text-white [a&]:hover:bg-green-500/90", // أضفت هذا
-        warning: "border-transparent bg-yellow-500 text-white [a&]:hover:bg-yellow-500/90" // أضفت هذا
+        warning: "border-transparent bg-amber-500 text-amber-950 [a&]:hover:bg-amber-500/90" // أضفت هذا
       },
     },
     defaultVariants: {

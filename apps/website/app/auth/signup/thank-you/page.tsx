@@ -35,7 +35,7 @@ export default function HostThankYouPage() {
         </p>
 
         <Link href='/'>
-          <Button className='bg-white text-purple-700 hover:bg-gray-200 transition font-semibold'>
+          <Button className='bg-card text-primary hover:bg-muted transition font-semibold'>
             {t('thankYou.backToHome', 'Back to Home')}
           </Button>
         </Link>
