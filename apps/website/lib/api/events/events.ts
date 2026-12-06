@@ -39,6 +39,10 @@ interface FetchEventsParams {
   role?: 'admin' | 'host' | 'user' | 'public';
   toast?: ToastFn;
   setLoading?: (val: boolean) => void;
+  /** Public listing only: server-side search & filters (see GET /events). */
+  search?: string;
+  category?: string;
+  price?: 'free' | 'paid';
 }
 
 /**
@@ -52,6 +56,9 @@ export const fetchEvents = async ({
   role = 'public',
   toast,
   setLoading,
+  search,
+  category,
+  price,
 }: FetchEventsParams) => {
   if (setLoading) setLoading(true);
 
@@ -84,22 +91,23 @@ export const fetchEvents = async ({
       break;
   }
 
+  const params = new URLSearchParams({
+    page: String(currentPage),
+    perPage: String(eventsPerPage),
+    type: filterType,
+  });
+  if (search?.trim()) params.set('search', search.trim());
+  if (category) params.set('category', category);
+  if (price) params.set('price', price);
+
   try {
-    const data = await get<{ events: any; totalItems?: number; totalPages?: number }>(
-      `${endpoint}?page=${currentPage}&perPage=${eventsPerPage}&type=${filterType}`,
+    const data = await get<{ events: EventCategory[]; totalItems?: number; totalPages?: number }>(
+      `${endpoint}?${params.toString()}`,
       { token }
     );
 
-    // معالجة إضافية لو المستخدم (لتحديث حالة التسجيل من localStorage)
-    const updatedEvents = data.events?.map((event: EventCategory) => ({
-      ...event,
-      isRegistered:
-        typeof window !== 'undefined' &&
-        localStorage.getItem(`registered_${event._id}`) === 'true',
-    }));
-
     return {
-      events: updatedEvents || data.events || [],
+      events: data.events || [],
       totalItems: data.totalItems || 0,
       totalPages:
         data.totalPages || Math.ceil((data.totalItems || 0) / eventsPerPage),

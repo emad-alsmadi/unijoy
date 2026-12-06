@@ -11,13 +11,15 @@ import { Button } from './button';
 import { useAuth } from '@/context/AuthContext';
 import RegisterConfirmationDialog from '@/components/dialog/RegisterConfirmationDialog';
 import UnregisterConfirmationDialog from '@/components/dialog/UnregisterConfirmationDialog';
-import { API_BASE_URL } from '@/lib/api/base';
+import { registerForEvent, unregisterFromEvent } from '@/lib/api/registrations';
+import { useI18n } from '@/context/I18nContext';
 
 const UpcomingEvents = ({
   initialEvents,
 }: {
   initialEvents?: EventCategory[];
 }) => {
+  const { t } = useI18n();
   const [events, setEvents] = useState<EventCategory[]>(initialEvents || []);
 
   const { userRole } = useAuth();
@@ -30,24 +32,27 @@ const UpcomingEvents = ({
     null,
   );
 
+  // Mark the events the signed-in user is registered for (source of truth: the API, not localStorage).
+  const withRegistrationState = async (list: EventCategory[]) => {
+    if (!token || userRole !== 'user') return list;
+    try {
+      const res = await get<{ user: { registeredEvents?: string[] } }>('/profile', { token });
+      const mine = new Set((res.user?.registeredEvents || []).map(String));
+      return list.map((event) => ({ ...event, isRegistered: mine.has(String(event._id)) }));
+    } catch {
+      return list;
+    }
+  };
+
   const fetchEvents = async () => {
     setLoading(true);
     try {
-      const response = await get('/events', { token });
-      const data = response as any;
-      // تحديث isRegistered من localStorage
-      const updatedEvents = data.events.map((event: EventCategory) => ({
-        ...event,
-        isRegistered:
-          localStorage.getItem(`registered_${event._id}`) === 'true',
-      }));
-
-      setEvents(updatedEvents);
+      const data = await get<{ events: EventCategory[] }>('/events?type=upcoming', { token });
+      setEvents(await withRegistrationState(data.events || []));
     } catch (error: any) {
-      // Handle connection errors or unexpected errors.
       toast({
-        title: 'Error',
-        description: error?.message || 'An unexpected error occurred.',
+        title: t('common.error', 'Error'),
+        description: error?.message || t('common.unexpectedError', 'An unexpected error occurred.'),
         className: 'bg-red-600 text-white border-0',
       });
     } finally {
@@ -58,94 +63,62 @@ const UpcomingEvents = ({
   useEffect(() => {
     if (!initialEvents || initialEvents.length === 0) {
       fetchEvents();
+    } else {
+      withRegistrationState(initialEvents).then(setEvents);
     }
-  }, [token]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, userRole]);
+
   const RegisterUser = async () => {
     if (!selectedEvent) return;
-    try {
-      const res = await fetch(
-        `${API_BASE_URL}/users/me/events/${selectedEvent._id}/register`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        },
-      );
-      const data = await res.json();
-      toast({
-        title: 'Registration successful',
-        description: data?.message || 'An unexpected error occurred.',
-        className: 'bg-green-500 text-white border-0',
-      });
-      if (res.ok) {
-        localStorage.setItem(`registered_${selectedEvent._id}`, 'true');
-        setEvents((prev) =>
-          prev.map((e) =>
-            e._id === selectedEvent._id ? { ...e, isRegistered: true } : e,
-          ),
-        );
-
-        console.log('data url ', data.url);
-        // Status events paid
-        if (selectedEvent.price !== 0) {
-          window.location.href = data.url;
-        }
-      }
-    } catch (error: any) {
-      toast({
-        title: 'Error',
-        description: error?.message || 'An unexpected error occurred.',
-        className: 'bg-red-500 text-white border-0',
-      });
-    }
-
+    const event = selectedEvent;
     setIsRegisterModalOpen(false);
     setSelectedEvent(null);
-  };
-  const UnregisterUser = async () => {
-    if (!selectedEvent) return;
-
     try {
-      const res = await fetch(
-        `${API_BASE_URL}/users/me/events/${selectedEvent._id}/unregister`,
-        {
-          method: 'DELETE',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        },
-      );
-
-      const data = await res.json();
+      const data = await registerForEvent(String(event._id), token);
+      if (data?.url) {
+        window.location.href = data.url; // paid: the seat is granted after payment
+        return;
+      }
       toast({
-        title: 'Unregistration successful',
-        description: data?.message || 'An unexpected error occurred.',
+        title: t('events.registerSuccessTitle', 'Registration successful'),
+        description: data?.message || t('upcoming.youAreRegistered', 'You are registered.'),
         className: 'bg-green-500 text-white border-0',
       });
-
-      localStorage.removeItem(`registered_${selectedEvent._id}`);
-      setEvents((prev) =>
-        prev.map((e) =>
-          e._id === selectedEvent._id ? { ...e, isRegistered: false } : e,
-        ),
-      );
+      setEvents((prev) => prev.map((e) => (e._id === event._id ? { ...e, isRegistered: true } : e)));
     } catch (error: any) {
       toast({
-        title: 'Error',
-        description: error?.message || 'An unexpected error occurred.',
+        title: t('common.error', 'Error'),
+        description: error?.message || t('common.unexpectedError', 'An unexpected error occurred.'),
         className: 'bg-red-500 text-white border-0',
       });
     }
+  };
 
+  const UnregisterUser = async () => {
+    if (!selectedEvent) return;
+    const event = selectedEvent;
     setIsUnregisterModalOpen(false);
     setSelectedEvent(null);
+    try {
+      const data = await unregisterFromEvent(String(event._id), token);
+      toast({
+        title: t('events.unregisterSuccessTitle', 'Unregistration successful'),
+        description: data?.message || t('upcoming.registrationCancelled', 'Your registration was cancelled.'),
+        className: 'bg-green-500 text-white border-0',
+      });
+      setEvents((prev) => prev.map((e) => (e._id === event._id ? { ...e, isRegistered: false } : e)));
+    } catch (error: any) {
+      toast({
+        title: t('common.error', 'Error'),
+        description: error?.message || t('common.unexpectedError', 'An unexpected error occurred.'),
+        className: 'bg-red-500 text-white border-0',
+      });
+    }
   };
 
   return (
-    <section className='relative py-16 bg-gray-50'>
+    <section className='relative py-16 bg-muted/60'>
       <div className='absolute inset-x-0 -top-[1px]'>
         <svg
           viewBox='0 0 1440 80'
@@ -160,8 +133,8 @@ const UpcomingEvents = ({
       <div className='container mx-auto px-4'>
         {/* The title and filter buttons  */}
         <div className='flex flex-col md:flex-row justify-between items-center mb-8'>
-          <h2 className='text-3xl font-extrabold tracking-tight text-gray-900 mb-4 md:mb-0'>
-            Upcoming Events
+          <h2 className='text-3xl font-extrabold tracking-tight text-foreground mb-4 md:mb-0'>
+            {t('upcoming.title', 'Upcoming Events')}
           </h2>
         </div>
 
@@ -208,7 +181,7 @@ const UpcomingEvents = ({
             </AnimatePresence>
           </motion.div>
         ) : (
-          <div className='text-xl font-bold'>No events found</div>
+          <div className='text-xl font-bold'>{t('common.noEventsFound', 'No events found')}</div>
         )}
         {/* زر عرض الكل */}
         <div className='text-center'>
@@ -217,7 +190,7 @@ const UpcomingEvents = ({
             whileTap={{ scale: 0.95 }}
             className='bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-6 py-3 rounded-full text-sm font-medium shadow-md'
           >
-            <Link href='/events'>See All Events</Link>
+            <Link href='/events'>{t('common.seeAllEvents', 'See All Events')}</Link>
           </motion.button>
         </div>
       </div>

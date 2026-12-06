@@ -24,7 +24,7 @@ import { useI18n } from '@/context/I18nContext';
 const EventCard = dynamic(() => import('@/components/ui/EventCard'), {
   ssr: false,
   loading: () => (
-    <div className='h-64 rounded-xl bg-purple-100/40 animate-pulse' />
+    <div className='h-64 rounded-xl bg-primary/10 animate-pulse' />
   ),
 });
 const Pagination = dynamic(() => import('@/components/ui/pagination'), {
@@ -125,14 +125,7 @@ export default function UserEventsClient({
 
   useEffect(() => {
     if (data) {
-      setEvents(
-        (data.events || []).map((event: EventCategory) => ({
-          ...event,
-          isRegistered:
-            typeof window !== 'undefined' &&
-            localStorage.getItem(`registered_${event._id}`) === 'true',
-        })),
-      );
+      setEvents(data.events || []);
       setTotalPages(data.totalPages || 0);
       setTotalItems(data.totalItems || 0);
     }
@@ -160,13 +153,9 @@ export default function UserEventsClient({
         description: data?.message || t('events.registered', 'Registered.'),
         className: 'bg-green-500 text-white border-0',
       });
-      localStorage.setItem(`registered_${eventId}`, 'true');
-      setEvents((prev) =>
-        prev.map((e) => (e._id === eventId ? { ...e, isRegistered: true } : e)),
-      );
-      const price = events.find((e) => e._id === eventId)?.price;
-      if (data.url && data.url.length && price !== 0) {
-        window.location.href = data.url;
+      if (data?.url) {
+        window.location.href = data.url; // paid: continue on Stripe Checkout
+        return;
       }
       setIsRegisterModalOpen(false);
       setSelectedEvent(null);
@@ -192,12 +181,8 @@ export default function UserEventsClient({
         description: data?.message || t('events.unregistered', 'Unregistered.'),
         className: 'bg-green-500 text-white border-0',
       });
-      localStorage.removeItem(`registered_${eventId}`);
-      setEvents((prev) =>
-        prev.map((e) =>
-          e._id === eventId ? { ...e, isRegistered: false } : e,
-        ),
-      );
+      // The event leaves "my events" once unregistered.
+      setEvents((prev) => prev.filter((e) => e._id !== eventId));
       setIsUnregisterModalOpen(false);
       setSelectedEvent(null);
       queryClient.invalidateQueries({ queryKey: ['events', 'user'] });
@@ -229,17 +214,17 @@ export default function UserEventsClient({
 
   return (
     <section className='px-12 py-12'>
-      <h1 className='text-2xl font-bold mb-6 text-center text-purple-800'>
+      <h1 className='text-2xl font-bold mb-6 text-center text-primary'>
         {t('userEvents.myBookedEvents', '🎉 My Booked Events')}
       </h1>
       <div className='flex flex-col md:flex-row gap-4 justify-between items-center mb-6'>
         <div className='relative w-full md:w-1/3 my-6'>
-          <div className='absolute inset-y-0 left-0 pl-3 py-3 flex items-center pointer-events-none'>
-            <Search className='h-5 w-5 text-purple-400' />
+          <div className='absolute inset-y-0 start-0 ps-3 py-3 flex items-center pointer-events-none'>
+            <Search className='h-5 w-5 text-primary' />
           </div>
           <Input
             placeholder={t('hostDashboard.searchEvents', 'Search events...')}
-            className='pl-10 pr-4 py-2 rounded-full border border-purple-300 focus:ring-2 focus:ring-purple-500 focus:border-transparent w-full'
+            className='ps-10 pe-4 py-2 rounded-full border border-primary/40 focus:ring-2 focus:ring-primary focus:border-transparent w-full'
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
@@ -258,8 +243,8 @@ export default function UserEventsClient({
                 onClick={() => setActiveFilter(filterKey)}
                 className={`flex items-center gap-2 px-4 py-2 rounded-full transition-colors ${
                   isActive
-                    ? 'bg-purple-600 text-white'
-                    : 'bg-gray-200 text-purple-700 hover:bg-purple-100'
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-muted text-primary hover:bg-primary/10'
                 }`}
               >
                 <Icon size={18} /> {t(`events.filter_${filterKey}`, label)}
@@ -276,8 +261,8 @@ export default function UserEventsClient({
             }}
             className={`flex items-center gap-2 px-4 py-2 rounded-full transition-colors ${
               isFree
-                ? 'bg-purple-600 text-white'
-                : 'bg-gray-200 text-purple-700 hover:bg-purple-100'
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-muted text-primary hover:bg-primary/10'
             }`}
           >
             <Gift size={18} />
@@ -292,8 +277,8 @@ export default function UserEventsClient({
             }}
             className={`flex items-center gap-2 px-4 py-2 rounded-full transition-colors ${
               isPrice
-                ? 'bg-purple-600 text-white'
-                : 'bg-gray-200 text-purple-700 hover:bg-purple-100'
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-muted text-primary hover:bg-primary/10'
             }`}
           >
             <DollarSign size={18} />
@@ -335,28 +320,19 @@ export default function UserEventsClient({
                   className='transition-all duration-300 group-hover:shadow-xl group-hover:shadow-purple-500/20 group-hover:border-cyan-400/30'
                   footer={
                     <div className='flex items-center gap-3'>
+                      {/* Every event on this page comes from /users/me/registered-events. */}
                       <Button
                         variant='outline'
-                        className={`flex items-center gap-2 text-white ${
-                          localStorage.getItem(`registered_${event._id}`)
-                            ? 'bg-red-600'
-                            : 'bg-purple-500'
-                        }`}
+                        className='flex items-center gap-2 text-white bg-red-600'
                         onClick={() => {
                           setSelectedEvent(event);
-                          if (localStorage.getItem(`registered_${event._id}`)) {
-                            setIsUnregisterModalOpen(true);
-                          } else {
-                            setIsRegisterModalOpen(true);
-                          }
+                          setIsUnregisterModalOpen(true);
                         }}
                       >
-                        {localStorage.getItem(`registered_${event._id}`)
-                          ? t('events.unregister', 'Unregister')
-                          : t('events.register', 'Register')}
+                        {t('events.unregister', 'Unregister')}
                       </Button>
                       {typeof event.price === 'number' && (
-                        <span className='bg-purple-50 text-purple-800 font-medium px-3 py-1 rounded-full text-sm shadow-sm'>
+                        <span className='bg-primary/10 text-primary font-medium px-3 py-1 rounded-full text-sm shadow-sm'>
                           {event.price === 0 ? t('events.freeLabel', 'FREE') : `${event.price} UE`}
                         </span>
                       )}
