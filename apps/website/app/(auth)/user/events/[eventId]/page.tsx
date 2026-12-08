@@ -6,7 +6,6 @@ import { useToast } from '@/hooks/use-toast';
 import { motion } from 'framer-motion';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { jsPDF } from 'jspdf';
 import {
   CalendarDays,
   MapPin,
