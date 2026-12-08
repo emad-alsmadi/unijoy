@@ -5,7 +5,7 @@ import { Plus, Gift, DollarSign } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { EventCategory } from '@/types';
 import Link from 'next/link';
-import { jsPDF } from 'jspdf';
+import { downloadEventReport } from '@/lib/api/invoices';
 import { useDebounce } from 'use-debounce';
 import { useAuth } from '@/context/AuthContext';
 import dynamic from 'next/dynamic';
@@ -24,6 +24,7 @@ import {
 } from '@tanstack/react-query';
 import { del } from '@/lib/api/base';
 import { useI18n } from '@/context/I18nContext';
+import { useFormat } from '@/hooks/useFormat';
 
 const Loading = dynamic(
   () => import('@/components/ui/Loading').then((m) => m.Loading),
@@ -65,6 +66,7 @@ export default function HostEventsClient({
   const { toast } = useToast();
   const { token } = useAuth();
   const { t } = useI18n();
+  const fmt = useFormat();
   const [events, setEvents] = useState<EventCategory[]>(initialEvents || []);
   const [activeFilter, setActiveFilter] = useState<
     'all' | 'upcoming' | 'past' | 'pending' | 'approved' | 'rejected'
@@ -136,10 +138,9 @@ export default function HostEventsClient({
     return entries.map(([ym, count]) => {
       const [y, m] = ym.split('-');
       const date = new Date(Number(y), Number(m) - 1, 1);
-      const label = date.toLocaleString(undefined, { month: 'short' });
-      return { label, value: count };
+      return { label: fmt.month(date), value: count };
     });
-  }, [events]);
+  }, [events, fmt]);
 
   const currentEvents = (events || [])?.filter((event) => {
     const matchesSearch = event.title
@@ -217,19 +218,18 @@ export default function HostEventsClient({
     },
   });
 
-  const generateReport = (event: EventCategory) => {
-    const doc = new jsPDF();
-    doc.setFontSize(16);
-    doc.text('Booking Invoice', 20, 20);
-    doc.setFontSize(12);
-    doc.text(`Student Name: Test User`, 20, 40);
-    doc.text(`Student Email: test@example.com`, 20, 50);
-    doc.text(`Event Name: ${event.title}`, 20, 70);
-    doc.text(`Location: ${event.location}`, 20, 80);
-    doc.text(`Date: ${new Date(event.date).toLocaleDateString()}`, 20, 90);
-    doc.text(`Registered: #${event.isRegistered}`, 20, 110);
-    doc.text('Thank you for booking with us!', 20, 130);
-    doc.save(`Invoice-${event.title}.pdf`);
+  // Real event report from the API (attendees, hall, revenue). It replaces a
+  // client-side "invoice" that printed hard-coded placeholder student data.
+  const generateReport = async (event: EventCategory) => {
+    try {
+      await downloadEventReport(String(event._id), token);
+    } catch (err: any) {
+      toast({
+        title: t('events.errorTitle', 'Error'),
+        description: err?.message || t('events.unexpectedError', 'An unexpected error occurred.'),
+        variant: 'destructive',
+      });
+    }
   };
 
   const handleDelete = async () => {

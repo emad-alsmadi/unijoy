@@ -300,7 +300,7 @@
   "actionMenu": {
     "manage": "إدارة",
     "changeStatus": "تغيير الحالة",
-    "downloadInvoice": "تنزيل الفاتورة"
+    "downloadInvoice": "تنزيل تقرير الفعالية"
   },
   "userEvents": {
     "myBookedEvents": "🎉 فعالياتي المحجوزة"
@@ -333,7 +333,7 @@
     "approve": "موافقة",
     "reject": "رفض",
     "changeStatus": "تغيير الحالة",
-    "downloadInvoice": "تنزيل الفاتورة",
+    "downloadInvoice": "تنزيل تقرير الفعالية",
     "eventImage": "صورة الفعالية",
     "status_approved": "مقبولة",
     "status_pending": "قيد الانتظار",

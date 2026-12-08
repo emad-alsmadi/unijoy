@@ -300,7 +300,7 @@
   "actionMenu": {
     "manage": "Manage",
     "changeStatus": "Change Status",
-    "downloadInvoice": "Download Invoice"
+    "downloadInvoice": "Download event report"
   },
   "userEvents": {
     "myBookedEvents": "🎉 My Booked Events"
@@ -333,7 +333,7 @@
     "approve": "Approve",
     "reject": "Reject",
     "changeStatus": "Change status",
-    "downloadInvoice": "Download invoice",
+    "downloadInvoice": "Download event report",
     "eventImage": "Event image",
     "status_approved": "APPROVED",
     "status_pending": "PENDING",
