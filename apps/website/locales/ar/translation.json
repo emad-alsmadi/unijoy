@@ -204,6 +204,26 @@
     "cameraStop": "إيقاف الكاميرا",
     "notATicket": "رمز QR هذا ليس تذكرة UniJoy."
   },
+  "invoice": {
+    "view": "عرض الفاتورة",
+    "back": "العودة إلى الفعالية",
+    "print": "طباعة / حفظ كملف PDF",
+    "loadError": "تعذّر تحميل الفاتورة.",
+    "title": "فاتورة",
+    "paid": "مدفوعة",
+    "refunded": "مُستردّة",
+    "billedTo": "صادرة إلى",
+    "event": "الفعالية",
+    "organizer": "المنظّم: {name}",
+    "description": "الوصف",
+    "quantity": "الكمية",
+    "unitPrice": "سعر الوحدة",
+    "amount": "المبلغ",
+    "ticketFor": "تذكرة: {title}",
+    "total": "الإجمالي",
+    "paymentReference": "مرجع الدفع: {reference}",
+    "refundedNote": "تم استرداد هذا المبلغ إلى وسيلة الدفع الأصلية."
+  },
   "qrScanner": {
     "starting": "جارٍ تشغيل الكاميرا…",
     "aim": "وجّه الكاميرا نحو رمز QR في التذكرة",

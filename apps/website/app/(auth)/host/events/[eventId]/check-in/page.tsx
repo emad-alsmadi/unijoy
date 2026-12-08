@@ -55,7 +55,10 @@ export default function CheckInPage() {
   });
 
   const time = (value: string) =>
-    new Intl.DateTimeFormat(language === 'ar' ? 'ar' : 'en', { timeStyle: 'short' }).format(new Date(value));
+    new Intl.DateTimeFormat(language === 'ar' ? 'ar-u-nu-latn-ca-gregory' : 'en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+    }).format(new Date(value));
 
   // Shared by manual entry and the camera. The ref blocks overlapping requests
   // (the camera can read a code again before React re-renders).

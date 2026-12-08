@@ -482,117 +482,6 @@ const getSingleApprovedEvent = async (eventId) => {
   return event;
 };
 
-/**
- * Generate invoice for event registration
- * @param {string} eventId - Event ID
- * @param {string} userId - User ID
- * @param {string} userRole - User role (must be 'user')
- * @returns {Promise<Object>} - Invoice generation result
- */
-const generateInvoice = async (eventId, userId, userRole) => {
-  if (userRole !== 'user') {
-    const error = new Error(
-      'Only users can generate invoices for event registrations.'
-    );
-    error.statusCode = 403;
-    throw error;
-  }
-
-  const event = await Event.findOne({ _id: eventId, status: 'approved' });
-
-  if (!event) {
-    const error = new Error('Event not found or not approved');
-    error.statusCode = 404;
-    throw error;
-  }
-
-  // Check if user is registered for this event
-  const user = await User.findById(userId);
-  const isRegistered = event.registeredUsers?.includes(userId);
-
-  if (!isRegistered) {
-    const error = new Error('You are not registered for this event.');
-    error.statusCode = 403;
-    throw error;
-  }
-
-  // If price is free, no invoice available
-  if (!event.price || event.price === 0) {
-    const error = new Error('This is a free event. No invoice available.');
-    error.statusCode = 400;
-    throw error;
-  }
-
-  // Find the corresponding payment
-  const payment = await Payment.findOne({
-    user: userId,
-    event: eventId,
-    status: 'completed',
-  });
-
-  if (!payment) {
-    const error = new Error('Payment not found.');
-    error.statusCode = 404;
-    throw error;
-  }
-
-  // Generate PDF invoice
-  const invoiceName = `invoice-${eventId}-${userId}.pdf`;
-  const invoicePath = `data/invoices/${invoiceName}`;
-
-  const PDFDocument = require('pdfkit');
-  const fs = require('fs');
-  const path = require('path');
-
-  // Ensure invoices directory exists
-  const invoiceDir = path.join('data', 'invoices');
-  if (!fs.existsSync(invoiceDir)) {
-    fs.mkdirSync(invoiceDir, { recursive: true });
-  }
-
-  const pdfDoc = new PDFDocument();
-  const writeStream = fs.createWriteStream(invoicePath);
-
-  pdfDoc.pipe(writeStream);
-  pdfDoc.pipe(process.stdout); // Also output to console for debugging
-
-  pdfDoc.fontSize(20).text('Event Invoice', { underline: true });
-  pdfDoc.moveDown();
-  pdfDoc.fontSize(14).text(`Event: ${event.title}`);
-  pdfDoc.text(`Date: ${new Date(event.date).toLocaleString()}`);
-  pdfDoc.text(`Price: $${(event.price / 100).toFixed(2)}`);
-  pdfDoc.moveDown();
-
-  // Host/Admin Info
-  if (event.host) {
-    pdfDoc.text(`Created By: ${event.host.name}`);
-    pdfDoc.text(`Email: ${event.host.email}`);
-    pdfDoc.text(`Role: ${event.host.role}`);
-
-    if (
-      event.host.role === 'host' &&
-      event.host.hostCategory &&
-      event.host.hostCategory.name
-    ) {
-      pdfDoc.text(`Organization: ${event.host.hostCategory.name}`);
-    }
-
-    pdfDoc.moveDown();
-  }
-
-  // Payment Info
-  pdfDoc.text(`Payment ID: ${payment._id}`);
-  pdfDoc.text(`Stripe Payment Intent: ${payment.stripePaymentIntentId}`);
-  pdfDoc.text(`Amount Paid: $${(payment.amount / 100).toFixed(2)}`);
-  pdfDoc.text(`Status: ${payment.status}`);
-  pdfDoc.text(`Date: ${new Date(payment.createdAt).toLocaleString()}`);
-
-  pdfDoc.end();
-
-  // Return success (file is already written to disk)
-  return { message: 'Invoice generated successfully', invoiceName, path: invoicePath };
-};
-
 module.exports = {
   createEvent,
   getHostEvents,
@@ -601,6 +490,5 @@ module.exports = {
   deleteEvent,
   getAllApprovedEvents,
   getSingleApprovedEvent,
-  generateInvoice,
   getDefaultImageUrl,
 };

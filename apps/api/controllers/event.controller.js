@@ -7,6 +7,7 @@ const { validationResult } = require('express-validator');
 const ImageUploadService = require('../services/imageUploadService');
 const eventService = require('../services/eventService');
 const ticketService = require('../services/ticketService');
+const invoiceService = require('../services/invoiceService');
 const { checkReservationConflict } = require('../util/conflictChecker');
 
 const stripe = process.env.STRIPE_SECRET_KEY
@@ -375,47 +376,35 @@ exports.getSingleApprovedEvent = (req, res, next) => {
  * @param {string} req.params.eventId - Event ID
  * @returns {object} - Invoice generation status
  */
-exports.getInvoice = (req, res, next) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) {
-    const error = new Error('Validation failed');
-    error.statusCode = 422;
-    error.data = errors.array();
-    return next(error);
+exports.getInvoice = async (req, res, next) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      const error = new Error('Validation failed');
+      error.statusCode = 422;
+      error.data = errors.array();
+      throw error;
+    }
+    if (req.userRole !== 'user') {
+      const error = new Error('Only users have invoices for event registrations.');
+      error.statusCode = 403;
+      throw error;
+    }
+
+    const invoice = await invoiceService.getInvoice(req.params.eventId, req.userId);
+    const pdf = await invoiceService.renderInvoicePdf(invoice);
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Length', pdf.length);
+    res.setHeader('Content-Disposition', `inline; filename="${invoice.invoiceNumber}.pdf"`);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.end(pdf);
+  } catch (err) {
+    if (!err.statusCode) err.statusCode = 500;
+    next(err);
   }
-
-  eventService
-    .generateInvoice(req.params.eventId, req.userId, req.userRole)
-    .then((result) => {
-      if (result.message.includes('Invoice generated')) {
-        // Read the generated PDF file and send it
-        const path = require('path');
-        const fs = require('fs');
-        const invoicePath = path.join('data', 'invoices', result.invoiceName);
-
-        if (fs.existsSync(invoicePath)) {
-          res.setHeader('Content-Type', 'application/pdf');
-          res.setHeader(
-            'Content-Disposition',
-            `inline; filename="${result.invoiceName}"`
-          );
-          res.sendFile(invoicePath);
-        } else {
-          const error = new Error('Invoice file not found');
-          error.statusCode = 500;
-          throw error;
-        }
-      } else {
-        res.status(result.statusCode || 500).json(result);
-      }
-    })
-    .catch((err) => {
-      if (!err.statusCode) {
-        err.statusCode = 500;
-      }
-      next(err);
-    });
 };
+
 /**
  * POST /host/events/:eventId/check-in   body: { code }
  * Host (of this event) or admin checks a ticket in at the door. A ticket works once.

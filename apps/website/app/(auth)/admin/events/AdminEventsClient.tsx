@@ -22,6 +22,7 @@ import {
   keepPreviousData,
 } from '@tanstack/react-query';
 import { del } from '@/lib/api/base';
+import { downloadEventReport } from '@/lib/api/invoices';
 import { fetchAdminStats } from '@/lib/api/adminStats';
 import {
   Calendar,
@@ -70,6 +71,7 @@ import { StatCard } from '@/components/ui/StatCard';
 import NotFound from '@/components/ui/NotFound';
 import { Loading } from '@/components/ui/Loading';
 import { useI18n } from '@/context/I18nContext';
+import { useFormat } from '@/hooks/useFormat';
 
 export default function AdminEventsClient({
   initialEvents,
@@ -87,6 +89,7 @@ export default function AdminEventsClient({
   initialToken?: string;
 }) {
   const { t } = useI18n();
+  const fmt = useFormat();
   const { toast } = useToast();
   const { token } = useAuth();
   const queryClient = useQueryClient();
@@ -248,10 +251,9 @@ export default function AdminEventsClient({
     return entries.map(([ym, count]) => {
       const [y, m] = ym.split('-');
       const date = new Date(Number(y), Number(m) - 1, 1);
-      const label = date.toLocaleString(undefined, { month: 'short' });
-      return { label, value: count };
+      return { label: fmt.month(date), value: count };
     });
-  }, [events]);
+  }, [events, fmt]);
 
   if (isLoading) {
     return <Loading />;
@@ -463,7 +465,14 @@ export default function AdminEventsClient({
                     }}
                     onDelete={() => onDelete(event)}
                     onDownloadInvoice={() => {
-                      /* kept same API from original page */
+                      // Event report PDF (admins may download it for any event).
+                      downloadEventReport(String(event._id), token).catch((err: any) =>
+                        toast({
+                          title: t('events.errorTitle', 'Error'),
+                          description: err?.message || t('events.unexpectedError', 'An unexpected error occurred.'),
+                          variant: 'destructive',
+                        }),
+                      );
                     }}
                   />
                 </motion.div>

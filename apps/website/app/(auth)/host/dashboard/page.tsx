@@ -49,6 +49,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { API_BASE_URL } from '@/lib/api/base';
 import { useI18n } from '@/context/I18nContext';
+import { useFormat } from '@/hooks/useFormat';
 
 // تعريفات الحركات
 const containerVariants = {
@@ -94,6 +95,7 @@ const HostDashboard = () => {
   const { token } = useAuth();
   const { toast } = useToast();
   const { t } = useI18n();
+  const fmt = useFormat();
   const [flag, setFlag] = useState(false);
   const [events, setEvents] = useState<EventCategory[]>([]);
   const [date, setDate] = useState<Date | undefined>(new Date());
@@ -490,7 +492,7 @@ const HostDashboard = () => {
                       {/* التاريخ والموقع */}
                       <div className='flex items-center gap-2 text-sm text-white'>
                         <Calendar className='h-4 w-4' />
-                        <span>{event.date}</span>
+                        <span>{fmt.date(event.date)}</span>
                         <span>{event.time}</span>
                       </div>
                       <div className='flex items-center gap-2 text-sm text-white'>

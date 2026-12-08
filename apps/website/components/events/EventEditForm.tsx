@@ -42,6 +42,7 @@ import { eventUpdateSchema } from '@/lib/validation/eventSchema';
 import { updateEvent, updateEventMultipart } from '@/lib/api/events';
 import { ImageUploadComponent } from '@/components/ui/ImageUploadComponent';
 import { useI18n } from '@/context/I18nContext';
+import { useFormat } from '@/hooks/useFormat';
 
 export default function EventEditForm({
   initialEvent,
@@ -53,6 +54,7 @@ export default function EventEditForm({
   const { token } = useAuth();
   const { toast } = useToast();
   const { t } = useI18n();
+  const { dateFnsLocale } = useFormat();
   const [loading, setLoading] = useState(false);
   const [categories, setCategories] = useState<HostCategory[]>([]);
   const [halls, setHalls] = useState<HallType[]>([]);
@@ -234,7 +236,7 @@ export default function EventEditForm({
                                     )}
                                   >
                                     {field.value ? (
-                                      format(field.value as any, 'PPP')
+                                      format(field.value as any, 'PPP', { locale: dateFnsLocale })
                                     ) : (
                                       <span>{t('eventEditForm.pickDate', 'Pick a date')}</span>
                                     )}
@@ -320,7 +322,7 @@ export default function EventEditForm({
                                 )}
                               >
                                 {field.value ? (
-                                  format(field.value as any, 'PPP')
+                                  format(field.value as any, 'PPP', { locale: dateFnsLocale })
                                 ) : (
                                   <span>{t('eventEditForm.pickDate', 'Pick a date')}</span>
                                 )}
@@ -371,7 +373,7 @@ export default function EventEditForm({
                                 )}
                               >
                                 {field.value ? (
-                                  format(field.value as any, 'PPP')
+                                  format(field.value as any, 'PPP', { locale: dateFnsLocale })
                                 ) : (
                                   <span>{t('eventEditForm.pickDate', 'Pick a date')}</span>
                                 )}
@@ -537,7 +539,7 @@ export default function EventEditForm({
                     {(() => {
                       const d = form.watch('date') as any;
                       if (!d) return '-';
-                      return typeof d === 'string' ? d : format(d, 'PPP');
+                      return typeof d === 'string' ? d : format(d, 'PPP', { locale: dateFnsLocale });
                     })()}
                   </p>
                 </div>

@@ -2,6 +2,7 @@ const PDFDocument = require('pdfkit');
 const Event = require('../models/Event');
 const Payment = require('../models/Payment');
 const HallReservation = require('../models/HallReservation');
+const { formatAmount } = require('../services/invoiceService');
 
 exports.generateEventReport = async (req, res, next) => {
   const eventId = req.params.eventId;
@@ -59,8 +60,8 @@ exports.generateEventReport = async (req, res, next) => {
     doc.text(`Date: ${event.date}`);
     doc.text(`Time: ${event.time}`);
     doc.text(`Location: ${event.location}`);
-    doc.text(`Price: ${event.price || 'Free'}`);
-    doc.text(`Category: ${event.category.name}`);
+    doc.text(`Price: ${event.price ? `$${formatAmount(event.price)}` : 'Free'}`);
+    doc.text(`Category: ${event.category?.name || '-'}`);
     doc.text(`Host: ${event.host.name} (${event.host.email})`);
     doc.text(`Capacity: ${event.capacity}`);
     doc.moveDown();
@@ -83,7 +84,8 @@ exports.generateEventReport = async (req, res, next) => {
     doc.moveDown();
 
     doc.fontSize(14).text('Payment Summary:', { underline: true });
-    doc.fontSize(12).text(`Total Revenue: $${(totalRevenue / 100).toFixed(2)}`);
+    // Payment amounts are stored in dollars (see Payment model): no division by 100.
+    doc.fontSize(12).text(`Total Revenue: $${formatAmount(totalRevenue)}`);
     doc.text(`Completed Payments: ${payments.length}`);
 
     doc.end(); // Finalize the document

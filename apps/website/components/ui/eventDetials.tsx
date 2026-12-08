@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { UserRole } from '@/context/AuthContext';
 import { API_BASE_URL } from '@/lib/api/base';
 import { useI18n } from '@/context/I18nContext';
+import { useFormat } from '@/hooks/useFormat';
 import RegistrationPanel from '@/components/events/RegistrationPanel';
 
 const EventDetails = ({
@@ -30,6 +31,7 @@ const EventDetails = ({
   userRole: UserRole;
 }) => {
   const { t } = useI18n();
+  const fmt = useFormat();
   const src = encodeURI(`${API_BASE_URL}/${event?.image?.replace(/\\/g, '/')}`);
 
   return (
@@ -62,7 +64,7 @@ const EventDetails = ({
                   <li className='flex items-center'>
                     <CalendarDays className='w-4 h-4 me-2' />
                     <span>
-                      {new Date(event.date).toLocaleDateString()} • {event.time}
+                      {fmt.date(event.date)} • {event.time}
                     </span>
                   </li>
                   <li className='flex items-center'>
@@ -157,7 +159,7 @@ const EventDetails = ({
                 <CalendarCheck2 className='w-4 h-4 me-2 text-primary' />
                 <span>
                   {t('eventDetails.starts', 'Starts: {value}', {
-                    value: new Date(event.startDate).toLocaleDateString(),
+                    value: fmt.date(event.startDate),
                   })}
                 </span>
               </div>
@@ -165,18 +167,18 @@ const EventDetails = ({
                 <CalendarCheck2 className='w-4 h-4 me-2 text-primary' />
                 <span>
                   {t('eventDetails.ends', 'Ends: {value}', {
-                    value: new Date(event.endDate).toLocaleDateString(),
+                    value: fmt.date(event.endDate),
                   })}
                 </span>
               </div>
             </div>
             <div className='text-xs text-muted-foreground'>
               {t('eventDetails.createdAt', 'Created at: {value}', {
-                value: new Date(event.createdAt).toLocaleString(),
+                value: fmt.dateTime(event.createdAt),
               })}{' '}
               <br />
               {t('eventDetails.updatedAt', 'Updated at: {value}', {
-                value: new Date(event.updatedAt).toLocaleString(),
+                value: fmt.dateTime(event.updatedAt),
               })}
             </div>
           </div>

@@ -71,6 +71,15 @@ async function call(method, url, { body, token } = {}) {
   return { status: res.status, body: json };
 }
 
+/** Raw request for non-JSON responses (PDFs, ...): returns status, headers and body bytes. */
+async function raw(method, url, { token } = {}) {
+  const res = await fetch(base + url, {
+    method,
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  return { status: res.status, headers: res.headers, bytes: Buffer.from(await res.arrayBuffer()) };
+}
+
 const tokenFor = (user) =>
   jwt.sign({ userId: String(user._id), role: user.role, email: user.email }, process.env.JWT_SECRET);
 
@@ -137,6 +146,7 @@ module.exports = {
   stop,
   reset,
   call,
+  raw,
   tokenFor,
   oid,
   col,

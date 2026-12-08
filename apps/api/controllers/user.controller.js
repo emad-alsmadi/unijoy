@@ -6,6 +6,7 @@ const Payment = require('../models/Payment');
 const paymentService = require('../services/paymentService');
 const ticketService = require('../services/ticketService');
 const waitlistService = require('../services/waitlistService');
+const invoiceService = require('../services/invoiceService');
 const Ticket = require('../models/Ticket');
 
 const FRONTEND_BASE_URL =
@@ -412,6 +413,28 @@ exports.leaveWaitlist = async (req, res, next) => {
     }
     await waitlistService.leave(req.params.eventId, req.userId);
     res.status(200).json({ message: 'You left the waitlist' });
+  } catch (err) {
+    if (!err.statusCode) err.statusCode = 500;
+    next(err);
+  }
+};
+
+/**
+ * GET /users/me/events/:eventId/invoice
+ * Invoice data (JSON) for the website's printable, bilingual invoice page.
+ */
+exports.getMyInvoice = async (req, res, next) => {
+  try {
+    if (req.userRole !== 'user') {
+      throw httpError('Only users have invoices for event registrations', 403);
+    }
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      throw httpError('Validation failed', 422, errors.array());
+    }
+    const invoice = await invoiceService.getInvoice(req.params.eventId, req.userId);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.status(200).json({ invoice });
   } catch (err) {
     if (!err.statusCode) err.statusCode = 500;
     next(err);

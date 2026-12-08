@@ -204,6 +204,26 @@
     "cameraStop": "Stop camera",
     "notATicket": "This QR code is not a UniJoy ticket."
   },
+  "invoice": {
+    "view": "View invoice",
+    "back": "Back to event",
+    "print": "Print / Save as PDF",
+    "loadError": "Could not load the invoice.",
+    "title": "Invoice",
+    "paid": "Paid",
+    "refunded": "Refunded",
+    "billedTo": "Billed to",
+    "event": "Event",
+    "organizer": "Organizer: {name}",
+    "description": "Description",
+    "quantity": "Qty",
+    "unitPrice": "Unit price",
+    "amount": "Amount",
+    "ticketFor": "Ticket: {title}",
+    "total": "Total",
+    "paymentReference": "Payment reference: {reference}",
+    "refundedNote": "This payment has been refunded to the original payment method."
+  },
   "qrScanner": {
     "starting": "Starting camera…",
     "aim": "Point the camera at the ticket QR code",

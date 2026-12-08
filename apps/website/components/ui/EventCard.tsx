@@ -20,6 +20,7 @@ import { ActionMenu } from './ActionMenu';
 import { API_BASE_URL } from '@/lib/api/base';
 import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
+import { useFormat } from '@/hooks/useFormat';
 
 type EventCardProps = {
   event: EventCategory;
@@ -57,6 +58,7 @@ const EventCard = ({
   const detailsHref = href || `/events/${event._id}`;
   const {userRole} = useAuth();
   const { t } = useI18n();
+  const fmt = useFormat();
 
   return (
     <motion.article
@@ -217,8 +219,8 @@ const EventCard = ({
             <Calendar1 className='h-4 w-4 text-primary' />
             <span>
               {event.date
-                ? event.date
-                : `${event.startDate} - ${event.endDate}`}
+                ? fmt.date(event.date)
+                : `${fmt.date(event.startDate)} - ${fmt.date(event.endDate)}`}
             </span>
           </div>
           <div className='inline-flex items-center gap-2'>

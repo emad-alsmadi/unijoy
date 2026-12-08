@@ -64,4 +64,7 @@ router.post('/me/events/:eventId/waitlist', isAuth, eventIdParam, userController
 // DELETE /users/me/events/:eventId/waitlist - leave the waitlist
 router.delete('/me/events/:eventId/waitlist', isAuth, eventIdParam, userController.leaveWaitlist);
 
+// GET /users/me/events/:eventId/invoice - invoice data for the printable invoice page
+router.get('/me/events/:eventId/invoice', isAuth, eventIdParam, userController.getMyInvoice);
+
 module.exports = router;

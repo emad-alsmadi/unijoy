@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { QRCodeSVG } from 'qrcode.react';
 import { CheckCircle2, Clock, Hourglass, Loader2, Ticket, Users } from 'lucide-react';
@@ -105,7 +106,14 @@ export default function RegistrationPanel({ event }: { event: EventCategory }) {
   const isPaid = Boolean(event.price && Number(event.price) > 0);
   const busy = book.isPending || cancel.isPending || join.isPending || leave.isPending;
   const formatDateTime = (value: string) =>
-    new Intl.DateTimeFormat(language === 'ar' ? 'ar' : 'en', { dateStyle: 'medium', timeStyle: 'short' }).format(
+    // Same locale as hooks/useFormat: Arabic month names, Western digits.
+    new Intl.DateTimeFormat(language === 'ar' ? 'ar-u-nu-latn-ca-gregory' : 'en-US', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    }).format(
       new Date(value),
     );
 
@@ -174,6 +182,14 @@ export default function RegistrationPanel({ event }: { event: EventCategory }) {
               >
                 {t('registration.cancel', 'Cancel registration')}
               </Button>
+            )}
+            {isPaid && (
+              <Link
+                href={`/user/events/${eventId}/invoice`}
+                className='mt-4 ms-3 inline-flex items-center text-sm font-medium text-primary hover:underline'
+              >
+                {t('invoice.view', 'View invoice')}
+              </Link>
             )}
           </div>
         </div>

@@ -43,9 +43,11 @@ import { Loading } from '@/components/ui/Loading';
 import { API_BASE_URL } from '@/lib/api/base';
 import { eventSchema } from '@/lib/validation/eventSchema';
 import { useI18n } from '@/context/I18nContext';
+import { useFormat } from '@/hooks/useFormat';
 
 const CreateEventPage = () => {
   const { t } = useI18n();
+  const { dateFnsLocale } = useFormat();
   const { toast } = useToast();
   const { token, userRole } = useAuth();
   const router = useRouter();
@@ -267,7 +269,7 @@ const CreateEventPage = () => {
                                           onClick={() => setOpen(true)}
                                         >
                                           {field.value ? (
-                                            format(field.value, 'PPP')
+                                            format(field.value, 'PPP', { locale: dateFnsLocale })
                                           ) : (
                                             <span>{t('common.pickDate', 'Pick a date')}</span>
                                           )}
@@ -399,7 +401,7 @@ const CreateEventPage = () => {
                                     )}
                                   >
                                     {field.value ? (
-                                      format(field.value, 'PPP')
+                                      format(field.value, 'PPP', { locale: dateFnsLocale })
                                     ) : (
                                       <span>{t('common.pickDate', 'Pick a date')}</span>
                                     )}
@@ -604,7 +606,7 @@ const CreateEventPage = () => {
                     <p className='text-xs text-muted-foreground'>{t('common.date', 'Date')}</p>
                     <p className='font-medium text-foreground'>
                       {form.watch('date')
-                        ? format(form.watch('date'), 'PPP')
+                        ? format(form.watch('date'), 'PPP', { locale: dateFnsLocale })
                         : '-'}
                     </p>
                   </div>

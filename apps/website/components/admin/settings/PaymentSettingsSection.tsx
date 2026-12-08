@@ -9,9 +9,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { DollarSign, CreditCard, Wallet, Save } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useI18n } from '@/context/I18nContext';
+import { useFormat } from '@/hooks/useFormat';
 
 export default function PaymentSettingsSection() {
   const { t } = useI18n();
+  const fmt = useFormat();
   const { toast } = useToast();
   const [useStripe, setUseStripe] = useState(true);
   const [usePaypal, setUsePaypal] = useState(false);
@@ -76,11 +78,11 @@ export default function PaymentSettingsSection() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="p-4 rounded-xl bg-primary/10 text-primary border border-primary/15 dark:bg-indigo-500/10 dark:text-indigo-300 dark:border-indigo-500/20">
               <p className="text-sm">{t('settingsPayment.totalTransactions', 'Total Transactions')}</p>
-              <p className="text-2xl font-bold mt-1">{transactions.total.toLocaleString()}</p>
+              <p className="text-2xl font-bold mt-1">{fmt.number(transactions.total)}</p>
             </div>
             <div className="p-4 rounded-xl bg-green-50 dark:bg-green-500/15 text-green-800 dark:text-green-300 border border-green-100 dark:border-green-500/30 dark:bg-green-500/10 dark:text-green-300 dark:border-green-500/20">
               <p className="text-sm">{t('settingsPayment.revenue', 'Revenue')}</p>
-              <p className="text-2xl font-bold mt-1">{transactions.revenue.toLocaleString()} {currency}</p>
+              <p className="text-2xl font-bold mt-1">{fmt.currency(transactions.revenue, currency)}</p>
             </div>
             <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-100 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/20">
               <p className="text-sm">{t('settingsPayment.refunds', 'Refunds')}</p>

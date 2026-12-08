@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
+import { useFormat } from '@/hooks/useFormat';
 import { fetchAdminStats } from '@/lib/api/adminStats';
 
 type Tone = 'neutral' | 'attention';
@@ -83,7 +84,7 @@ function Metric({
 export default function AdminDashboardPage() {
   const { token } = useAuth();
   const { t, language } = useI18n();
-  const locale = language === 'ar' ? 'ar' : 'en';
+  const fmt = useFormat();
   const Arrow = language === 'ar' ? ArrowLeft : ArrowRight;
 
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -92,11 +93,9 @@ export default function AdminDashboardPage() {
     enabled: Boolean(token),
   });
 
-  const num = (n: number) => new Intl.NumberFormat(locale).format(n);
-  const money = (n: number) =>
-    new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(n);
-  const date = (d: string) =>
-    new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(d));
+  const num = fmt.number;
+  const money = (n: number) => fmt.currency(n, 'USD');
+  const date = (d: string) => fmt.date(d);
 
   return (
     <main className='min-h-screen bg-muted/60 py-8'>

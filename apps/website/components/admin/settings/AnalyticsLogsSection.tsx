@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { BarChart3, Users, CalendarCheck2, TicketCheck, Coins } from "lucide-react";
 import { useI18n } from '@/context/I18nContext';
+import { useFormat } from '@/hooks/useFormat';
 
 const stats = [
   { key: "totalUsers", label: "Total Users", value: 4821, color: "bg-primary/10 text-primary border-primary/15", icon: Users },
@@ -22,6 +23,7 @@ const activity = [
 
 export default function AnalyticsLogsSection() {
   const { t } = useI18n();
+  const fmt = useFormat();
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -31,7 +33,7 @@ export default function AnalyticsLogsSection() {
               <p className="text-sm">{t(`settingsAnalytics.${key}`, label)}</p>
               <Icon className="h-4 w-4 opacity-80" />
             </div>
-            <p className="text-2xl font-bold mt-1">{value.toLocaleString()}</p>
+            <p className="text-2xl font-bold mt-1">{fmt.number(value)}</p>
           </div>
         ))}
       </div>

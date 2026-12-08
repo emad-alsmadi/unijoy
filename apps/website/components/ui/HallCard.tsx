@@ -6,6 +6,7 @@ import { Button } from './button';
 import { HallType } from '@/types';
 import { memo } from 'react';
 import { useI18n } from '@/context/I18nContext';
+import { useFormat } from '@/hooks/useFormat';
 
 interface HallCardProps {
   hall: HallType;
@@ -21,6 +22,7 @@ const HallCard = ({
   onDelete,
 }: HallCardProps) => {
   const { t } = useI18n();
+  const fmt = useFormat();
   return (
     <motion.div
       initial={{ opacity: 0, y: 30 }}
@@ -74,8 +76,8 @@ const HallCard = ({
           {isAdmin && (
             <>
               <div className='text-xs text-primary mt-4'>
-                {t('hallCard.createdAt', 'Created at:')} {hall?.createdAt ? new Date(hall.createdAt).toLocaleString() : '-'} <br />
-                {t('hallCard.updatedAt', 'Updated at:')} {hall?.updatedAt ? new Date(hall.updatedAt).toLocaleString() : '-'}
+                {t('hallCard.createdAt', 'Created at:')} {fmt.dateTime(hall?.createdAt)} <br />
+                {t('hallCard.updatedAt', 'Updated at:')} {fmt.dateTime(hall?.updatedAt)}
               </div>
               <div className='flex justify-end gap-3 pt-3'>
                 <Button
