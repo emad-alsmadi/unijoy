@@ -303,7 +303,7 @@ export default function AdminUsersClient({
         header: t('adminUsers.role', 'Role'),
         cell: ({ getValue }) => (
           <Badge className='px-2.5 py-0.5 rounded-full text-xs capitalize'>
-            {getValue<string>()}
+            {t(`common.${getValue<string>()}`, getValue<string>())}
           </Badge>
         ),
       },
