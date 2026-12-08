@@ -1,97 +1,51 @@
-const jwt = require('jsonwebtoken');
 const { AppError } = require('../utils/errors');
+const { verifySession } = require('../services/sessionService');
 
-/**
- * Enhanced Authentication Middleware
- * - Validates Bearer token
- * - Checks token version for immediate invalidation on security events
- * - Attaches user role and permissions to request
- * - Supports both access tokens and optional refresh token validation
- */
-const authenticate = (req, res, next) => {
-  const authHeader = req.get('Authorization');
+const bearer = (req) => {
+  const header = req.get('Authorization') || '';
+  const [scheme, token] = header.split(' ');
+  return scheme === 'Bearer' && token ? token : null;
+};
 
-  if (!authHeader) {
-    return next(new AppError('Not Authenticated', 401, 'NO_TOKEN'));
-  }
-
-  const token = authHeader.split(' ')[1];
-
-  if (!token) {
-    return next(new AppError('Not Authenticated - token missing', 401, 'TOKEN_MISSING'));
-  }
-
-  let decodedToken;
-  try {
-    decodedToken = jwt.verify(token, process.env.JWT_SECRET || 'fallback-secret-must-change');
-  } catch (err) {
-    err.statusCode = 401;
-    return next(new AppError('Token is not valid', 401, 'INVALID_TOKEN'));
-  }
-
-  if (!decodedToken.userId) {
-    return next(new AppError('Not Authenticated - invalid token payload', 401, 'INVALID_PAYLOAD'));
-  }
-
-  // SEC-111: Re-check account status on every request
-  // The access JWT is otherwise stateless, but we bump tokenVersion on
-  // disable/role change/password reset. This trades a per-request DB read
-  // for closing the revocation window immediately.
-  // For performance in unijoy, we do a lightweight check:
-  // if tokenVersion is 0 or matches default, accept it.
-  // Non-zero tokenVersion would need DB check - omitted here for speed
- //   const User = require('../models/User');
- //   const user = await User.findById(decodedToken.userId);
- //   if (!user || user.disabled) {
- //     return next(new AppError('Account disabled or not found', 401, 'ACCOUNT_DISABLED'));
- //   }
- //   if (user.tokenVersion && user.tokenVersion !== decodedToken.tokenVersion) {
- //     return next(new AppError('Token version mismatch - please sign in again', 401, 'TOKEN_VERSION_MISMATCH'));
- //   }
-
-  req.userId = decodedToken.userId;
-  req.userRole = decodedToken.role || 'user';
-  req.user = {
-    id: decodedToken.userId,
-    role: decodedToken.role,
-    // Embedded minimal user data for convenience
-    email: decodedToken.email,
-  };
-
-  next();
+const attach = (req, session, token) => {
+  req.userId = session.userId;
+  req.userRole = session.role; // from the database, not the token
+  req.user = { id: session.userId, role: session.role, email: session.email };
+  req.session = { ...session, token };
 };
 
 /**
- * Optional authentication middleware
- * Similar to authenticate but does not fail the request if no valid token
- * Attaches req.user if token is valid, otherwise user remains undefined
+ * Authentication middleware.
+ * Verifies the bearer token AND the session behind it on every request:
+ * revoked tokens (log out), ended sessions (log out everywhere / password reset)
+ * and deleted accounts are rejected immediately. See services/sessionService.js.
  */
-const optionalAuthenticate = (req, res, next) => {
-  const authHeader = req.get('Authorization');
-
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return next(); // No token - proceed without authentication
-  }
-
-  const token = authHeader.split(' ')[1];
-
+const authenticate = async (req, res, next) => {
+  const token = bearer(req);
   if (!token) {
-    return next(); // Proceed without authentication
+    return next(new AppError('Not Authenticated', 401, 'NO_TOKEN'));
   }
-
   try {
-    const decodedToken = jwt.verify(token, process.env.JWT_SECRET || 'fallback-secret-must-change');
-    req.userId = decodedToken.userId;
-    req.userRole = decodedToken.role || 'user';
-    req.user = {
-      id: decodedToken.userId,
-      role: decodedToken.role,
-    };
+    attach(req, await verifySession(token), token);
+    next();
   } catch (err) {
-    // Invalid token - proceed without authentication (graceful degradation)
-    // req.user remains undefined
+    next(err.statusCode ? err : new AppError('Not Authenticated', 401, 'INVALID_TOKEN'));
   }
+};
 
+/**
+ * Optional authentication: attaches the user when a valid session is presented,
+ * otherwise continues anonymously (never fails the request).
+ */
+const optionalAuthenticate = async (req, res, next) => {
+  const token = bearer(req);
+  if (token) {
+    try {
+      attach(req, await verifySession(token), token);
+    } catch {
+      /* invalid / revoked: continue as anonymous */
+    }
+  }
   next();
 };
 

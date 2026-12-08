@@ -48,6 +48,9 @@ const userSchema = new Schema(
     },
     resetToken: String,
     resetTokenExpiration: Date,
+    // Bumped to invalidate EVERY session of the user at once (logout from all
+    // devices, password reset, host approval revoked). Tokens carry it as `tv`.
+    tokenVersion: { type: Number, default: 0 },
   },
   { timestamps: true }
 );

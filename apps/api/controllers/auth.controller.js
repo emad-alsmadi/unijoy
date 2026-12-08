@@ -2,7 +2,7 @@ const { validationResult } = require('express-validator');
 
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
+const sessionService = require('../services/sessionService');
 
 const nodemailer = require('nodemailer');
 
@@ -116,15 +116,7 @@ exports.login = async (req, res, next) => {
       );
     }
 
-    const token = jwt.sign(
-      {
-        email: user.email,
-        userId: user._id.toString(),
-        role: user.role,
-      },
-      process.env.JWT_SECRET || 'fallback-secret-must-change',
-      { expiresIn: '1d' }
-    );
+    const token = sessionService.signToken(user);
 
     res.status(200).json({
       message: 'Logged in successfully',
@@ -210,9 +202,33 @@ exports.postNewPassword = async (req, res, next) => {
     user.password = await bcrypt.hash(req.body.password, 12);
     user.resetToken = undefined;
     user.resetTokenExpiration = undefined;
+    // A password reset ends every existing session (e.g. a stolen token).
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
     await user.save();
 
     res.status(200).json({ message: 'Password has been reset successfully.' });
+  } catch (err) {
+    if (!err.statusCode) err.statusCode = 500;
+    next(err);
+  }
+};
+
+// POST /auth/logout - end THIS session (the token used for the request).
+exports.logout = async (req, res, next) => {
+  try {
+    await sessionService.revokeSession(req.session);
+    res.status(200).json({ message: 'Logged out.' });
+  } catch (err) {
+    if (!err.statusCode) err.statusCode = 500;
+    next(err);
+  }
+};
+
+// POST /auth/logout-all - end every session of the user, on every device.
+exports.logoutAll = async (req, res, next) => {
+  try {
+    await sessionService.revokeAllSessions(req.userId);
+    res.status(200).json({ message: 'Logged out from all devices.' });
   } catch (err) {
     if (!err.statusCode) err.statusCode = 500;
     next(err);

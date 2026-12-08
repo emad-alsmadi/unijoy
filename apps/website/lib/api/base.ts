@@ -79,6 +79,16 @@ export interface ApiRequestOptions extends ApiOptions {
   onError?: (error: Error) => void;
 }
 
+let sessionEndedHandler: ((err: ApiError) => void) | null = null;
+
+/**
+ * Register what happens when the API rejects the signed-in user's token
+ * (AuthContext clears the local session and sends the user to the login page).
+ */
+export function setSessionEndedHandler(handler: ((err: ApiError) => void) | null) {
+  sessionEndedHandler = handler;
+}
+
 export async function apiRequest<T>(
   endpoint: string,
   options: ApiRequestOptions = {},
@@ -118,6 +128,11 @@ export async function apiRequest<T>(
         }
       } catch {}
       const err = new ApiError(message || 'Request failed', res.status);
+      // A request that carried a token was refused as unauthenticated: the session
+      // was ended on the server (logout elsewhere, password reset, expiry...).
+      if (res.status === 401 && token && typeof window !== 'undefined') {
+        sessionEndedHandler?.(err);
+      }
       onError?.(err);
       throw err;
     }

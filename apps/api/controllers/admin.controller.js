@@ -70,6 +70,11 @@ exports.manageHostApproval = (req, res, next) => {
 
       previousStatus = user.hostStatus;
       user.hostStatus = hostStatus;
+      // Approval withdrawn: end the host's open sessions right away
+      // (login already refuses hosts that are not approved).
+      if (previousStatus === 'approved' && hostStatus !== 'approved') {
+        user.tokenVersion = (user.tokenVersion || 0) + 1;
+      }
 
       return user.save();
     })

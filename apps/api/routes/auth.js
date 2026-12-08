@@ -2,6 +2,7 @@ const express = require('express');
 const { body } = require('express-validator');
 
 const authController = require('../controllers/auth.controller');
+const isAuth = require('../middleware/is-auth');
 const User = require('../models/User');
 
 const router = express.Router();
@@ -115,5 +116,11 @@ router.post(
   ],
   authController.postNewPassword
 );
+
+// POST /auth/logout - revoke the token used for this request (this device only)
+router.post('/logout', isAuth, authController.logout);
+
+// POST /auth/logout-all - revoke every session of the user (all devices)
+router.post('/logout-all', isAuth, authController.logoutAll);
 
 module.exports = router;

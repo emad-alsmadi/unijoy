@@ -2,16 +2,35 @@
 import { motion } from 'framer-motion';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/button';
-import { User, Mail, Calendar, Shield, ListChecks } from 'lucide-react';
+import { User, Mail, Calendar, Shield, ListChecks, LogOut } from 'lucide-react';
 import Link from 'next/link';
+import { useState } from 'react';
+import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
 import { useFormat } from '@/hooks/useFormat';
 
 export default function ProfileClient() {
-  const { detailsProfile, userRole } = useAuth();
+  const { detailsProfile, userRole, logoutAll } = useAuth();
   const { t } = useI18n();
   const fmt = useFormat();
+  const { toast } = useToast();
+  const [confirmingLogoutAll, setConfirmingLogoutAll] = useState(false);
+  const [loggingOutAll, setLoggingOutAll] = useState(false);
+
+  const handleLogoutAll = async () => {
+    setLoggingOutAll(true);
+    try {
+      await logoutAll(); // redirects to the login page
+    } catch (err: any) {
+      setLoggingOutAll(false);
+      toast({
+        title: t('events.errorTitle', 'Error'),
+        description: err?.message || t('events.unexpectedError', 'An unexpected error occurred.'),
+        variant: 'destructive',
+      });
+    }
+  };
   const dataLink = [
     { link: '/profile/edit', title: t('profile.editProfile', 'Edit Profile') },
     { link: '/auth/reset-password', title: t('profile.resetPassword', 'Reset Password') },
@@ -128,6 +147,39 @@ export default function ProfileClient() {
                 </Link>
               ))}
             </motion.div>
+
+            <section
+              aria-labelledby='security-heading'
+              className='w-full border-t border-border pt-6 text-start'
+            >
+              <h3 id='security-heading' className='flex items-center gap-2 font-semibold text-foreground'>
+                <LogOut className='h-4 w-4 text-primary' aria-hidden />
+                {t('session.securityTitle', 'Security')}
+              </h3>
+              <p className='mt-1 text-sm text-muted-foreground'>
+                {t(
+                  'session.logoutAllHelp',
+                  'Signed in on a device you no longer use, or think someone else has access? End every session, including this one.',
+                )}
+              </p>
+              {confirmingLogoutAll ? (
+                <div className='mt-3 flex flex-wrap items-center gap-3'>
+                  <span className='text-sm font-medium text-foreground'>
+                    {t('session.logoutAllConfirm', 'Sign out of all devices?')}
+                  </span>
+                  <Button variant='destructive' disabled={loggingOutAll} onClick={handleLogoutAll}>
+                    {t('session.logoutAll', 'Log out of all devices')}
+                  </Button>
+                  <Button variant='outline' disabled={loggingOutAll} onClick={() => setConfirmingLogoutAll(false)}>
+                    {t('session.cancel', 'Cancel')}
+                  </Button>
+                </div>
+              ) : (
+                <Button variant='outline' className='mt-3' onClick={() => setConfirmingLogoutAll(true)}>
+                  {t('session.logoutAll', 'Log out of all devices')}
+                </Button>
+              )}
+            </section>
           </CardContent>
         </Card>
       </motion.div>

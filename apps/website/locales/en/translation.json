@@ -204,6 +204,15 @@
     "cameraStop": "Stop camera",
     "notATicket": "This QR code is not a UniJoy ticket."
   },
+  "session": {
+    "endedTitle": "Session ended",
+    "endedDesc": "Please sign in again.",
+    "securityTitle": "Security",
+    "logoutAllHelp": "Signed in on a device you no longer use, or think someone else has access? End every session, including this one.",
+    "logoutAllConfirm": "Sign out of all devices?",
+    "logoutAll": "Log out of all devices",
+    "cancel": "Cancel"
+  },
   "invoice": {
     "view": "View invoice",
     "back": "Back to event",
