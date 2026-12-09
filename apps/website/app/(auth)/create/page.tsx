@@ -39,7 +39,7 @@ import { HallType, HostCategory } from '@/types';
 import { useRouter } from 'next/navigation';
 import { useAllCategories } from '@/features/categories/hooks';
 import { useAllHalls } from '@/features/halls/hooks';
-import { API_BASE_URL } from '@/lib/api/base';
+import { useCreateEvent } from '@/features/events/hooks';
 import { eventSchema } from '@/lib/validation/eventSchema';
 import { useI18n } from '@/context/I18nContext';
 import { useFormat } from '@/hooks/useFormat';
@@ -49,13 +49,14 @@ const CreateEventPage = () => {
   const { t } = useI18n();
   const { dateFnsLocale } = useFormat();
   const { toast } = useToast();
-  const { token, userRole } = useAuth();
+  const { userRole } = useAuth();
   const router = useRouter();
   const { data: categories = [], isPending: categoriesPending } = useAllCategories();
   const { data: halls = [], isPending: hallsPending } = useAllHalls();
+  const createEvent = useCreateEvent();
+  const loading = createEvent.isPending;
   const [openStartDate, setOpenStartDate] = useState(false);
   const [openEndDate, setOpenEndDate] = useState(false);
-  const [loading, setLoading] = useState(false);
 
   const form = useForm<z.infer<typeof eventSchema>>({
     resolver: zodResolver(eventSchema),
@@ -73,63 +74,49 @@ const CreateEventPage = () => {
 
   const { isSubmitting } = form.formState;
 
-  const onSubmit = async (values: z.infer<typeof eventSchema>) => {
-    try {
-      setLoading(true);
-      const formData = new FormData();
+  const onSubmit = (values: z.infer<typeof eventSchema>) => {
+    const formData = new FormData();
 
-      // Add all form fields
-      formData.append('title', values.title);
-      formData.append('description', values.description);
-      formData.append('date', values.date?.toISOString());
-      formData.append('startDate', values.startDate?.toISOString());
-      formData.append('endDate', values.endDate?.toISOString());
-      formData.append('location', values.location);
-      formData.append('hall', values.hall ? String(values.hall) : '');
-      formData.append('capacity', String(values.capacity));
-      formData.append('time', values.time);
-      formData.append('category', values.category || '');
-      formData.append('price', String(values.price ?? 0));
+    // Add all form fields
+    formData.append('title', values.title);
+    formData.append('description', values.description);
+    formData.append('date', values.date?.toISOString());
+    formData.append('startDate', values.startDate?.toISOString());
+    formData.append('endDate', values.endDate?.toISOString());
+    formData.append('location', values.location);
+    formData.append('hall', values.hall ? String(values.hall) : '');
+    formData.append('capacity', String(values.capacity));
+    formData.append('time', values.time);
+    formData.append('category', values.category || '');
+    formData.append('price', String(values.price ?? 0));
 
-      // Add image if it's a File
-      if (values.image instanceof File) {
-        formData.append('image', values.image);
-      }
-
-      const response = await fetch(`${API_BASE_URL}/host/events`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        body: formData,
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message);
-      }
-
-      toast({
-        title: t('createEvent.success', 'Success'),
-        description: data.message || t('createEvent.eventCreatedSuccessfully', 'Event created successfully'),
-        className: 'bg-green-500 text-white',
-      });
-
-      router.push(`/${userRole}/events`);
-    } catch (err: any) {
-      toast({
-        title: t('common.error', 'Error'),
-        description: err.message,
-        variant: 'destructive',
-      });
-    } finally {
-      setLoading(false);
+    // Add image if it's a File
+    if (values.image instanceof File) {
+      formData.append('image', values.image);
     }
+
+    // The form stays on screen while saving (the button shows "Creating...").
+    createEvent.mutate(formData, {
+      onSuccess: (data) => {
+        toast({
+          title: t('createEvent.success', 'Success'),
+          description: data?.message || t('createEvent.eventCreatedSuccessfully', 'Event created successfully'),
+          className: 'bg-green-500 text-white',
+        });
+        router.push(`/${userRole}/events`);
+      },
+      onError: (err) => {
+        toast({
+          title: t('common.error', 'Error'),
+          description: err.message,
+          variant: 'destructive',
+        });
+      },
+    });
   };
 
-  // Submitting is handled in Phase 2 (events); the select boxes come from the shared cache.
-  if (loading || categoriesPending || hallsPending) {
+  // The select boxes come from the shared categories/halls cache.
+  if (categoriesPending || hallsPending) {
     return <FormPageSkeleton />;
   }
 

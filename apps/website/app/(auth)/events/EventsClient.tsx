@@ -8,13 +8,10 @@ import { useDebounce } from 'use-debounce';
 import { Button } from '@/components/ui/button';
 import { EventCategory } from '@/types';
 import { useAuth } from '@/context/AuthContext';
-import { fetchEvents } from '@/lib/api/events/events';
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-  keepPreviousData,
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEventsList } from '@/features/events/hooks';
+import { eventKeys } from '@/features/events/keys';
+import { timeFilterOf } from '@/features/events/types';
 import { post, del, get } from '@/lib/api/base';
 import { joinWaitlist } from '@/lib/api/registrations';
 import { useAllCategories } from '@/features/categories/hooks';
@@ -60,25 +57,12 @@ const FloatingBlobs = dynamic(
 const NotFound = dynamic(() => import('@/components/ui/NotFound'));
 const SearchInput = dynamic(() => import('@/components/ui/SearchInput'));
 
-export default function EventsClient({
-  initialEvents,
-  initialTotalPages,
-  initialTotalItems,
-  initialPage,
-  perPage,
-}: {
-  initialEvents: EventCategory[];
-  initialTotalPages: number;
-  initialTotalItems: number;
-  initialPage: number;
-  perPage: number;
-}) {
+export default function EventsClient({ perPage }: { perPage: number }) {
   const { toast } = useToast();
   const { token, userRole } = useAuth();
   const queryClient = useQueryClient();
   const { t } = useI18n();
 
-  const [events, setEvents] = useState<EventCategory[]>(initialEvents || []);
   const [activeFilter, setActiveFilter] = useState<'all' | 'upcoming' | 'past'>(
     'all',
   );
@@ -93,48 +77,23 @@ export default function EventsClient({
   const [isUnregisterModalOpen, setIsUnregisterModalOpen] = useState(false);
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
 
-  const [currentPage, setCurrentPage] = useState(initialPage || 1);
-  const [totalPages, setTotalPages] = useState(initialTotalPages || 0);
-  const [totalItems, setTotalItems] = useState(initialTotalItems || 0);
-  const eventsPerPage = perPage || 6;
+  const [currentPage, setCurrentPage] = useState(1);
 
   const [category, setCategory] = useState<string>('all');
   const price = isFree ? 'free' : isPrice ? 'paid' : undefined;
 
   // Search & filters run on the server across ALL events (not just the current page).
-  const currentEvents = events || [];
-  const isDefaultQuery =
-    currentPage === (initialPage || 1) &&
-    activeFilter === 'all' &&
-    !debouncedQuery.trim() &&
-    !price &&
-    category === 'all';
-
-  const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['events', 'public', currentPage, eventsPerPage, activeFilter, debouncedQuery.trim(), price, category],
-    queryFn: () =>
-      fetchEvents({
-        token,
-        currentPage,
-        eventsPerPage,
-        activeFilter,
-        role: 'public',
-        toast,
-        search: debouncedQuery,
-        price,
-        category: category === 'all' ? undefined : category,
-      }),
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
-    placeholderData: keepPreviousData,
-    initialData: isDefaultQuery
-      ? {
-          events: initialEvents || [],
-          totalPages: initialTotalPages || 0,
-          totalItems: initialTotalItems || 0,
-        }
-      : undefined,
+  // The default view (page 1, no filter) was prefetched by page.tsx.
+  const { data, isPending, isError, error, refetch } = useEventsList('public', {
+    page: currentPage,
+    perPage,
+    type: timeFilterOf(activeFilter),
+    search: debouncedQuery.trim() || undefined,
+    category: category === 'all' ? undefined : category,
+    price,
   });
+  const currentEvents = data?.events ?? [];
+  const totalPages = data?.totalPages ?? 0;
 
   const { data: hostCategories = [] } = useAllCategories();
 
@@ -150,14 +109,6 @@ export default function EventsClient({
   const isRegistered = (eventId?: string) => Boolean(eventId && myRegistrations?.has(String(eventId)));
   const isFull = (event: EventCategory) =>
     typeof event.capacity === 'number' && (event.registeredUsers?.length || 0) >= event.capacity;
-
-  useEffect(() => {
-    if (data) {
-      setEvents(data.events || []);
-      setTotalPages(data.totalPages || 0);
-      setTotalItems(data.totalItems || 0);
-    }
-  }, [data]);
 
   // Reset page to 1 when the search or any filter changes
   useEffect(() => {
@@ -192,7 +143,7 @@ export default function EventsClient({
       setIsRegisterModalOpen(false);
       setSelectedEvent(null);
       queryClient.invalidateQueries({ queryKey: ['my-registrations'] });
-      queryClient.invalidateQueries({ queryKey: ['events', 'public'] });
+      queryClient.invalidateQueries({ queryKey: eventKeys.all });
     },
     onError: (err: any) => {
       toast({
@@ -217,7 +168,7 @@ export default function EventsClient({
       setIsUnregisterModalOpen(false);
       setSelectedEvent(null);
       queryClient.invalidateQueries({ queryKey: ['my-registrations'] });
-      queryClient.invalidateQueries({ queryKey: ['events', 'public'] });
+      queryClient.invalidateQueries({ queryKey: eventKeys.all });
     },
     onError: (err: any) => {
       toast({
@@ -450,7 +401,7 @@ export default function EventsClient({
           </motion.button>
         </div>
 
-        {isLoading && events.length === 0 ? (
+        {isPending ? (
           <EventGridSkeleton />
         ) : currentEvents?.length > 0 ? (
           <motion.div

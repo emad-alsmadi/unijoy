@@ -1,30 +1,21 @@
-﻿import EventsClient from './EventsClient';
-import { get } from '@/lib/api/base';
-import { headers } from 'next/headers';
+﻿import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
+import { getQueryClient } from '@/lib/query/queryClient';
+import { getServerToken } from '@/lib/auth/serverToken';
+import { eventsListOptions } from '@/features/events/queries';
+import EventsClient from './EventsClient';
+
+const PER_PAGE = 6;
 
 export default async function AllEventsPage() {
-  const initialPage = 1;
-  const perPage = 6;
-  const headersList = await headers();
-  const cookieHeader = headersList.get('cookie') || '';
-  const token = cookieHeader
-    .split(';')
-    .map((c: string) => c.trim())
-    .find((c: string) => c.startsWith('token='))
-    ?.split('=')[1];
-  const data = await get<{
-    events: any[];
-    totalPages: number;
-    totalItems: number;
-  }>(`/events?page=${initialPage}&perPage=${perPage}`, { token });
+  const queryClient = getQueryClient();
+  // Same params as the client's default view (page 1, no filter): it reads this from the cache.
+  await queryClient.prefetchQuery(
+    eventsListOptions('public', { page: 1, perPage: PER_PAGE }, await getServerToken()),
+  );
 
   return (
-    <EventsClient
-      initialEvents={data?.events || []}
-      initialTotalPages={data?.totalPages || 0}
-      initialTotalItems={data?.totalItems || 0}
-      initialPage={initialPage}
-      perPage={perPage}
-    />
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <EventsClient perPage={PER_PAGE} />
+    </HydrationBoundary>
   );
 }

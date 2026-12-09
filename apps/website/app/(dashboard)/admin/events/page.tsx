@@ -1,38 +1,23 @@
+import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
+import { getQueryClient } from '@/lib/query/queryClient';
+import { getServerToken } from '@/lib/auth/serverToken';
+import { eventsListOptions } from '@/features/events/queries';
 import AdminEventsClient from './AdminEventsClient';
-import { get } from '@/lib/api/base';
-import { headers } from 'next/headers';
+
+const PER_PAGE = 6;
 
 export default async function AllEventsPage() {
-  const initialPage = 1;
-  const perPage = 6;
-  const cookieHeader = (await headers()).get('cookie') || '';
-  const initialToken =
-    cookieHeader
-      .split(';')
-      .map((c: string) => c.trim())
-      .find((c: string) => c.startsWith('token='))
-      ?.split('=')[1] || '';
-  let initial = { events: [], totalPages: 0, totalItems: 0 } as any;
-  try {
-    if (initialToken) {
-      initial = await get<{
-        events: any[];
-        totalPages: number;
-        totalItems: number;
-      }>(`/admin/events?page=${initialPage}&perPage=${perPage}`, {
-        token: initialToken,
-      });
-    }
-  } catch {}
+  const queryClient = getQueryClient();
+  const token = await getServerToken();
+  if (token) {
+    await queryClient.prefetchQuery(
+      eventsListOptions('admin', { page: 1, perPage: PER_PAGE }, token),
+    );
+  }
 
   return (
-    <AdminEventsClient
-      initialEvents={initial?.events || []}
-      initialTotalPages={initial?.totalPages || 0}
-      initialTotalItems={initial?.totalItems || 0}
-      initialPage={initialPage}
-      perPage={perPage}
-      initialToken={initialToken}
-    />
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <AdminEventsClient perPage={PER_PAGE} />
+    </HydrationBoundary>
   );
 }

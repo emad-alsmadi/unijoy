@@ -1,4 +1,4 @@
-import { get, API_BASE_URL, ApiError, extractBackendMessage } from './base';
+import { get } from './base';
 
 export interface Invoice {
   invoiceNumber: string;
@@ -17,25 +17,4 @@ export interface Invoice {
 export const fetchMyInvoice = (eventId: string, token: string) =>
   get<{ invoice: Invoice }>(`/users/me/events/${eventId}/invoice`, { token }).then((r) => r.invoice);
 
-/**
- * Download the event report PDF (host of the event, or admin).
- * Uses fetch directly because the response is a file, not JSON.
- */
-export async function downloadEventReport(eventId: string, token: string, filename?: string) {
-  const res = await fetch(`${API_BASE_URL}/reports/event/${eventId}`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) {
-    // Same error formatting as the rest of the API client.
-    throw new ApiError(extractBackendMessage(await res.text()), res.status);
-  }
-  const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename || `event-report-${eventId}.pdf`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-}
+// The event report download moved to features/events (api.ts + useDownloadEventReport).

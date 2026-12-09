@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { ReactNode, memo } from 'react';
 import { ActionMenu } from './ActionMenu';
-import { API_BASE_URL } from '@/lib/api/base';
+import { apiAssetUrl } from '@/lib/assets';
 import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
 import { useFormat } from '@/hooks/useFormat';
@@ -54,7 +54,7 @@ const EventCard = ({
   onApprove,
   onReject,
 }: EventCardProps) => {
-  const src = encodeURI(`${API_BASE_URL}/${event?.image?.replace(/\\/g, '/')}`);
+  const src = apiAssetUrl(event?.image);
   const detailsHref = href || `/events/${event._id}`;
   const {userRole} = useAuth();
   const { t } = useI18n();

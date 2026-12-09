@@ -1,73 +1,51 @@
 ﻿'use client';
 import { useToast } from '@/hooks/use-toast';
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
+import { useQueryClient } from '@tanstack/react-query';
 import EventCard from './EventCard';
 import { EventCategory } from '@/types';
 import { Building, Calendar, MapPin, Users, Plus, X } from 'lucide-react';
-import { get } from '@/lib/api/base';
 import { Button } from './button';
 import { useAuth } from '@/context/AuthContext';
 import RegisterConfirmationDialog from '@/components/dialog/RegisterConfirmationDialog';
 import UnregisterConfirmationDialog from '@/components/dialog/UnregisterConfirmationDialog';
 import { registerForEvent, unregisterFromEvent } from '@/lib/api/registrations';
+import { queryKeys, useMyRegistrations } from '@/lib/queries';
+import { useEventsList } from '@/features/events/hooks';
+import { eventKeys } from '@/features/events/keys';
+import { HOME_UPCOMING_PARAMS } from '@/features/events/queries';
 import { useI18n } from '@/context/I18nContext';
 
-const UpcomingEvents = ({
-  initialEvents,
-}: {
-  initialEvents?: EventCategory[];
-}) => {
+const UpcomingEvents = () => {
   const { t } = useI18n();
-  const [events, setEvents] = useState<EventCategory[]>(initialEvents || []);
-
-  const { userRole } = useAuth();
   const { token } = useAuth();
-  const [loading, setLoading] = useState<boolean>(false);
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [isUnregisterModalOpen, setIsUnregisterModalOpen] = useState(false);
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<EventCategory | null>(
     null,
   );
 
-  // Mark the events the signed-in user is registered for (source of truth: the API, not localStorage).
-  const withRegistrationState = async (list: EventCategory[]) => {
-    if (!token || userRole !== 'user') return list;
-    try {
-      const res = await get<{ user: { registeredEvents?: string[] } }>('/profile', { token });
-      const mine = new Set((res.user?.registeredEvents || []).map(String));
-      return list.map((event) => ({ ...event, isRegistered: mine.has(String(event._id)) }));
-    } catch {
-      return list;
-    }
-  };
+  // Prefetched by the home page on the server.
+  const { data } = useEventsList('public', HOME_UPCOMING_PARAMS);
+  // Which events the signed-in user is registered for (source of truth: the API).
+  const { data: myRegistrations } = useMyRegistrations();
+  const events = useMemo(() => {
+    const list = data?.events ?? [];
+    if (!myRegistrations) return list;
+    return list.map((event) => ({
+      ...event,
+      isRegistered: myRegistrations.has(String(event._id)),
+    }));
+  }, [data, myRegistrations]);
 
-  const fetchEvents = async () => {
-    setLoading(true);
-    try {
-      const data = await get<{ events: EventCategory[] }>('/events?type=upcoming', { token });
-      setEvents(await withRegistrationState(data.events || []));
-    } catch (error: any) {
-      toast({
-        title: t('common.error', 'Error'),
-        description: error?.message || t('common.unexpectedError', 'An unexpected error occurred.'),
-        className: 'bg-red-600 text-white border-0',
-      });
-    } finally {
-      setLoading(false);
-    }
+  const refreshRegistrations = () => {
+    queryClient.invalidateQueries({ queryKey: queryKeys.myRegistrations });
+    queryClient.invalidateQueries({ queryKey: eventKeys.all });
   };
-
-  useEffect(() => {
-    if (!initialEvents || initialEvents.length === 0) {
-      fetchEvents();
-    } else {
-      withRegistrationState(initialEvents).then(setEvents);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, userRole]);
 
   const RegisterUser = async () => {
     if (!selectedEvent) return;
@@ -85,7 +63,7 @@ const UpcomingEvents = ({
         description: data?.message || t('upcoming.youAreRegistered', 'You are registered.'),
         className: 'bg-green-500 text-white border-0',
       });
-      setEvents((prev) => prev.map((e) => (e._id === event._id ? { ...e, isRegistered: true } : e)));
+      refreshRegistrations();
     } catch (error: any) {
       toast({
         title: t('common.error', 'Error'),
@@ -107,7 +85,7 @@ const UpcomingEvents = ({
         description: data?.message || t('upcoming.registrationCancelled', 'Your registration was cancelled.'),
         className: 'bg-green-500 text-white border-0',
       });
-      setEvents((prev) => prev.map((e) => (e._id === event._id ? { ...e, isRegistered: false } : e)));
+      refreshRegistrations();
     } catch (error: any) {
       toast({
         title: t('common.error', 'Error'),

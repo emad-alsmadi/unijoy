@@ -5,8 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import type { SubmitHandler } from 'react-hook-form';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/context/AuthContext';
-import { EventCategory, HallType, HostCategory } from '@/types';
+import { EventCategory } from '@/types';
 import { Input } from '@/components/ui/input';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
@@ -39,34 +38,72 @@ import {
 import { useAllCategories } from '@/features/categories/hooks';
 import { useAllHalls } from '@/features/halls/hooks';
 import { eventUpdateSchema } from '@/lib/validation/eventSchema';
-import { updateEvent, updateEventMultipart } from '@/lib/api/events';
+import { useEvent, useUpdateEvent } from '@/features/events/hooks';
+import type { EventScope, EventUpdateInput } from '@/features/events/types';
+import { DashboardPageSkeleton } from '@/components/skeletons';
+import NotFound from '@/components/ui/NotFound';
+import ErrorState from '@/components/ui/ErrorState';
 import { ImageUploadComponent } from '@/components/ui/ImageUploadComponent';
 import { useI18n } from '@/context/I18nContext';
 import { useFormat } from '@/hooks/useFormat';
 
+/**
+ * Edit page of an event: loads it (prefetched by the page on the server) and shows the form.
+ * `scope` picks the endpoint: a host edits its own events, an admin any event.
+ */
 export default function EventEditForm({
+  scope,
+  eventId,
+}: {
+  scope: Extract<EventScope, 'host' | 'admin'>;
+  eventId: string;
+}) {
+  const { t } = useI18n();
+  const { data: event, isPending, fetchStatus, isError, error, refetch } = useEvent(
+    scope,
+    eventId,
+  );
+
+  if (isError)
+    return (
+      <div className='p-6'>
+        <ErrorState
+          title={t('events.detailsLoadError', 'Could not load event details')}
+          error={error}
+          onRetry={() => refetch()}
+        />
+      </div>
+    );
+  if (isPending && fetchStatus !== 'idle')
+    return <DashboardPageSkeleton variant='form' stats={false} />;
+  if (!event) return <NotFound message={t('events.eventNotFound', 'Event not found')} />;
+
+  // keyed by id: a different event remounts the form with its own default values
+  return (
+    <EventForm
+      key={eventId}
+      initialEvent={event}
+      eventId={eventId}
+    />
+  );
+}
+
+function EventForm({
   initialEvent,
   eventId,
 }: {
   initialEvent: EventCategory;
   eventId: string;
 }) {
-  const { token } = useAuth();
   const { toast } = useToast();
   const { t } = useI18n();
   const { dateFnsLocale } = useFormat();
-  const [loading, setLoading] = useState(false);
+  const updateEvent = useUpdateEvent();
+  const loading = updateEvent.isPending;
   const { data: categories = [] } = useAllCategories();
   const { data: halls = [] } = useAllHalls();
   const [openStartDate, setOpenStartDate] = useState(false);
   const [openEndDate, setOpenEndDate] = useState(false);
-  const category = categories.map((c: HostCategory) => {
-    (initialEvent as any)?.category?._id === c._id ? String(c.name) : '';
-  });
-
-  const hall = halls.map((h: HallType) => {
-    (initialEvent as any)?.hall?._id === h._id ? String(h.name) : '';
-  });
 
   type FormValues = z.infer<typeof eventUpdateSchema>;
   const form = useForm<FormValues>({
@@ -109,52 +146,52 @@ export default function EventEditForm({
     multiple: false,
   });
 
-  const onSubmit: SubmitHandler<FormValues> = async (values) => {
-    setLoading(true);
-    try {
-      const image = (values as any).image;
-      if (image instanceof File) {
-        const fd = new FormData();
-        fd.append('title', values.title || '');
-        fd.append('description', values.description as any);
-        fd.append('date', (values as any).date?.toISOString() || '');
-        fd.append('startDate', (values as any).startDate?.toISOString() || '');
-        fd.append('endDate', (values as any).endDate?.toISOString() || '');
-        fd.append('location', (values as any).location || '');
-        fd.append('capacity', String((values as any).capacity || ''));
-        fd.append('time', (values as any).time || '');
-        // category / hall are already id strings in the form state
-        fd.append('category', String((values as any).category || ''));
-        fd.append('hall', String((values as any).hall || ''));
-        fd.append('price', String((values as any).price ?? 0));
-        fd.append('image', image);
-        await updateEventMultipart(eventId, fd, token);
-      } else {
-        await updateEvent(
-          eventId,
-          {
-            ...values,
-            date: (values as any).date?.toISOString(),
-            startDate: (values as any).startDate?.toISOString(),
-            endDate: (values as any).endDate?.toISOString(),
-          } as any,
-          token,
-        );
-      }
-      toast({
-        title: t('eventEditForm.updated', 'Updated'),
-        description: t('eventEditForm.updatedSuccess', 'Event updated successfully'),
-        className: 'bg-green-600 text-white border-0',
-      });
-    } catch (err: any) {
-      toast({
-        title: t('events.errorTitle', 'Error'),
-        description: err?.message || t('eventEditForm.somethingWrong', 'Something went wrong'),
-        variant: 'destructive' as any,
-      });
-    } finally {
-      setLoading(false);
+  /** Form values -> request body: FormData when a new image is attached, JSON otherwise. */
+  const toInput = (values: FormValues): FormData | EventUpdateInput => {
+    const image = (values as any).image;
+    if (image instanceof File) {
+      const fd = new FormData();
+      fd.append('title', values.title || '');
+      fd.append('description', values.description as any);
+      fd.append('date', (values as any).date?.toISOString() || '');
+      fd.append('startDate', (values as any).startDate?.toISOString() || '');
+      fd.append('endDate', (values as any).endDate?.toISOString() || '');
+      fd.append('location', (values as any).location || '');
+      fd.append('capacity', String((values as any).capacity || ''));
+      fd.append('time', (values as any).time || '');
+      // category / hall are already id strings in the form state
+      fd.append('category', String((values as any).category || ''));
+      fd.append('hall', String((values as any).hall || ''));
+      fd.append('price', String((values as any).price ?? 0));
+      fd.append('image', image);
+      return fd;
     }
+    return {
+      ...values,
+      date: (values as any).date?.toISOString(),
+      startDate: (values as any).startDate?.toISOString(),
+      endDate: (values as any).endDate?.toISOString(),
+    } as EventUpdateInput;
+  };
+
+  const onSubmit: SubmitHandler<FormValues> = (values) => {
+    updateEvent.mutate(
+      { eventId, input: toInput(values) },
+      {
+        onSuccess: () =>
+          toast({
+            title: t('eventEditForm.updated', 'Updated'),
+            description: t('eventEditForm.updatedSuccess', 'Event updated successfully'),
+            className: 'bg-green-600 text-white border-0',
+          }),
+        onError: (err) =>
+          toast({
+            title: t('events.errorTitle', 'Error'),
+            description: err?.message || t('eventEditForm.somethingWrong', 'Something went wrong'),
+            variant: 'destructive',
+          }),
+      },
+    );
   };
 
   return (

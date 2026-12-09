@@ -18,7 +18,7 @@ import {
 import { EventCategory } from '@/types';
 import { Button } from '@/components/ui/button';
 import { UserRole } from '@/context/AuthContext';
-import { API_BASE_URL } from '@/lib/api/base';
+import { apiAssetUrl } from '@/lib/assets';
 import { useI18n } from '@/context/I18nContext';
 import { useFormat } from '@/hooks/useFormat';
 import RegistrationPanel from '@/components/events/RegistrationPanel';
@@ -32,7 +32,7 @@ const EventDetails = ({
 }) => {
   const { t } = useI18n();
   const fmt = useFormat();
-  const src = encodeURI(`${API_BASE_URL}/${event?.image?.replace(/\\/g, '/')}`);
+  const src = apiAssetUrl(event?.image);
 
   return (
     <div className='min-h-screen bg-card'>

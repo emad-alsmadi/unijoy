@@ -1,6 +1,8 @@
-﻿import EventDetailsClient from './EventDetailsClient';
-import { headers } from 'next/headers';
-import { get } from '@/lib/api/base';
+﻿import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
+import { getQueryClient } from '@/lib/query/queryClient';
+import { getServerToken } from '@/lib/auth/serverToken';
+import { eventDetailOptions } from '@/features/events/queries';
+import EventDetailsClient from './EventDetailsClient';
 
 export default async function EventDetailsPage({
   params,
@@ -8,23 +10,14 @@ export default async function EventDetailsPage({
   params: Promise<{ eventId: string }>;
 }) {
   const { eventId } = await params;
-  let initialEvent: any = null;
-  try {
-    const headersList = await headers();
-    const cookieHeader = headersList.get('cookie') || '';
-    const token = cookieHeader
-      .split(';')
-      .map((c: string) => c.trim())
-      .find((c: string) => c.startsWith('token='))
-      ?.split('=')[1];
-    const res = await get<{ event: any }>(`/events/${eventId}`, { token });
-    initialEvent = res?.event || null;
-  } catch {}
+  const queryClient = getQueryClient();
+  await queryClient.prefetchQuery(
+    eventDetailOptions('public', eventId, await getServerToken()),
+  );
 
   return (
-    <EventDetailsClient
-      initialEvent={initialEvent}
-      eventId={eventId}
-    />
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <EventDetailsClient eventId={eventId} />
+    </HydrationBoundary>
   );
 }

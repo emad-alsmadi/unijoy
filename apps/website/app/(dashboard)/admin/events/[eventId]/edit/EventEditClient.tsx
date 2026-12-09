@@ -1,6 +1,6 @@
 'use client';
 import dynamic from 'next/dynamic';
-import { EventCategory } from '@/types';
+import type { EventScope } from '@/features/events/types';
 
 const EventEditForm = dynamic(
   () => import('@/components/events/EventEditForm'),
@@ -11,15 +11,15 @@ const EventEditForm = dynamic(
 );
 
 export default function EventEditClient({
-  initialEvent,
+  scope,
   eventId,
 }: {
-  initialEvent: EventCategory;
+  scope: Extract<EventScope, 'host' | 'admin'>;
   eventId: string;
 }) {
   return (
     <EventEditForm
-      initialEvent={initialEvent}
+      scope={scope}
       eventId={eventId}
     />
   );

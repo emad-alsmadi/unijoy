@@ -1,45 +1,15 @@
 'use client';
-import { useToast } from "@/hooks/use-toast";
-import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import EventCard from './EventCard';
-import { EventCategory } from '@/types';
-import { get } from '@/lib/api/base';
+import { useEventsList } from '@/features/events/hooks';
 import { useI18n } from '@/context/I18nContext';
 
 
 const PastEvents = () => {
   const { t } = useI18n();
-
-    const [events, setEvents] = useState<EventCategory[]>([]);
-    const [loading, setLoading] = useState<boolean>(false);
-    const { toast } = useToast();
-
-
-    useEffect(() => {
-        const fetchEvents = async () => {
-            setLoading(true);
-
-            try {
-                // Shared API client: goes through the same-origin /api/backend proxy in the browser.
-                const data = await get<{ events?: EventCategory[] }>('/events?type=past');
-                setEvents(data?.events || []);
-            } catch (error: any) {
-                // Handle connection errors or unexpected errors.
-                toast({
-                    title: t('common.error', 'Error'),
-                    description: error?.message || t('common.unexpectedError', 'An unexpected error occurred.'),
-                    className: "bg-red-600 text-white border-0",
-                });
-                return;
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchEvents();
-    }, []);
+  const { data } = useEventsList('public', { page: 1, perPage: 6, type: 'past' });
+  const events = data?.events ?? [];
 
     return (
         <section className="py-12 bg-muted/60">

@@ -4,14 +4,10 @@ import { useAuth } from '@/context/AuthContext';
 
 /**
  * TEMPORARY: keys and hooks of the features not migrated yet.
- * Each moves to features/<domain>/ in its phase (events: 2, registrations: 3, admin stats: 4),
- * then this file is deleted. Categories and halls already live in features/.
+ * Each moves to features/<domain>/ in its phase (registrations: 3, admin stats: 4),
+ * then this file is deleted. Categories, halls and events already live in features/.
  */
 export const queryKeys = {
-  /** Event lists: ['events', 'public' | 'host' | 'admin' | 'user', ...]. */
-  events: ['events'] as const,
-  /** One event: ['event', 'public' | 'host' | 'admin' | 'user', eventId]. */
-  event: ['event'] as const,
   myRegistrations: ['my-registrations'] as const,
   adminStats: ['admin-stats'] as const,
 };

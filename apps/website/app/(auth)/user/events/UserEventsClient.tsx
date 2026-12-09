@@ -8,14 +8,11 @@ import { useDebounce } from 'use-debounce';
 import { motion, AnimatePresence } from 'framer-motion';
 import { DollarSign, Gift, Search } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { fetchEvents } from '@/lib/api/events/events';
 import { filters } from '@/constants/filters';
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-  keepPreviousData,
-} from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEventsList } from '@/features/events/hooks';
+import { eventKeys } from '@/features/events/keys';
+import { timeFilterOf } from '@/features/events/types';
 import { post, del } from '@/lib/api/base';
 import dynamic from 'next/dynamic';
 import { useI18n } from '@/context/I18nContext';
@@ -42,25 +39,10 @@ const UnregisterConfirmationDialog = dynamic(
 );
 const NotFound = dynamic(() => import('@/components/ui/NotFound'));
 
-export default function UserEventsClient({
-  initialEvents,
-  initialTotalPages,
-  initialTotalItems,
-  initialPage,
-  perPage,
-  initialToken,
-}: {
-  initialEvents: EventCategory[];
-  initialTotalPages: number;
-  initialTotalItems: number;
-  initialPage: number;
-  perPage: number;
-  initialToken?: string;
-}) {
+export default function UserEventsClient({ perPage }: { perPage: number }) {
   const { toast } = useToast();
   const { token } = useAuth();
   const { t } = useI18n();
-  const [events, setEvents] = useState<EventCategory[]>(initialEvents || []);
   const [activeFilter, setActiveFilter] = useState<'all' | 'upcoming' | 'past'>(
     'all',
   );
@@ -74,13 +56,19 @@ export default function UserEventsClient({
 
   const [isUnregisterModalOpen, setIsUnregisterModalOpen] = useState(false);
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
-  const [currentPage, setCurrentPage] = useState(initialPage || 1);
-  const [totalPages, setTotalPages] = useState(initialTotalPages || 0);
-  const [totalItems, setTotalItems] = useState(initialTotalItems || 0);
-  const eventsPerPage = perPage || 6;
+  const [currentPage, setCurrentPage] = useState(1);
   const queryClient = useQueryClient();
 
-  const currentEvents = (events || []).filter((event) => {
+  // Page 1 (no time filter) was prefetched by page.tsx.
+  const { data, isPending, isError, error } = useEventsList('user', {
+    page: currentPage,
+    perPage,
+    type: timeFilterOf(activeFilter),
+  });
+  const events = data?.events ?? [];
+  const totalPages = data?.totalPages ?? 0;
+
+  const currentEvents = events.filter((event) => {
     const matchesSearch = event.title
       ?.toLowerCase()
       .includes(debouncedQuery.toLowerCase());
@@ -94,36 +82,6 @@ export default function UserEventsClient({
       (isFree && event?.price === 0);
     return matchesSearch && matchesBasicFilter && matchesPriceFilter;
   });
-
-  const { data, isLoading, isError, error } = useQuery({
-    queryKey: ['events', 'user', currentPage, eventsPerPage, activeFilter],
-    queryFn: () =>
-      fetchEvents({
-        token: token || initialToken,
-        currentPage,
-        eventsPerPage,
-        activeFilter,
-        role: 'user',
-        toast,
-      }),
-    enabled: !!(token || initialToken),
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
-    placeholderData: keepPreviousData,
-    initialData: {
-      events: initialEvents || [],
-      totalPages: initialTotalPages || 0,
-      totalItems: initialTotalItems || 0,
-    },
-  });
-
-  useEffect(() => {
-    if (data) {
-      setEvents(data.events || []);
-      setTotalPages(data.totalPages || 0);
-      setTotalItems(data.totalItems || 0);
-    }
-  }, [data]);
 
   // Reset price toggles on base filter change
   useEffect(() => {
@@ -153,7 +111,7 @@ export default function UserEventsClient({
       }
       setIsRegisterModalOpen(false);
       setSelectedEvent(null);
-      queryClient.invalidateQueries({ queryKey: ['events', 'user'] });
+      queryClient.invalidateQueries({ queryKey: eventKeys.all });
     },
     onError: (err: any) => {
       toast({
@@ -175,11 +133,10 @@ export default function UserEventsClient({
         description: data?.message || t('events.unregistered', 'Unregistered.'),
         className: 'bg-green-500 text-white border-0',
       });
-      // The event leaves "my events" once unregistered.
-      setEvents((prev) => prev.filter((e) => e._id !== eventId));
+      // The event leaves "my events" once unregistered: refetch the lists.
       setIsUnregisterModalOpen(false);
       setSelectedEvent(null);
-      queryClient.invalidateQueries({ queryKey: ['events', 'user'] });
+      queryClient.invalidateQueries({ queryKey: eventKeys.all });
     },
     onError: (err: any) => {
       toast({
@@ -199,7 +156,7 @@ export default function UserEventsClient({
     unregisterMutation.mutate(selectedEvent._id as string);
   };
 
-  if (isLoading && events.length === 0) {
+  if (isPending) {
     return <ListingPageSkeleton variant='events' />;
   }
   if (isError) {

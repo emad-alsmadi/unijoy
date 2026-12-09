@@ -5,24 +5,20 @@ import { Plus, Gift, DollarSign } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { EventCategory } from '@/types';
 import Link from 'next/link';
-import { downloadEventReport } from '@/lib/api/invoices';
 import { useDebounce } from 'use-debounce';
-import { useAuth } from '@/context/AuthContext';
 import dynamic from 'next/dynamic';
 import SearchInput from '@/components/ui/SearchInput';
-import { fetchEvents } from '@/lib/api/events/events';
 import { StatCard } from '@/components/ui/StatCard';
 import { Check, X, Clock, Activity } from 'lucide-react';
 import RoleChart from '@/components/admin/users/RoleChart';
 import SignupTrendChart from '@/components/admin/users/SignupTrendChart';
 import { Card } from '@/components/ui/Card';
 import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-  keepPreviousData,
-} from '@tanstack/react-query';
-import { del } from '@/lib/api/base';
+  useDeleteEvent,
+  useDownloadEventReport,
+  useEventsList,
+} from '@/features/events/hooks';
+import { timeFilterOf } from '@/features/events/types';
 import { useI18n } from '@/context/I18nContext';
 import { useFormat } from '@/hooks/useFormat';
 import { DashboardPageSkeleton } from '@/components/skeletons';
@@ -45,26 +41,10 @@ const itemVariants = {
   hover: { scale: 1.02, transition: { duration: 0.3 } },
 } as const;
 
-export default function HostEventsClient({
-  initialEvents,
-  initialTotalPages,
-  initialTotalItems,
-  initialPage,
-  perPage,
-  initialToken,
-}: {
-  initialEvents: EventCategory[];
-  initialTotalPages: number;
-  initialTotalItems: number;
-  initialPage: number;
-  perPage: number;
-  initialToken?: string;
-}) {
+export default function HostEventsClient({ perPage }: { perPage: number }) {
   const { toast } = useToast();
-  const { token } = useAuth();
   const { t } = useI18n();
   const fmt = useFormat();
-  const [events, setEvents] = useState<EventCategory[]>(initialEvents || []);
   const [activeFilter, setActiveFilter] = useState<
     'all' | 'upcoming' | 'past' | 'pending' | 'approved' | 'rejected'
   >('all');
@@ -76,11 +56,18 @@ export default function HostEventsClient({
   const [isFree, setIsFree] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery] = useDebounce(searchQuery, 300);
-  const [currentPage, setCurrentPage] = useState(initialPage || 1);
-  const [totalPages, setTotalPages] = useState(initialTotalPages || 0);
-  const [totalItems, setTotalItems] = useState(initialTotalItems || 0);
-  const eventsPerPage = perPage || 6;
-  const queryClient = useQueryClient();
+  const [currentPage, setCurrentPage] = useState(1);
+
+  // Page 1 (no time filter) was prefetched by page.tsx. Status tabs filter in the browser.
+  const { data, isPending, isError, error } = useEventsList('host', {
+    page: currentPage,
+    perPage,
+    type: timeFilterOf(activeFilter),
+  });
+  const events = useMemo(() => data?.events ?? [], [data]);
+  const totalPages = data?.totalPages ?? 0;
+  const deleteEvent = useDeleteEvent();
+  const downloadReport = useDownloadEventReport();
 
   const kpis = useMemo(() => {
     const total = events.length;
@@ -157,84 +144,42 @@ export default function HostEventsClient({
     return matchesSearch && matchesBasicFilter && matchesPriceFilter;
   });
 
-  const { data, isLoading, isError, error } = useQuery({
-    queryKey: ['events', 'host', currentPage, eventsPerPage, activeFilter],
-    queryFn: () =>
-      fetchEvents({
-        token: token || initialToken,
-        currentPage,
-        eventsPerPage,
-        activeFilter,
-        role: 'host',
-        toast,
-      }),
-    enabled: !!(token || initialToken),
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
-    placeholderData: keepPreviousData,
-    initialData: {
-      events: initialEvents || [],
-      totalPages: initialTotalPages || 0,
-      totalItems: initialTotalItems || 0,
-    },
-  });
-
-  useEffect(() => {
-    if (data) {
-      setEvents(data.events || []);
-      setTotalPages(data.totalPages || 0);
-      setTotalItems(data.totalItems || 0);
-    }
-  }, [data]);
-
   useEffect(() => {
     setCurrentPage(1);
     setIsPrice(false);
     setIsFree(false);
   }, [activeFilter]);
 
-  const deleteMutation = useMutation({
-    mutationFn: async (eventId: string) =>
-      del<{ message?: string }>(`/host/events/${eventId}`, { token }),
-    onSuccess: (res) => {
-      toast({
-        title: t('hostDashboard.eventDeleted', 'Event Deleted'),
-        description: res?.message || t('hostEvents.deletedSuccess', 'Event deleted successfully.'),
-        className: 'bg-green-600 text-white border-0',
-      });
-      queryClient.invalidateQueries({ queryKey: ['events', 'host'] });
-      setIsDeleteDialogOpen(false);
-      setSelectedEvent(null);
-    },
-    onError: (err: any) => {
-      toast({
-        title: t('events.errorTitle', 'Error'),
-        description: err?.message || t('events.unexpectedError', 'An unexpected error occurred.'),
-        className: 'bg-red-500 text-white border-0',
-      });
-    },
-  });
+  const showError = (err: Error) =>
+    toast({
+      title: t('events.errorTitle', 'Error'),
+      description: err?.message || t('events.unexpectedError', 'An unexpected error occurred.'),
+      variant: 'destructive',
+    });
 
   // Real event report from the API (attendees, hall, revenue). It replaces a
   // client-side "invoice" that printed hard-coded placeholder student data.
-  const generateReport = async (event: EventCategory) => {
-    try {
-      await downloadEventReport(String(event._id), token);
-    } catch (err: any) {
-      toast({
-        title: t('events.errorTitle', 'Error'),
-        description: err?.message || t('events.unexpectedError', 'An unexpected error occurred.'),
-        variant: 'destructive',
-      });
-    }
+  const generateReport = (event: EventCategory) => {
+    downloadReport.mutate({ eventId: String(event._id) }, { onError: showError });
   };
 
-  const handleDelete = async () => {
-    if (!token || !selectedEvent) return;
-    deleteMutation.mutate(selectedEvent._id as string);
+  const handleDelete = () => {
+    if (!selectedEvent?._id) return;
+    deleteEvent.mutate(selectedEvent._id, {
+      onSuccess: (res) => {
+        toast({
+          title: t('hostDashboard.eventDeleted', 'Event Deleted'),
+          description: res?.message || t('hostEvents.deletedSuccess', 'Event deleted successfully.'),
+          className: 'bg-green-600 text-white border-0',
+        });
+        setIsDeleteDialogOpen(false);
+        setSelectedEvent(null);
+      },
+      onError: showError,
+    });
   };
 
-  if (isLoading && events.length === 0) return <DashboardPageSkeleton variant='events' />;
+  if (isPending) return <DashboardPageSkeleton variant='events' />;
   if (isError)
     return <NotFound message={(error as Error)?.message || t('events.errorTitle', 'Error')} />;
 

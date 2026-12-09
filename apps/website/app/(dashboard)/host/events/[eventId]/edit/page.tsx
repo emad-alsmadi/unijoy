@@ -1,5 +1,7 @@
-﻿import { cookies } from 'next/headers';
-import { get } from '@/lib/api/base';
+﻿import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
+import { getQueryClient } from '@/lib/query/queryClient';
+import { getServerToken } from '@/lib/auth/serverToken';
+import { eventDetailOptions } from '@/features/events/queries';
 import EventEditForm from '@/components/events/EventEditForm';
 
 export default async function EditEventPage({
@@ -8,20 +10,19 @@ export default async function EditEventPage({
   params: Promise<{ eventId: string }>;
 }) {
   const { eventId } = await params;
-  let initialEvent: any = null;
-  try {
-    const token = (await cookies()).get('token')?.value;
-    if (eventId) {
-      // Host endpoint: returns the host's own event whatever its status.
-      const res = await get<{ event: any }>(`/host/events/${eventId}`, { token });
-      initialEvent = res?.event || null;
-    }
-  } catch {}
+  const queryClient = getQueryClient();
+  const token = await getServerToken();
+  if (token) {
+    // Host endpoint: returns the host's own event whatever its status.
+    await queryClient.prefetchQuery(eventDetailOptions('host', eventId, token));
+  }
 
   return (
-    <EventEditForm
-      initialEvent={initialEvent}
-      eventId={eventId}
-    />
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <EventEditForm
+        scope='host'
+        eventId={eventId}
+      />
+    </HydrationBoundary>
   );
 }

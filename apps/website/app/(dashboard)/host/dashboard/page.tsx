@@ -46,8 +46,13 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import { useAuth } from '@/context/AuthContext';
-import { API_BASE_URL } from '@/lib/api/base';
+import {
+  useDeleteEvent,
+  useDownloadEventReport,
+  useEventsList,
+} from '@/features/events/hooks';
+import { timeFilterOf } from '@/features/events/types';
+import ErrorState from '@/components/ui/ErrorState';
 import { useI18n } from '@/context/I18nContext';
 import { useFormat } from '@/hooks/useFormat';
 import { DashboardPageSkeleton } from '@/components/skeletons';
@@ -92,130 +97,59 @@ const filterLabels = [
   { label: 'Rejected', icon: XCircle, value: 'rejected' },
 ];
 
+const EVENTS_PER_PAGE = 6;
+
 const HostDashboard = () => {
-  const { token } = useAuth();
   const { toast } = useToast();
   const { t } = useI18n();
   const fmt = useFormat();
-  const [flag, setFlag] = useState(false);
-  const [events, setEvents] = useState<EventCategory[]>([]);
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [activeFilter, setActiveFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery] = useDebounce(searchQuery, 300);
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(0);
-  const [totalItems, setTotalItems] = useState(0);
-  const [eventsPerPage] = useState(6);
+  const eventsPerPage = EVENTS_PER_PAGE;
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<EventCategory | null>(
     null,
   );
-  const [loading, setLoading] = useState(false);
-  const [downloadingReportPdf, setdownloadingReportPdfPdf] = useState<
-    string | null
-  >(null);
 
-  // Function to download invoice
-  const downloadingReport = async (eventId: string) => {
-    if (!token) return;
+  // Same query (and cache entry) as the "My events" page: no request when switching pages.
+  const { data, isPending, isError, error } = useEventsList('host', {
+    page: currentPage,
+    perPage: EVENTS_PER_PAGE,
+    type: timeFilterOf(activeFilter),
+  });
+  const events = data?.events ?? [];
+  const totalPages = data?.totalPages ?? 0;
+  const totalItems = data?.totalItems ?? 0;
 
-    setdownloadingReportPdfPdf(eventId);
-    try {
-      const response = await fetch(`${API_BASE_URL}/reports/event/${eventId}`, {
-        method: 'GET',
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+  const deleteEvent = useDeleteEvent();
+  const deleting = deleteEvent.isPending;
+  const downloadReport = useDownloadEventReport();
+  const downloadingReportPdf = downloadReport.isPending
+    ? downloadReport.variables?.eventId
+    : null;
 
-      if (!response.ok) {
-        throw new Error(await response.text());
-      }
-
-      // Create blob from response
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-
-      // Create download link
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Invoice-${eventId}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-
-      // Cleanup
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
-
-      toast({
-        title: t('hostDashboard.invoiceDownloaded', 'Invoice downloaded'),
-        description: t('hostDashboard.invoiceDownloadedDesc', 'The invoice has been successfully downloaded.'),
-        className: 'bg-green-500 text-white',
-      });
-    } catch (error: any) {
-      toast({
-        title: t('events.errorTitle', 'Error'),
-        description: error?.message || t('hostDashboard.invoiceDownloadFailed', 'Failed to download invoice'),
-        className: 'bg-red-600 text-white border-0',
-      });
-      console.log(error.message);
-    } finally {
-      setdownloadingReportPdfPdf(null);
-    }
+  const downloadingReport = (eventId: string) => {
+    downloadReport.mutate(
+      { eventId, filename: `Invoice-${eventId}.pdf` },
+      {
+        onSuccess: () =>
+          toast({
+            title: t('hostDashboard.invoiceDownloaded', 'Invoice downloaded'),
+            description: t('hostDashboard.invoiceDownloadedDesc', 'The invoice has been successfully downloaded.'),
+            className: 'bg-green-500 text-white',
+          }),
+        onError: (err) =>
+          toast({
+            title: t('events.errorTitle', 'Error'),
+            description: err?.message || t('hostDashboard.invoiceDownloadFailed', 'Failed to download invoice'),
+            variant: 'destructive',
+          }),
+      },
+    );
   };
-
-  const fetchEvents = async () => {
-    if (loading) return;
-    try {
-      setLoading(true);
-      const filterType =
-        activeFilter === 'all'
-          ? ''
-          : activeFilter === 'upcoming'
-            ? 'upcoming'
-            : activeFilter === 'past'
-              ? 'past'
-              : '';
-      const response = await fetch(
-        `${API_BASE_URL}/host/events?page=${currentPage}&perPage=${eventsPerPage}&type=${filterType}`,
-        {
-          method: 'GET',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        },
-      );
-      const data = await response.json();
-      setEvents(data.events);
-      setTotalPages(data.totalPages);
-      setTotalItems(data.totalItems);
-
-      if (response.ok) {
-        toast({
-          title: t('hostDashboard.fetchSuccess', 'Fetch event Successfully'),
-          description: data.message || t('hostDashboard.loadFailed', 'Failed to load events'),
-          className: 'bg-green-500 text-white',
-        });
-      }
-    } catch (err: any) {
-      toast({
-        title: t('hostDashboard.fetchError', 'Fetch Error'),
-        description: t('hostDashboard.somethingWrong', 'Something went wrong. Please try again.'),
-        variant: 'destructive',
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (token) {
-      fetchEvents();
-      setFlag(true);
-    }
-  }, [activeFilter, token, currentPage]);
 
   // تصفية الأحداث
   const currentEvents = events?.filter((event) => {
@@ -253,43 +187,40 @@ const HostDashboard = () => {
     setSelectedEvent(event);
   };
 
-  const handleDelete = async () => {
-    setLoading(true);
-    if (!selectedEvent) return;
-    try {
-      const response = await fetch(
-        `${API_BASE_URL}/host/events/${selectedEvent._id}`,
-        {
-          method: 'DELETE',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        },
-      );
-      const data = await response.json();
-      setEvents(data.events);
-      toast({
-        title: t('hostDashboard.eventDeleted', 'Event Deleted'),
-        description: data.message,
-        className: 'bg-blue-600 text-white border-0',
-      });
-      const updateEvents = events?.filter((e) => e._id !== selectedEvent._id);
-      setEvents(updateEvents);
-      setSelectedEvent(null);
-    } catch (err: any) {
-      toast({
-        title: t('events.errorTitle', 'Error'),
-        description: err?.message || t('events.unexpectedError', 'An unexpected error occurred.'),
-        className: 'bg-red-500 text-white border-0',
-      });
-    } finally {
-      setLoading(false);
-    }
+  const handleDelete = () => {
+    if (!selectedEvent?._id) return;
+    // The hook removes the card from the cached lists, which also closes its dialog.
+    deleteEvent.mutate(selectedEvent._id, {
+      onSuccess: (data) => {
+        toast({
+          title: t('hostDashboard.eventDeleted', 'Event Deleted'),
+          description: data?.message || '',
+          className: 'bg-blue-600 text-white border-0',
+        });
+        setSelectedEvent(null);
+      },
+      onError: (err) => {
+        toast({
+          title: t('events.errorTitle', 'Error'),
+          description: err?.message || t('events.unexpectedError', 'An unexpected error occurred.'),
+          variant: 'destructive',
+        });
+      },
+    });
   };
 
-  if (loading) {
+  if (isPending) {
     return <DashboardPageSkeleton variant='overview' />;
+  }
+  if (isError) {
+    return (
+      <div className='p-6'>
+        <ErrorState
+          title={t('events.loadError', 'Could not load events')}
+          error={error}
+        />
+      </div>
+    );
   }
 
   return (
@@ -578,9 +509,9 @@ const HostDashboard = () => {
                               <Button
                                 variant='destructive'
                                 onClick={handleDelete}
-                                disabled={loading}
+                                disabled={deleting}
                               >
-                                {loading
+                                {deleting
                                   ? t('hostDashboard.deleting', 'Deleting...')
                                   : t('hostDashboard.confirmDeletion', 'Confirm deletion')}
                               </Button>

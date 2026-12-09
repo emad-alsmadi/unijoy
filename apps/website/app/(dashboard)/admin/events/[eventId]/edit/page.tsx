@@ -1,6 +1,8 @@
-﻿import { cookies } from 'next/headers';
-import { get } from '@/lib/api/base';
-import EventEditClient from '@/app/(dashboard)/admin/events/[eventId]/edit/EventEditClient';
+﻿import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
+import { getQueryClient } from '@/lib/query/queryClient';
+import { getServerToken } from '@/lib/auth/serverToken';
+import { eventDetailOptions } from '@/features/events/queries';
+import EventEditClient from './EventEditClient';
 
 export default async function EditEventPage({
   params,
@@ -8,20 +10,19 @@ export default async function EditEventPage({
   params: Promise<{ eventId: string }>;
 }) {
   const { eventId } = await params;
-  let initialEvent: any = null;
-  try {
-    const token = (await cookies()).get('token')?.value;
-    if (eventId) {
-      // Admin endpoint: returns the event whatever its status (pending / rejected too).
-      const res = await get<{ event: any }>(`/admin/events/${eventId}`, { token });
-      initialEvent = res?.event || null;
-    }
-  } catch {}
+  const queryClient = getQueryClient();
+  const token = await getServerToken();
+  if (token) {
+    // Admin endpoint: returns the event whatever its status (pending / rejected too).
+    await queryClient.prefetchQuery(eventDetailOptions('admin', eventId, token));
+  }
 
   return (
-    <EventEditClient
-      initialEvent={initialEvent}
-      eventId={eventId}
-    />
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <EventEditClient
+        scope='admin'
+        eventId={eventId}
+      />
+    </HydrationBoundary>
   );
 }

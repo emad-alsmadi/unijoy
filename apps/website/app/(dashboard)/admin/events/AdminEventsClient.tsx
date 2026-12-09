@@ -14,16 +14,14 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { EventCategory } from '@/types';
 import { filterLabels } from '@/constants/filters';
-import { fetchEvents } from '@/lib/api/events/events';
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-  keepPreviousData,
-} from '@tanstack/react-query';
-import { del } from '@/lib/api/base';
-import { downloadEventReport } from '@/lib/api/invoices';
+import { useQuery } from '@tanstack/react-query';
 import { fetchAdminStats } from '@/lib/api/adminStats';
+import {
+  useDeleteEvent,
+  useDownloadEventReport,
+  useEventsList,
+} from '@/features/events/hooks';
+import { timeFilterOf } from '@/features/events/types';
 import {
   Calendar,
   Plus,
@@ -73,28 +71,12 @@ import { useI18n } from '@/context/I18nContext';
 import { useFormat } from '@/hooks/useFormat';
 import { DashboardPageSkeleton } from '@/components/skeletons';
 
-export default function AdminEventsClient({
-  initialEvents,
-  initialTotalPages,
-  initialTotalItems,
-  initialPage,
-  perPage,
-  initialToken,
-}: {
-  initialEvents: EventCategory[];
-  initialTotalPages: number;
-  initialTotalItems: number;
-  initialPage: number;
-  perPage: number;
-  initialToken?: string;
-}) {
+export default function AdminEventsClient({ perPage }: { perPage: number }) {
   const { t } = useI18n();
   const fmt = useFormat();
   const { toast } = useToast();
   const { token } = useAuth();
-  const queryClient = useQueryClient();
 
-  const [events, setEvents] = useState<EventCategory[]>(initialEvents || []);
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [activeFilter, setActiveFilter] = useState<
     'all' | 'upcoming' | 'past' | 'pending' | 'approved' | 'rejected'
@@ -113,10 +95,18 @@ export default function AdminEventsClient({
     null,
   );
 
-  const [currentPage, setCurrentPage] = useState(initialPage || 1);
-  const [totalPages, setTotalPages] = useState(initialTotalPages || 0);
-  const [totalItems, setTotalItems] = useState(initialTotalItems || 0);
-  const eventsPerPage = perPage || 6;
+  const [currentPage, setCurrentPage] = useState(1);
+
+  // Page 1 (no time filter) was prefetched by page.tsx. Status tabs filter in the browser.
+  const { data, isPending, isError, error } = useEventsList('admin', {
+    page: currentPage,
+    perPage,
+    type: timeFilterOf(activeFilter),
+  });
+  const events = useMemo(() => data?.events ?? [], [data]);
+  const totalPages = data?.totalPages ?? 0;
+  const deleteEvent = useDeleteEvent();
+  const downloadReport = useDownloadEventReport();
 
   const currentEvents = events?.filter((event) => {
     const matchesSearch = event?.title
@@ -136,41 +126,6 @@ export default function AdminEventsClient({
     return matchesSearch && matchesBasicFilter && matchesPriceFilter;
   });
 
-  const { data, isLoading, isError, error } = useQuery({
-    //So any change in currentPage completely changes the key,
-    //  and this makes React Query treat it as a "new query" and call queryFn()
-    //  again inside queryFn(). ...
-    queryKey: ['events', 'admin', currentPage, eventsPerPage, activeFilter],
-    queryFn: () =>
-      fetchEvents({
-        token: token || initialToken,
-        currentPage,
-        eventsPerPage,
-        activeFilter,
-        role: 'admin',
-        toast,
-      }),
-    //This pauses the query until the token is defined.
-    enabled: !!(token || initialToken),
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
-    //This makes React Query keep the previous page data while fetching the new page.
-    placeholderData: keepPreviousData,
-    initialData: {
-      events: initialEvents || [],
-      totalPages: initialTotalPages || 0,
-      totalItems: initialTotalItems || 0,
-    },
-  });
-
-  useEffect(() => {
-    if (data) {
-      setEvents(data.events || []);
-      setTotalPages(data.totalPages || 0);
-      setTotalItems(data.totalItems || 0);
-    }
-  }, [data]);
-
   useEffect(() => {
     setCurrentPage(1);
     setIsPrice(false);
@@ -182,32 +137,27 @@ export default function AdminEventsClient({
     setIsDeleteDialogOpen(true);
   };
 
-  const deleteMutation = useMutation({
-    mutationFn: async (eventId: string) =>
-      del<{ message?: string }>(`/host/events/${eventId}`, { token }),
-    onSuccess: (res) => {
-      toast({
-        title: t('adminEvents.eventDeleted', 'Event Deleted'),
-        description: res?.message || t('adminEvents.eventDeletedSuccessfully', 'Event deleted successfully.'),
-        className: 'bg-green-600 text-white border-0',
-      });
-      queryClient.invalidateQueries({ queryKey: ['events', 'admin'] });
-      queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
-      setIsDeleteDialogOpen(false);
-      setSelectedEvent(null);
-    },
-    onError: (err: any) => {
-      toast({
-        title: t('common.error', 'Error'),
-        description: err?.message || t('common.unexpectedError', 'An unexpected error occurred.'),
-        className: 'bg-red-500 text-white border-0',
-      });
-    },
-  });
+  const showError = (err: Error) =>
+    toast({
+      title: t('common.error', 'Error'),
+      description: err?.message || t('common.unexpectedError', 'An unexpected error occurred.'),
+      variant: 'destructive',
+    });
 
-  const handleDelete = async () => {
-    if (!selectedEvent) return;
-    deleteMutation.mutate(selectedEvent._id as string);
+  const handleDelete = () => {
+    if (!selectedEvent?._id) return;
+    deleteEvent.mutate(selectedEvent._id, {
+      onSuccess: (res) => {
+        toast({
+          title: t('adminEvents.eventDeleted', 'Event Deleted'),
+          description: res?.message || t('adminEvents.eventDeletedSuccessfully', 'Event deleted successfully.'),
+          className: 'bg-green-600 text-white border-0',
+        });
+        setIsDeleteDialogOpen(false);
+        setSelectedEvent(null);
+      },
+      onError: showError,
+    });
   };
 
   // Platform-wide counts from the API (the event list above is only one page).
@@ -255,10 +205,9 @@ export default function AdminEventsClient({
     });
   }, [events, fmt]);
 
-  if (isLoading) {
+  if (isPending) {
     return <DashboardPageSkeleton variant='events' />;
   }
-  // لا تعرض شاشة Loading كاملة، سنعرض سكيليتون داخل الصفحة بالأسفل
   if (isError) {
     return <NotFound message={(error as Error)?.message || t('common.error', 'Error')} />;
   }
@@ -466,12 +415,9 @@ export default function AdminEventsClient({
                     onDelete={() => onDelete(event)}
                     onDownloadInvoice={() => {
                       // Event report PDF (admins may download it for any event).
-                      downloadEventReport(String(event._id), token).catch((err: any) =>
-                        toast({
-                          title: t('events.errorTitle', 'Error'),
-                          description: err?.message || t('events.unexpectedError', 'An unexpected error occurred.'),
-                          variant: 'destructive',
-                        }),
+                      downloadReport.mutate(
+                        { eventId: String(event._id) },
+                        { onError: showError },
                       );
                     }}
                   />
@@ -523,11 +469,8 @@ export default function AdminEventsClient({
         onClose={() => setIsStatusDialogOpen(false)}
         event={selectedEvent}
         action={statusAction}
-        onSuccess={(updatedEvent) => {
-          setEvents((prev) =>
-            prev.map((e) => (e._id === updatedEvent._id ? updatedEvent : e)),
-          );
-          queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
+        onSuccess={() => {
+          // The status hook refreshes the event lists and the admin stats.
           setIsStatusDialogOpen(false);
           setSelectedEvent(null);
         }}
