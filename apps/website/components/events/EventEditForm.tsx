@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -36,8 +36,8 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { fetchCategories } from '@/lib/api/hostCategories';
-import { fetchHalls } from '@/lib/api/halls';
+import { useAllCategories } from '@/features/categories/hooks';
+import { useAllHalls } from '@/features/halls/hooks';
 import { eventUpdateSchema } from '@/lib/validation/eventSchema';
 import { updateEvent, updateEventMultipart } from '@/lib/api/events';
 import { ImageUploadComponent } from '@/components/ui/ImageUploadComponent';
@@ -56,17 +56,10 @@ export default function EventEditForm({
   const { t } = useI18n();
   const { dateFnsLocale } = useFormat();
   const [loading, setLoading] = useState(false);
-  const [categories, setCategories] = useState<HostCategory[]>([]);
-  const [halls, setHalls] = useState<HallType[]>([]);
+  const { data: categories = [] } = useAllCategories();
+  const { data: halls = [] } = useAllHalls();
   const [openStartDate, setOpenStartDate] = useState(false);
   const [openEndDate, setOpenEndDate] = useState(false);
-
-  useEffect(() => {
-    fetchCategories(setLoading).then((data) =>
-      setCategories(data?.categories || []),
-    );
-    fetchHalls(setLoading).then((data) => setHalls(data?.halls || []));
-  }, []);
   const category = categories.map((c: HostCategory) => {
     (initialEvent as any)?.category?._id === c._id ? String(c.name) : '';
   });

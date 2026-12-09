@@ -1,20 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { get } from '@/lib/api/base';
 import { useAuth } from '@/context/AuthContext';
-import type { HallType, HostCategory } from '@/types';
 
 /**
- * React Query keys shared by several screens.
- *
- * Keys are prefixes: invalidating `queryKeys.halls` refreshes every query whose key
- * starts with 'halls' (admin list, public list, the select boxes of the event forms).
+ * TEMPORARY: keys and hooks of the features not migrated yet.
+ * Each moves to features/<domain>/ in its phase (events: 2, registrations: 3, admin stats: 4),
+ * then this file is deleted. Categories and halls already live in features/.
  */
 export const queryKeys = {
-  hostCategories: ['host-categories'] as const,
-  allHostCategories: ['host-categories', 'all'] as const,
-  adminCategories: ['admin-categories'] as const,
-  halls: ['halls'] as const,
-  allHalls: ['halls', 'all'] as const,
   /** Event lists: ['events', 'public' | 'host' | 'admin' | 'user', ...]. */
   events: ['events'] as const,
   /** One event: ['event', 'public' | 'host' | 'admin' | 'user', eventId]. */
@@ -22,25 +15,6 @@ export const queryKeys = {
   myRegistrations: ['my-registrations'] as const,
   adminStats: ['admin-stats'] as const,
 };
-
-/** Every host category (not paginated), for select boxes and filters. */
-export function useAllHostCategories() {
-  return useQuery({
-    queryKey: queryKeys.allHostCategories,
-    queryFn: async () =>
-      (await get<{ categories?: HostCategory[] }>('/host-categories')).categories ?? [],
-    staleTime: 5 * 60_000,
-  });
-}
-
-/** Every hall (not paginated), for select boxes. */
-export function useAllHalls() {
-  return useQuery({
-    queryKey: queryKeys.allHalls,
-    queryFn: async () => (await get<{ halls?: HallType[] }>('/halls')).halls ?? [],
-    staleTime: 5 * 60_000,
-  });
-}
 
 /**
  * Ids of the events the signed-in user is registered for (source of truth: the API).

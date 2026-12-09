@@ -1,7 +1,7 @@
 'use client';
 
 import { useDebounce } from 'use-debounce';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import {
@@ -10,7 +10,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { HostCategory } from '@/types';
+import { useAllCategories } from '@/features/categories/hooks';
+import ErrorState from '@/components/ui/ErrorState';
 import SearchInput from '@/components/ui/SearchInput';
 import NotFound from '@/components/ui/NotFound';
 import CategorieCard from '@/components/ui/CategorieCard';
@@ -18,24 +19,16 @@ import Pagination from '@/components/ui/pagination';
 import { useI18n } from '@/context/I18nContext';
 import { ListingPageSkeleton } from '@/components/skeletons';
 
-export default function CategoriesClient({
-  initialCategories,
-}: {
-  initialCategories: HostCategory[];
-}) {
+export default function CategoriesClient() {
   const { t } = useI18n();
-  const [categories, setCategories] = useState<HostCategory[]>(
-    initialCategories || [],
-  );
+  // Prefetched by page.tsx; shared with the category filters and select boxes.
+  const { data, isPending, isError, error, refetch } = useAllCategories();
+  const categories = data ?? [];
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery] = useDebounce(searchQuery, 300);
   const [activeFilter, setActiveFilter] = useState<string>('all');
   const [currentPage, setCurrentPage] = useState(1);
   const categoriesPerPage = 6;
-
-  useEffect(() => {
-    setCategories(initialCategories || []);
-  }, [initialCategories]);
 
   const filtered = useMemo(() => {
     let temp = categories;
@@ -67,7 +60,15 @@ export default function CategoriesClient({
 
   return (
     <>
-      {!categories ? (
+      {isError ? (
+        <div className='p-6'>
+          <ErrorState
+            title={t('categories.loadError', 'Could not load categories')}
+            error={error}
+            onRetry={() => refetch()}
+          />
+        </div>
+      ) : isPending ? (
         <ListingPageSkeleton variant='cards' />
       ) : (
         <motion.div

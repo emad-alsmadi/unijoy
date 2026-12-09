@@ -15,33 +15,27 @@ import { useEffect, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { HallType } from '@/types';
 import { Loader2 } from 'lucide-react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { put } from '@/lib/api/base';
-import { queryKeys } from '@/lib/queries';
+import { useUpdateHall } from '@/features/halls/hooks';
 import { useI18n } from '@/context/I18nContext';
 interface EditHallDialogProps {
   open: boolean;
   onClose: () => void;
-  onSuccess: (updatedHall: HallType) => void;
+  onSuccess?: (updatedHall: HallType) => void;
   hall: HallType | null;
-  token: string;
-  toast?: any;
 }
 
 export default function EditHallDialog({
   open,
-  token,
   onClose,
   onSuccess,
   hall,
-
-  toast,
 }: EditHallDialogProps) {
   const { t } = useI18n();
+  const { toast } = useToast();
   const [name, setName] = useState('');
   const [location, setLocation] = useState('');
   const [capacity, setCapacity] = useState(1);
-  const queryClient = useQueryClient();
+  const updateHall = useUpdateHall();
 
   // تعبئة النموذج عند فتح الـ dialog
   useEffect(() => {
@@ -52,40 +46,31 @@ export default function EditHallDialog({
     }
   }, [hall]);
 
-  const updateMutation = useMutation({
-    mutationFn: ({
-      id,
-      ...payload
-    }: {
-      id: string;
-      name: string;
-      location: string;
-      capacity: number;
-    }) => put<{ hall: HallType }>(`/halls/${id}`, payload, { token }),
-    onSuccess: (data, { name: updatedName }) => {
-      toast?.({
-        title: t('hallDialog.hallUpdated', 'Hall Updated'),
-        description: t('common.nameUpdated', '{name} was updated successfully.', { name: updatedName }),
-        className: 'bg-green-500 text-white',
-      });
-      // Admin list, public list and the hall select boxes of the event forms.
-      queryClient.invalidateQueries({ queryKey: queryKeys.halls });
-      onSuccess(data?.hall);
-      onClose();
-    },
-    onError: (err: Error) => {
-      toast?.({
-        title: t('common.error', 'Error'),
-        description: err.message,
-        variant: 'destructive',
-      });
-    },
-  });
-  const loading = updateMutation.isPending;
+  const loading = updateHall.isPending;
 
   const handleSubmit = () => {
     if (!hall?._id) return;
-    updateMutation.mutate({ id: hall._id, name, location, capacity });
+    updateHall.mutate(
+      { id: hall._id, name, location, capacity },
+      {
+        onSuccess: (data, { name: updatedName }) => {
+          toast({
+            title: t('hallDialog.hallUpdated', 'Hall Updated'),
+            description: t('common.nameUpdated', '{name} was updated successfully.', { name: updatedName }),
+            className: 'bg-green-500 text-white',
+          });
+          onSuccess?.(data?.hall);
+          onClose();
+        },
+        onError: (err) => {
+          toast({
+            title: t('common.error', 'Error'),
+            description: err.message,
+            variant: 'destructive',
+          });
+        },
+      },
+    );
   };
 
   return (

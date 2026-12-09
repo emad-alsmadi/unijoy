@@ -30,15 +30,15 @@ import {
 } from '@/components/ui/popover';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { ImageUploadComponent } from '@/components/ui/ImageUploadComponent';
 
 import { HallType, HostCategory } from '@/types';
 import { useRouter } from 'next/navigation';
-import { fetchCategories } from '@/lib/api/hostCategories';
-import { fetchHalls } from '@/lib/api/halls';
+import { useAllCategories } from '@/features/categories/hooks';
+import { useAllHalls } from '@/features/halls/hooks';
 import { API_BASE_URL } from '@/lib/api/base';
 import { eventSchema } from '@/lib/validation/eventSchema';
 import { useI18n } from '@/context/I18nContext';
@@ -51,9 +51,8 @@ const CreateEventPage = () => {
   const { toast } = useToast();
   const { token, userRole } = useAuth();
   const router = useRouter();
-  const [categories, setCategories] = useState<HostCategory[]>();
-
-  const [halls, setHalls] = useState<HallType[]>([]);
+  const { data: categories = [], isPending: categoriesPending } = useAllCategories();
+  const { data: halls = [], isPending: hallsPending } = useAllHalls();
   const [openStartDate, setOpenStartDate] = useState(false);
   const [openEndDate, setOpenEndDate] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -129,23 +128,8 @@ const CreateEventPage = () => {
     }
   };
 
-  useEffect(() => {
-    fetchHalls(setLoading).then((data) => {
-      if (data && Array.isArray(data.halls)) setHalls(data.halls);
-      else setHalls([]);
-    });
-    fetchCategories(setLoading).then((data) => {
-      if (data && Array.isArray(data.categories))
-        setCategories(data.categories);
-      else setCategories([]);
-    });
-  }, []);
-
-
-  useEffect(() => {
-  }, [form.formState.errors]);
-
-  if (loading) {
+  // Submitting is handled in Phase 2 (events); the select boxes come from the shared cache.
+  if (loading || categoriesPending || hallsPending) {
     return <FormPageSkeleton />;
   }
 

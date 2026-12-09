@@ -1,5 +1,5 @@
 ﻿'use client';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -10,8 +10,7 @@ import { z } from 'zod';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
-import { HostCategory } from '@/types';
-import { fetchCategories } from '@/lib/api/hostCategories';
+import { useAllCategories } from '@/features/categories/hooks';
 import { post } from '@/lib/api/base';
 import { strongPasswordSchema } from '@/lib/validation/passwordSchema';
 import { cn } from '@/lib/utils';
@@ -68,8 +67,7 @@ const HostRegisterForm = () => {
   const { setUserId } = useAuth();
   const { t } = useI18n();
 
-  const [loadingCategories, setLoadingCategories] = useState(true);
-  const [categories, setCategories] = useState<HostCategory[]>([]);
+  const { data: categories = [], isPending: loadingCategories } = useAllCategories();
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
@@ -77,10 +75,6 @@ const HostRegisterForm = () => {
     resolver: zodResolver(hostSchema),
     defaultValues: { name: '', email: '', password: '', hostCategory: '', profileInfo: '' },
   });
-
-  useEffect(() => {
-    fetchCategories(setLoadingCategories).then((data) => setCategories(data.categories || []));
-  }, []);
 
   const steps = [
     { title: t('ui.auth.stepOrganisation', 'Organisation') },

@@ -5,16 +5,9 @@ import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import { useDebounce } from 'use-debounce';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/context/AuthContext';
 import { HallType } from '@/types';
 import dynamic from 'next/dynamic';
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-  keepPreviousData,
-} from '@tanstack/react-query';
-import { get, post, del } from '@/lib/api/base';
+import { useCreateHall, useDeleteHall, useHallsPage } from '@/features/halls/hooks';
 import ErrorState from '@/components/ui/ErrorState';
 
 const DeleteConfirmationDialog = dynamic(
@@ -41,25 +34,13 @@ import { useI18n } from '@/context/I18nContext';
 import { DashboardPageSkeleton } from '@/components/skeletons';
 
 export default function AdminHallsClient({
-  initialHalls,
-  initialTotalPages,
-  initialTotalItems,
-  initialPage,
   perPage,
-  initialToken,
 }: {
-  initialHalls: HallType[];
-  initialTotalPages: number;
-  initialTotalItems: number;
-  initialPage: number;
   perPage: number;
-  initialToken?: string;
 }) {
   const { t } = useI18n();
   const { toast } = useToast();
-  const { token } = useAuth();
 
-  const [halls, setHalls] = useState<HallType[]>(initialHalls || []);
   const [selectedHall, setSelectedHall] = useState<HallType | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -68,7 +49,6 @@ export default function AdminHallsClient({
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const queryClient = useQueryClient();
 
   const [statusFilter, setStatusFilter] = useState<
     'all' | 'available' | 'unavailable'
@@ -77,89 +57,57 @@ export default function AdminHallsClient({
     'all' | '<=50' | '51-100' | '101-200' | '>200'
   >('all');
 
-  const [currentPage, setCurrentPage] = useState(initialPage || 1);
-  const [hallsPerPage] = useState(perPage || 6);
+  const [currentPage, setCurrentPage] = useState(1);
 
-  const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['halls', 'admin', currentPage, hallsPerPage],
-    queryFn: () =>
-      get<{ halls: HallType[]; totalItems: number; totalPages: number }>(
-        `/halls?page=${currentPage}&perPage=${hallsPerPage}`,
-        {
-          token: token || initialToken,
-          onError: (err) =>
-            toast({
-              title: 'Error',
-              description: err.message,
-              variant: 'destructive',
-            }),
-        },
-      ),
-    enabled: !!(token || initialToken),
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
-    placeholderData: keepPreviousData,
-    initialData: {
-      halls: initialHalls || [],
-      totalItems: initialTotalItems || 0,
-      totalPages: initialTotalPages || 0,
-    },
+  // Page 1 comes prefetched from the server (page.tsx); later pages are fetched here.
+  const { data, isPending, isError, error, refetch } = useHallsPage({
+    page: currentPage,
+    perPage,
   });
+  const deleteHall = useDeleteHall();
+  const createHall = useCreateHall();
+  const halls = data?.halls ?? [];
+  const totalPages = data?.totalPages ?? 1;
 
-  useEffect(() => {
-    if (data?.halls) {
-      setHalls(Array.isArray(data.halls) ? data.halls : []);
-    }
-  }, [data]);
+  const showError = (err: Error, fallback: string) =>
+    toast({
+      title: t('common.error', 'Error'),
+      description: err?.message || fallback,
+      variant: 'destructive',
+    });
 
-  const deleteMutation = useMutation({
-    mutationFn: async (hallId: string) =>
-      del<{ message?: string }>(`/halls/${hallId}`, { token }),
-    onSuccess: (_, hallId) => {
-      toast({
-        title: t('adminHalls.deletedSuccessfully', 'Deleted Successfully'),
-        description: t('adminHalls.hallDeleted', 'Hall deleted.'),
-        className: 'bg-green-500 text-white',
-      });
-      setHalls((prev) => prev.filter((h) => h._id !== hallId));
-      queryClient.invalidateQueries({ queryKey: ['halls', 'admin'] });
-      setIsDeleteDialogOpen(false);
-      setSelectedHall(null);
-    },
-    onError: (err: any) => {
-      toast({
-        title: t('common.error', 'Error'),
-        description: err?.message || t('adminHalls.failedToDeleteHall', 'Failed to delete hall'),
-        variant: 'destructive',
-      });
-    },
-  });
-
-  const createMutation = useMutation({
-    mutationFn: async (newHall: HallType) =>
-      post<{ message?: string; hall?: HallType }>(`/halls`, newHall, { token }),
-    onSuccess: (res) => {
-      toast({
-        title: t('adminHalls.successfully', 'Successfully!'),
-        description: res?.message || t('adminHalls.hallCreated', 'Hall created.'),
-        className: 'bg-green-600 text-white border-0',
-      });
-      setIsAddDialogOpen(false);
-      queryClient.invalidateQueries({ queryKey: ['halls', 'admin'] });
-    },
-    onError: (err: any) => {
-      toast({
-        title: t('common.error', 'Error'),
-        description: err?.message || t('common.somethingWentWrong', 'Something went wrong.'),
-        variant: 'destructive',
-      });
-    },
-  });
-
-  const handleAdd = async (newHall: HallType) => {
-    createMutation.mutate(newHall);
+  const handleDelete = (hallId: string) => {
+    deleteHall.mutate(hallId, {
+      onSuccess: () => {
+        toast({
+          title: t('adminHalls.deletedSuccessfully', 'Deleted Successfully'),
+          description: t('adminHalls.hallDeleted', 'Hall deleted.'),
+          className: 'bg-green-500 text-white',
+        });
+        setIsDeleteDialogOpen(false);
+        setSelectedHall(null);
+      },
+      onError: (err) =>
+        showError(err, t('adminHalls.failedToDeleteHall', 'Failed to delete hall')),
+    });
   };
 
+  const handleAdd = (newHall: HallType) => {
+    createHall.mutate(newHall, {
+      onSuccess: (res) => {
+        toast({
+          title: t('adminHalls.successfully', 'Successfully!'),
+          description: res?.message || t('adminHalls.hallCreated', 'Hall created.'),
+          className: 'bg-green-600 text-white border-0',
+        });
+        setIsAddDialogOpen(false);
+      },
+      onError: (err) =>
+        showError(err, t('common.somethingWentWrong', 'Something went wrong.')),
+    });
+  };
+
+  // Search and filters narrow the page the server returned.
   const filteredHalls = useMemo(() => {
     return (halls || []).filter((hall) => {
       const matchesQuery =
@@ -178,17 +126,14 @@ export default function AdminHallsClient({
     });
   }, [halls, debouncedQuery, statusFilter, capacityFilter]);
 
-  // pagination derived
-  const indexOfLast = currentPage * hallsPerPage;
-  const indexOfFirst = indexOfLast - hallsPerPage;
-  const currentHalls = filteredHalls.slice(indexOfFirst, indexOfLast);
-  const totalPages = Math.ceil(filteredHalls.length / hallsPerPage);
+  // The server already paginates: slicing again here hid every page after the first.
+  const currentHalls = filteredHalls;
 
   useEffect(() => {
     setCurrentPage(1);
   }, [statusFilter, capacityFilter, debouncedQuery]);
 
-  if (isLoading && (initialHalls || []).length === 0) return <DashboardPageSkeleton variant='cards' stats={false} />;
+  if (isPending) return <DashboardPageSkeleton variant='cards' stats={false} />;
   if (isError)
     return (
       <div className='p-6'>
@@ -291,14 +236,6 @@ export default function AdminHallsClient({
         open={isEditDialogOpen}
         onClose={() => setIsEditDialogOpen(false)}
         hall={selectedHall}
-        token={token}
-        onSuccess={(updatedHall) => {
-          setHalls((prev) =>
-            prev.map((h) => (h?._id === updatedHall?._id ? updatedHall : h)),
-          );
-          setIsEditDialogOpen(false);
-        }}
-        toast={toast}
       />
 
       <DeleteConfirmationDialog
@@ -309,8 +246,7 @@ export default function AdminHallsClient({
           name: selectedHall?.name || '',
         })}
         onConfirm={() => {
-          if (!selectedHall) return;
-          deleteMutation.mutate(selectedHall._id as string);
+          if (selectedHall?._id) handleDelete(selectedHall._id);
         }}
       />
     </div>

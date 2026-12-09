@@ -1,35 +1,21 @@
+import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
+import { getQueryClient } from '@/lib/query/queryClient';
+import { getServerToken } from '@/lib/auth/serverToken';
+import { categoriesPageOptions } from '@/features/categories/queries';
 import AdminCategoriesClient from './AdminCategoriesClient';
-import { get } from '@/lib/api/base';
-import { headers } from 'next/headers';
+
+const PER_PAGE = 6;
 
 export default async function AdminCategoriesPage() {
-  const initialPage = 1;
-  const perPage = 6;
-  const headersList = await headers();
-  const cookieHeader = headersList.get('cookie') || '';
-  const initialToken = cookieHeader
-    .split(';')
-    .map((c: string) => c.trim())
-    .find((c: string) => c.startsWith('token='))
-    ?.split('=')[1] || '';
-  let initial = { categories: [], totalPages: 0, totalItems: 0 } as any;
-  try {
-    if (initialToken) {
-      initial = await get<{ categories: any[]; totalPages: number; totalItems: number }>(
-        `/host-categories?page=${initialPage}&perPage=${perPage}`,
-        { token: initialToken }
-      );
-    }
-  } catch {}
+  const queryClient = getQueryClient();
+  // First page rendered on the server; the client reads it from the cache (no second request).
+  await queryClient.prefetchQuery(
+    categoriesPageOptions({ page: 1, perPage: PER_PAGE }, await getServerToken()),
+  );
 
   return (
-    <AdminCategoriesClient
-      initialCategories={initial?.categories || []}
-      initialTotalPages={initial?.totalPages || 0}
-      initialTotalItems={initial?.totalItems || 0}
-      initialPage={initialPage}
-      perPage={perPage}
-      initialToken={initialToken}
-    />
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <AdminCategoriesClient perPage={PER_PAGE} />
+    </HydrationBoundary>
   );
 }

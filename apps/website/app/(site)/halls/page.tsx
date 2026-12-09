@@ -1,32 +1,20 @@
+import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
+import { getQueryClient } from '@/lib/query/queryClient';
+import { getServerToken } from '@/lib/auth/serverToken';
+import { hallsPageOptions } from '@/features/halls/queries';
 import HallsClient from './HallsClient';
-import { headers } from 'next/headers';
-import { get } from '@/lib/api/base';
+
+const PER_PAGE = 3;
 
 export default async function HallsPage() {
-  const initialPage = 1;
-  const perPage = 3;
-
-  const headersList = await headers();
-  const cookieHeader = headersList.get('cookie') || '';
-  const token = cookieHeader
-    .split(';')
-    .map((c) => c.trim())
-    .find((c) => c.startsWith('token='))
-    ?.split('=')[1];
-
-  const data = await get<{
-    halls: any[];
-    totalItems: number;
-    totalPages: number;
-  }>(`/halls?page=${initialPage}&perPage=${perPage}`, { token });
+  const queryClient = getQueryClient();
+  await queryClient.prefetchQuery(
+    hallsPageOptions({ page: 1, perPage: PER_PAGE }, await getServerToken()),
+  );
 
   return (
-    <HallsClient
-      initialHalls={data?.halls || []}
-      initialTotalItems={data?.totalItems || 0}
-      initialTotalPages={data?.totalPages || 0}
-      initialPage={initialPage}
-      perPage={perPage}
-    />
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <HallsClient perPage={PER_PAGE} />
+    </HydrationBoundary>
   );
 }

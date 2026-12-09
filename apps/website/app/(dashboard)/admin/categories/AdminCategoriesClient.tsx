@@ -1,7 +1,7 @@
 'use client';
 import { useToast } from '@/hooks/use-toast';
 import { useDebounce } from 'use-debounce';
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import dynamic from 'next/dynamic';
 import {
@@ -10,17 +10,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useAuth } from '@/context/AuthContext';
 import { HostCategory } from '@/types';
 import NotFound from '@/components/ui/NotFound';
-import { get, post, del } from '@/lib/api/base';
 import ErrorState from '@/components/ui/ErrorState';
 import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-  keepPreviousData,
-} from '@tanstack/react-query';
+  useCategoriesPage,
+  useCreateCategory,
+  useDeleteCategory,
+} from '@/features/categories/hooks';
 import { useI18n } from '@/context/I18nContext';
 import { DashboardPageSkeleton } from '@/components/skeletons';
 
@@ -52,24 +49,12 @@ const DeleteConfirmationDialog = dynamic(
 );
 
 export default function AdminCategoriesClient({
-  initialCategories,
-  initialTotalPages,
-  initialTotalItems,
-  initialPage,
   perPage,
-  initialToken,
 }: {
-  initialCategories: HostCategory[];
-  initialTotalPages: number;
-  initialTotalItems: number;
-  initialPage: number;
   perPage: number;
-  initialToken?: string;
 }) {
   const { t } = useI18n();
   const { toast } = useToast();
-  const { token } = useAuth();
-  const queryClient = useQueryClient();
   const [selectedCategory, setSelectedCategory] = useState<HostCategory | null>(
     null,
   );
@@ -77,43 +62,21 @@ export default function AdminCategoriesClient({
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
 
-  const [totalPages, setTotalPages] = useState(initialTotalPages || 0);
-  const [totalItems, setTotalItems] = useState(initialTotalItems || 0);
-  const [categoriesPerPage] = useState(perPage || 6);
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery] = useDebounce(searchQuery, 300);
   const [activeFilter, setActiveFilter] = useState<string>('all');
-  const [currentPage, setCurrentPage] = useState(initialPage || 1);
+  const [currentPage, setCurrentPage] = useState(1);
 
-  const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['admin-categories', currentPage, categoriesPerPage],
-    queryFn: () =>
-      get<{
-        categories: HostCategory[];
-        totalItems: number;
-        totalPages: number;
-      }>(`/host-categories?page=${currentPage}&perPage=${categoriesPerPage}`, {
-        token: token || initialToken,
-        onError: (err: any) => {
-          toast({
-            title: 'Error',
-            description: err.message,
-            variant: 'destructive' as any,
-          });
-        },
-      }),
-    enabled: !!(token || initialToken),
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
-    placeholderData: keepPreviousData,
-    initialData: {
-      categories: initialCategories || [],
-      totalItems: initialTotalItems || 0,
-      totalPages: initialTotalPages || 0,
-    },
+  // Page 1 comes prefetched from the server (page.tsx); later pages are fetched here.
+  const { data, isPending, isError, error, refetch } = useCategoriesPage({
+    page: currentPage,
+    perPage,
   });
+  const deleteCategory = useDeleteCategory();
+  const createCategory = useCreateCategory();
 
   const categories = data?.categories ?? [];
+  const totalPages = data?.totalPages ?? 1;
 
   const filtered = useMemo(() => {
     let temp = categories;
@@ -130,74 +93,48 @@ export default function AdminCategoriesClient({
     return temp;
   }, [categories, activeFilter, debouncedQuery]);
 
-  useEffect(() => {
-    setTotalPages(data?.totalPages ?? 1);
-    setTotalItems(data?.totalItems ?? 0);
-  }, [data]);
-
-  const deleteMutation = useMutation({
-    mutationFn: (id: string) => del(`/host-categories/${id}`, { token }),
-    onSuccess: () => {
-      toast({
-        title: t('adminCategories.categoryDeleted', 'Category Deleted'),
-        description: t('adminCategories.categoryWasDeletedSuccessfully', 'Category was deleted successfully.'),
-        className: 'bg-green-600 text-white border-0',
-      });
-      queryClient.invalidateQueries({ queryKey: ['admin-categories'] });
-      setIsDeleteDialogOpen(false);
-    },
-    onError: (err: any) => {
-      toast({
-        title: t('common.error', 'Error'),
-        description: err.message,
-        variant: 'destructive' as any,
-      });
-    },
-  });
-
-  const addMutation = useMutation({
-    mutationFn: (payload: { name: string; description: string }) =>
-      post<{ category: HostCategory; message?: string }>(
-        `/host-categories`,
-        payload,
-        { token },
-      ),
-    onSuccess: (res) => {
-      toast({
-        title: t('adminCategories.successfully', 'successfully!'),
-        description: res.message || t('adminCategories.categoryAddedSuccessfully', 'Category added successfully!'),
-        className: 'bg-green-600 text-white border-0',
-      });
-      queryClient.invalidateQueries({ queryKey: ['admin-categories'] });
-      setIsAddDialogOpen(false);
-    },
-    onError: (err: any) => {
-      toast({
-        title: 'error',
-        description: err.message || t('common.somethingWentWrong', 'Something went wrong.'),
-        variant: 'destructive' as any,
-      });
-    },
-  });
-
   const uniqueFilters = [
     'all',
     ...Array.from(new Set(categories?.map((c) => c?.name))),
   ] as string[];
 
-  const handleDelete = async () => {
-    if (!selectedCategory) return;
-    deleteMutation.mutate(selectedCategory._id as string);
+  const showError = (err: Error) =>
+    toast({
+      title: t('common.error', 'Error'),
+      description: err.message || t('common.somethingWentWrong', 'Something went wrong.'),
+      variant: 'destructive',
+    });
+
+  const handleDelete = () => {
+    if (!selectedCategory?._id) return;
+    deleteCategory.mutate(selectedCategory._id, {
+      onSuccess: () => {
+        toast({
+          title: t('adminCategories.categoryDeleted', 'Category Deleted'),
+          description: t('adminCategories.categoryWasDeletedSuccessfully', 'Category was deleted successfully.'),
+          className: 'bg-green-600 text-white border-0',
+        });
+        setIsDeleteDialogOpen(false);
+      },
+      onError: showError,
+    });
   };
-  const handleAdd = async (newCategory: {
-    name: string;
-    description: string;
-  }) => {
-    addMutation.mutate(newCategory);
+  const handleAdd = (newCategory: { name: string; description: string }) => {
+    createCategory.mutate(newCategory, {
+      onSuccess: (res) => {
+        toast({
+          title: t('adminCategories.successfully', 'successfully!'),
+          description: res?.message || t('adminCategories.categoryAddedSuccessfully', 'Category added successfully!'),
+          className: 'bg-green-600 text-white border-0',
+        });
+        setIsAddDialogOpen(false);
+      },
+      onError: showError,
+    });
   };
   const paginate = (pageNumber: number) => setCurrentPage(pageNumber);
 
-  if (isLoading && (initialCategories || []).length === 0) return <DashboardPageSkeleton variant='cards' stats={false} />;
+  if (isPending) return <DashboardPageSkeleton variant='cards' stats={false} />;
   if (isError)
     return (
       <div className='p-6'>
@@ -277,12 +214,6 @@ export default function AdminCategoriesClient({
         open={isEditDialogOpen}
         onClose={() => setIsEditDialogOpen(false)}
         category={selectedCategory}
-        token={token}
-        onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: ['admin-categories'] });
-          setIsEditDialogOpen(false);
-        }}
-        toast={toast}
       />
       <DeleteConfirmationDialog
         open={isDeleteDialogOpen}

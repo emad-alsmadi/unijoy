@@ -3,9 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useDebounce } from 'use-debounce';
-import { HallType } from '@/types';
 import dynamic from 'next/dynamic';
-import { get } from '@/lib/api/base';
 import {
   Select,
   SelectContent,
@@ -13,8 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
-import { useAuth } from '@/context/AuthContext';
+import { useHallsPage } from '@/features/halls/hooks';
 import ErrorState from '@/components/ui/ErrorState';
 import { useI18n } from '@/context/I18nContext';
 import { ListingPageSkeleton } from '@/components/skeletons';
@@ -24,29 +21,13 @@ const NotFound = dynamic(() => import('@/components/ui/NotFound'));
 const HallCard = dynamic(() => import('@/components/ui/HallCard'));
 const Pagination = dynamic(() => import('@/components/ui/pagination'));
 
-export default function HallsClient({
-  initialHalls,
-  initialTotalPages,
-  initialTotalItems,
-  initialPage,
-  perPage,
-}: {
-  initialHalls: HallType[];
-  initialTotalPages: number;
-  initialTotalItems: number;
-  initialPage: number;
-  perPage: number;
-}) {
-  const { token } = useAuth();
+export default function HallsClient({ perPage }: { perPage: number }) {
   const { t } = useI18n();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery] = useDebounce(searchQuery, 300);
 
-  const [currentPage, setCurrentPage] = useState(initialPage || 1);
-  const [totalPages, setTotalPages] = useState(initialTotalPages || 0);
-  const [totalItems, setTotalItems] = useState(initialTotalItems || 0);
-  const hallsPerPage = perPage || 3;
+  const [currentPage, setCurrentPage] = useState(1);
 
   const [statusFilter, setStatusFilter] = useState<
     'all' | 'available' | 'reserved'
@@ -55,39 +36,20 @@ export default function HallsClient({
     'all' | 'lt100' | '100to300' | 'gt300'
   >('all');
 
-  const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['halls', currentPage, hallsPerPage, token],
-    queryFn: () =>
-      get<{ halls: HallType[]; totalItems: number; totalPages: number }>(
-        `/halls?page=${currentPage}&perPage=${hallsPerPage}`,
-        { token },
-      ),
-    staleTime: 30_000,
-    refetchOnWindowFocus: false,
-    placeholderData: keepPreviousData,
-    initialData:
-      initialHalls || initialTotalItems || initialTotalPages
-        ? {
-            halls: initialHalls || [],
-            totalItems: initialTotalItems || 0,
-            totalPages: initialTotalPages || 0,
-          }
-        : undefined,
+  // Page 1 comes prefetched from the server (page.tsx); later pages are fetched here.
+  const { data, isPending, isError, error, refetch } = useHallsPage({
+    page: currentPage,
+    perPage,
   });
 
-  const halls = data?.halls || [];
+  const halls = data?.halls ?? [];
+  const totalPages = data?.totalPages ?? 0;
+  const totalItems = data?.totalItems ?? 0;
   const paginate = (pageNumber: number) => setCurrentPage(pageNumber);
 
   useEffect(() => {
     setCurrentPage(1);
   }, [debouncedQuery, statusFilter, capacityFilter]);
-
-  useEffect(() => {
-    if (data) {
-      setTotalPages(data.totalPages);
-      setTotalItems(data.totalItems);
-    }
-  }, [data]);
 
   const currentHall = useMemo(() => {
     const byQuery = (halls || []).filter(
@@ -115,7 +77,7 @@ export default function HallsClient({
 
   return (
     <>
-      {isLoading ? (
+      {isPending ? (
         <ListingPageSkeleton variant='media' />
       ) : isError ? (
         <div className='p-6'>

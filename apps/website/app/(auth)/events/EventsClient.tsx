@@ -17,7 +17,7 @@ import {
 } from '@tanstack/react-query';
 import { post, del, get } from '@/lib/api/base';
 import { joinWaitlist } from '@/lib/api/registrations';
-import { fetchCategories } from '@/lib/api/hostCategories';
+import { useAllCategories } from '@/features/categories/hooks';
 import {
   Select,
   SelectContent,
@@ -136,11 +136,7 @@ export default function EventsClient({
       : undefined,
   });
 
-  const { data: categoriesData } = useQuery({
-    queryKey: ['host-categories', 'all'],
-    queryFn: () => fetchCategories(() => {}, 1, 100, false),
-    staleTime: 5 * 60_000,
-  });
+  const { data: hostCategories = [] } = useAllCategories();
 
   // Which events the signed-in user is registered for (source of truth: the API).
   const { data: myRegistrations } = useQuery({
@@ -349,7 +345,7 @@ export default function EventsClient({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value='all'>{t('eventSearch.allCategories', 'All categories')}</SelectItem>
-              {(categoriesData?.categories || []).map((c: { _id: string; name: string }) => (
+              {hostCategories.map((c) => (
                 <SelectItem key={c._id} value={String(c._id)}>
                   {c.name}
                 </SelectItem>

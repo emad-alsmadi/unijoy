@@ -15,33 +15,29 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { HostCategory } from '@/types';
-import { put } from '@/lib/api/base';
-import { queryKeys } from '@/lib/queries';
+import { useUpdateCategory } from '@/features/categories/hooks';
+import { useToast } from '@/hooks/use-toast';
 import { useI18n } from '@/context/I18nContext';
 
 type EditCategoryDialogProps = {
   open: boolean;
   onClose: () => void;
-  onSuccess: (updatedHall: HostCategory) => void;
+  onSuccess?: (updatedCategory: HostCategory) => void;
   category: HostCategory | null;
-  token: string;
-  toast?: any;
 };
 
 export default function EditCategoryDialog({
   open,
-  token,
   category,
   onClose,
   onSuccess,
-  toast,
 }: EditCategoryDialogProps) {
   const { t } = useI18n();
+  const { toast } = useToast();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const queryClient = useQueryClient();
+  const updateCategory = useUpdateCategory();
 
   useEffect(() => {
     if (category) {
@@ -50,35 +46,32 @@ export default function EditCategoryDialog({
     }
   }, [category]);
 
-  const updateMutation = useMutation({
-    mutationFn: ({ id, ...payload }: { id: string; name: string; description: string }) =>
-      put<{ hostCategory: HostCategory }>(`/host-categories/${id}`, payload, { token }),
-    onSuccess: (data, { name: updatedName }) => {
-      toast?.({
-        title: t('categoryDialog.hostCategoryUpdated', 'Host category Updated'),
-        description: t('common.nameUpdated', '{name} was updated successfully.', { name: updatedName }),
-        className: 'bg-green-500 text-white',
-      });
-      // Admin list + every category select box / filter.
-      queryClient.invalidateQueries({ queryKey: queryKeys.adminCategories });
-      queryClient.invalidateQueries({ queryKey: queryKeys.hostCategories });
-      onSuccess(data?.hostCategory);
-      onClose();
-    },
-    onError: (err: Error) => {
-      toast?.({
-        title: t('common.error', 'Error'),
-        description: err.message,
-        variant: 'destructive',
-      });
-    },
-  });
-  const loading = updateMutation.isPending;
+  const loading = updateCategory.isPending;
 
   const handleSubmit = () => {
     if (!category?._id) return;
     if (name.trim().length < 3 || description.trim().length < 5) return;
-    updateMutation.mutate({ id: category._id, name, description });
+    updateCategory.mutate(
+      { id: category._id, name, description },
+      {
+        onSuccess: (data, { name: updatedName }) => {
+          toast({
+            title: t('categoryDialog.hostCategoryUpdated', 'Host category Updated'),
+            description: t('common.nameUpdated', '{name} was updated successfully.', { name: updatedName }),
+            className: 'bg-green-500 text-white',
+          });
+          onSuccess?.(data?.hostCategory);
+          onClose();
+        },
+        onError: (err) => {
+          toast({
+            title: t('common.error', 'Error'),
+            description: err.message,
+            variant: 'destructive',
+          });
+        },
+      },
+    );
   };
 
   return (
