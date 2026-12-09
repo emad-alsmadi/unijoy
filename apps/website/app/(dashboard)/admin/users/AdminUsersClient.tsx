@@ -49,6 +49,7 @@ import StatCard from '@/components/admin/users/StatCard';
 import ErrorState from '@/components/ui/ErrorState';
 import NotFound from '@/components/ui/NotFound';
 import { useI18n } from '@/context/I18nContext';
+import { DashboardPageSkeleton } from '@/components/skeletons';
 
 const RoleChart = dynamic(() => import('@/components/admin/users/RoleChart'), {
   ssr: false,
@@ -66,10 +67,6 @@ const SignupTrendChart = dynamic(
   },
 );
 const SearchInput = dynamic(() => import('@/components/ui/SearchInput'));
-const Loading = dynamic(
-  () => import('@/components/ui/Loading').then((m) => m.Loading),
-  { ssr: false, loading: () => <div className='min-h-[30vh]' /> },
-);
 const Stats = dynamic(
   () => import('@/components/ui/Stats').then((m) => m.Stats),
   { ssr: false },
@@ -483,7 +480,7 @@ export default function AdminUsersClient({
     rejectedHostCount,
   ]);
   if (isLoading) {
-    return <Loading />;
+    return <DashboardPageSkeleton variant='table' />;
   }
   if (isError)
     return (

@@ -54,7 +54,8 @@ const UserRegisterForm = () => {
           title: t('signup.successTitle', '🎉 Registration Successful!'),
           description: data.message,
         });
-        setTimeout(() => router.push('/auth/login'), 3000);
+        // The account must be confirmed from the emailed link before signing in.
+        router.push(`/auth/verify-email?sent=1&email=${encodeURIComponent(values.email)}`);
       }
     } catch (err: unknown) {
       const msg =

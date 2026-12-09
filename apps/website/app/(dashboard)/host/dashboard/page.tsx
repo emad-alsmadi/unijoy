@@ -50,6 +50,7 @@ import { useAuth } from '@/context/AuthContext';
 import { API_BASE_URL } from '@/lib/api/base';
 import { useI18n } from '@/context/I18nContext';
 import { useFormat } from '@/hooks/useFormat';
+import { DashboardPageSkeleton } from '@/components/skeletons';
 
 // تعريفات الحركات
 const containerVariants = {
@@ -288,11 +289,7 @@ const HostDashboard = () => {
   };
 
   if (loading) {
-    return (
-      <div className='flex items-center justify-center h-[70vh]'>
-        <div className='animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-primary'></div>
-      </div>
-    );
+    return <DashboardPageSkeleton variant='overview' />;
   }
 
   return (

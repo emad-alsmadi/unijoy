@@ -22,7 +22,7 @@ function sourceFiles(dir: string, out: string[] = []): string[] {
 }
 
 // Namespaces added with the admin dashboard, tickets, check-in, waitlist and search.
-const CHECKED = ['adminDashboard', 'registration', 'checkIn', 'qrScanner', 'eventSearch', 'newPassword', 'invoice', 'session', 'account'];
+const CHECKED = ['adminDashboard', 'registration', 'checkIn', 'qrScanner', 'eventSearch', 'newPassword', 'invoice', 'session', 'account', 'verifyEmail'];
 
 describe('translations', () => {
   const used = new Set<string>();

@@ -12,8 +12,9 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/context/AuthContext';
 import { EventCategory } from '@/types';
-import { useState } from 'react';
-import { API_BASE_URL } from '@/lib/api/base';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { apiRequest } from '@/lib/api/base';
+import { queryKeys } from '@/lib/queries';
 import { useI18n } from '@/context/I18nContext';
 
 interface EventStatusDialogProps {
@@ -34,50 +35,52 @@ const EventStatusDialog = ({
   const { t } = useI18n();
   const { toast } = useToast();
   const { token } = useAuth();
-  const [loading, setLoading] = useState(false);
+  const queryClient = useQueryClient();
 
-  const handleAction = async () => {
-    if (!event || !token) return;
-
-    setLoading(true);
-    try {
-      const res = await fetch(
-        `${API_BASE_URL}/admin/events/${event._id}/${action}`,
-        {
-          method: 'PATCH',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        },
-      );
-      const data = await res.json();
-
-      if (!res.ok) throw new Error(data.message || t('statusDialog.updateFailed', 'Failed to update event'));
-
+  const statusMutation = useMutation({
+    mutationFn: ({
+      target,
+      decision,
+    }: {
+      target: EventCategory;
+      decision: 'approve' | 'reject';
+    }) =>
+      apiRequest<{ message?: string }>(`/admin/events/${target._id}/${decision}`, {
+        method: 'PATCH',
+        token,
+      }),
+    onSuccess: (data, { target, decision }) => {
       toast({
         title:
-          action === 'approve'
+          decision === 'approve'
             ? t('statusDialog.eventApproved', 'Event Approved')
             : t('statusDialog.eventRejected', 'Event Rejected'),
-        description: data.message,
+        description: data?.message || '',
         className: 'bg-green-500 text-white',
       });
-
+      // The status shows in every event list, the event pages and the admin stats.
+      queryClient.invalidateQueries({ queryKey: queryKeys.events });
+      queryClient.invalidateQueries({ queryKey: queryKeys.event });
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminStats });
       onSuccess({
-        ...event,
-        status: action === 'approve' ? 'approved' : 'rejected',
+        ...target,
+        status: decision === 'approve' ? 'approved' : 'rejected',
       });
       onClose();
-    } catch (err: any) {
+    },
+    onError: (err: Error) => {
       toast({
         variant: 'destructive',
         title: t('common.error', 'Error'),
-        description: err.message,
+        description: err.message || t('statusDialog.updateFailed', 'Failed to update event'),
       });
-    } finally {
-      setLoading(false);
-    }
+    },
+  });
+  const loading = statusMutation.isPending;
+
+  const handleAction = () => {
+    if (!event || !token || !action) return;
+    statusMutation.mutate({ target: event, decision: action });
   };
 
   return (

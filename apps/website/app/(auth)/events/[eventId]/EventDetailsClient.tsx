@@ -6,10 +6,10 @@ import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { get } from '@/lib/api/base';
 import { EventCategory } from '@/types';
 import NotFound from '@/components/ui/NotFound';
-import { Loading } from '@/components/ui/Loading';
 import { useToast } from '@/hooks/use-toast';
 import ErrorState from '@/components/ui/ErrorState';
 import { useI18n } from '@/context/I18nContext';
+import { EventDetailsSkeleton } from '@/components/skeletons';
 
 export default function EventDetailsClient({
   initialEvent,
@@ -45,7 +45,7 @@ export default function EventDetailsClient({
 
   if (!event && data) setEvent(data);
 
-  if (isLoading && !event) return <Loading />;
+  if (isLoading && !event) return <EventDetailsSkeleton />;
   if (isError)
     return (
       <div className='p-6'>

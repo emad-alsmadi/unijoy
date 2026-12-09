@@ -41,3 +41,11 @@ export const apiLogin = async (
   }, 500);
   return data;
 };
+
+/** Confirm an email address with the token from the emailed link. */
+export const verifyEmail = (token: string) =>
+  post<{ message: string; email: string }>('/auth/verify-email', { token });
+
+/** Ask for a new verification link (same answer whether or not the address exists). */
+export const resendVerification = (email: string) =>
+  post<{ message: string }>('/auth/resend-verification', { email });

@@ -7,10 +7,10 @@ import { useState } from 'react';
 import { EventCategory } from '@/types';
 import NotFound from '@/components/ui/NotFound';
 import { useToast } from '@/hooks/use-toast';
-import { Loading } from '@/components/ui/Loading';
 import { useQuery } from '@tanstack/react-query';
 import { get } from '@/lib/api/base';
 import { useI18n } from '@/context/I18nContext';
+import { DashboardPageSkeleton } from '@/components/skeletons';
 
 const EventDetailsPage = () => {
   const { t } = useI18n();
@@ -41,7 +41,7 @@ const EventDetailsPage = () => {
   if (data && !event) setEvent(data);
 
   if (isLoading) {
-    return <Loading />;
+    return <DashboardPageSkeleton variant='form' stats={false} />;
   }
   if (isError) {
     return <NotFound message={(error as Error)?.message || t('common.error', 'Error')} />;

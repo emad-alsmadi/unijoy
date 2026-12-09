@@ -19,6 +19,7 @@ import {
 import { post, del } from '@/lib/api/base';
 import dynamic from 'next/dynamic';
 import { useI18n } from '@/context/I18nContext';
+import { ListingPageSkeleton } from '@/components/skeletons';
 
 // Dynamic UI components
 const EventCard = dynamic(() => import('@/components/ui/EventCard'), {
@@ -40,13 +41,6 @@ const UnregisterConfirmationDialog = dynamic(
   { ssr: false },
 );
 const NotFound = dynamic(() => import('@/components/ui/NotFound'));
-const Loading = dynamic(
-  () => import('@/components/ui/Loading').then((m) => m.Loading),
-  {
-    ssr: false,
-    loading: () => <div className='min-h-[40vh]' />,
-  },
-);
 
 export default function UserEventsClient({
   initialEvents,
@@ -206,7 +200,7 @@ export default function UserEventsClient({
   };
 
   if (isLoading && events.length === 0) {
-    return <Loading />;
+    return <ListingPageSkeleton variant='events' />;
   }
   if (isError) {
     return <NotFound message={(error as Error)?.message || t('events.errorTitle', 'Error')} />;

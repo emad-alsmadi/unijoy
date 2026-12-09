@@ -10,6 +10,8 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
 import { apiLogin } from '@/lib/api/api';
+import { resendVerification } from '@/lib/api/auth';
+import { ApiError } from '@/lib/api/base';
 import { loginFormSchema } from '@/lib/validation/loginSchema';
 import {
   Form,
@@ -35,6 +37,23 @@ const Login = () => {
   const router = useRouter();
   const { t } = useI18n();
   const [error, setError] = useState<string | null>(null);
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
+  const [resendStatus, setResendStatus] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
+
+  const resend = async () => {
+    if (!unverifiedEmail) return;
+    setResending(true);
+    try {
+      const res = await resendVerification(unverifiedEmail);
+      setResendStatus(res.message);
+    } catch (err: unknown) {
+      setResendStatus((err as Error)?.message || t('events.unexpectedError', 'An unexpected error occurred.'));
+    } finally {
+      setResending(false);
+    }
+  };
+
   const form = useForm<z.infer<typeof loginFormSchema>>({
     resolver: zodResolver(loginFormSchema),
     defaultValues: { email: '', password: '' },
@@ -42,6 +61,7 @@ const Login = () => {
 
   const onSubmit = async (values: z.infer<typeof loginFormSchema>) => {
     setError(null);
+    setUnverifiedEmail(null);
     try {
       await apiLogin(values, {
         token,
@@ -51,6 +71,12 @@ const Login = () => {
         push: router.push,
       });
     } catch (err: unknown) {
+      // Correct password, but the email address is not confirmed yet.
+      if (err instanceof ApiError && err.code === 'EMAIL_NOT_VERIFIED') {
+        setUnverifiedEmail(values.email);
+        setResendStatus(null);
+        return;
+      }
       const message =
         (err as { message?: string })?.message ||
         t('events.unexpectedError', 'An unexpected error occurred.');
@@ -74,6 +100,31 @@ const Login = () => {
       />
 
       <FormAlert message={error} />
+
+      {unverifiedEmail && (
+        <div
+          role='alert'
+          className='mb-5 rounded-xl border border-amber-300/60 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200'
+        >
+          <p className='font-semibold'>{t('verifyEmail.loginBlockedTitle', 'Confirm your email first')}</p>
+          <p className='mt-1'>
+            {t(
+              'verifyEmail.loginBlockedDesc',
+              'We sent a confirmation link to {email}. Open it, then sign in again.',
+              { email: unverifiedEmail },
+            )}
+          </p>
+          {resendStatus ? (
+            <p role='status' className='mt-2'>
+              {resendStatus}
+            </p>
+          ) : (
+            <Button type='button' variant='outline' size='sm' className='mt-3' disabled={resending} onClick={resend}>
+              {resending ? t('verifyEmail.sending', 'Sending…') : t('verifyEmail.resend', 'Send a new link')}
+            </Button>
+          )}
+        </div>
+      )}
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-5' noValidate>

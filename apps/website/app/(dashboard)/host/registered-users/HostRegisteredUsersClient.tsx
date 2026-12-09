@@ -12,8 +12,8 @@ import { useI18n } from '@/context/I18nContext';
 const SearchInput = dynamic(() => import('@/components/ui/SearchInput'));
 import { DataTable, type ColumnDef } from '@/components/ui/DataTable';
 import { Card } from '@/components/ui/Card';
+import { DashboardPageSkeleton } from '@/components/skeletons';
 const NotFound = dynamic(() => import('@/components/ui/NotFound'));
-const Loading = dynamic(() => import('@/components/ui/Loading').then(m => m.Loading), { ssr: false });
 
 export default function HostRegisteredUsersClient({ initialEvents, initialToken }: { initialEvents: EventCategory[]; initialToken?: string }) {
   const { token } = useAuth();
@@ -65,7 +65,7 @@ export default function HostRegisteredUsersClient({ initialEvents, initialToken 
     return events.filter((ev) => ev.title?.toLowerCase().includes(q));
   }, [events, search]);
 
-  if (isLoading && (initialEvents || []).length === 0) return <Loading />;
+  if (isLoading && (initialEvents || []).length === 0) return <DashboardPageSkeleton variant='table' stats={false} />;
   if (isError) return <NotFound message={(error as Error)?.message || t('events.errorTitle', 'Error')} />;
 
   return (

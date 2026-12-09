@@ -17,6 +17,7 @@ import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
 import ErrorState from '@/components/ui/ErrorState';
 import { useI18n } from '@/context/I18nContext';
+import { ListingPageSkeleton } from '@/components/skeletons';
 
 const SearchInput = dynamic(() => import('@/components/ui/SearchInput'));
 const NotFound = dynamic(() => import('@/components/ui/NotFound'));
@@ -115,9 +116,7 @@ export default function HallsClient({
   return (
     <>
       {isLoading ? (
-        <div className='flex items-center justify-center h-[70vh]'>
-          <div className='animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-primary'></div>
-        </div>
+        <ListingPageSkeleton variant='media' />
       ) : isError ? (
         <div className='p-6'>
           <ErrorState

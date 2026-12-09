@@ -105,7 +105,8 @@ const HostRegisterForm = () => {
           description: data.message,
         });
         setUserId(data.userId);
-        setTimeout(() => router.push('/pending'), 500);
+        // Hosts confirm their email first; an admin then reviews the request.
+        router.push(`/auth/verify-email?sent=1&email=${encodeURIComponent(values.email)}`);
       }
     } catch (err: unknown) {
       const msg =

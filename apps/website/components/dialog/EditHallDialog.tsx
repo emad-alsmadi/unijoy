@@ -15,7 +15,9 @@ import { useEffect, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { HallType } from '@/types';
 import { Loader2 } from 'lucide-react';
-import { API_BASE_URL } from '@/lib/api/base';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { put } from '@/lib/api/base';
+import { queryKeys } from '@/lib/queries';
 import { useI18n } from '@/context/I18nContext';
 interface EditHallDialogProps {
   open: boolean;
@@ -39,7 +41,7 @@ export default function EditHallDialog({
   const [name, setName] = useState('');
   const [location, setLocation] = useState('');
   const [capacity, setCapacity] = useState(1);
-  const [loading, setLoading] = useState(false);
+  const queryClient = useQueryClient();
 
   // تعبئة النموذج عند فتح الـ dialog
   useEffect(() => {
@@ -50,39 +52,40 @@ export default function EditHallDialog({
     }
   }, [hall]);
 
-  const handleSubmit = async () => {
-    if (!hall) return;
-
-    setLoading(true);
-    try {
-      const res = await fetch(`${API_BASE_URL}/halls/${hall._id}`, {
-        method: 'PUT',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ name, location, capacity }),
-      });
-
-      const data = await res.json();
-
-      toast({
+  const updateMutation = useMutation({
+    mutationFn: ({
+      id,
+      ...payload
+    }: {
+      id: string;
+      name: string;
+      location: string;
+      capacity: number;
+    }) => put<{ hall: HallType }>(`/halls/${id}`, payload, { token }),
+    onSuccess: (data, { name: updatedName }) => {
+      toast?.({
         title: t('hallDialog.hallUpdated', 'Hall Updated'),
-        description: t('common.nameUpdated', '{name} was updated successfully.', { name }),
+        description: t('common.nameUpdated', '{name} was updated successfully.', { name: updatedName }),
         className: 'bg-green-500 text-white',
       });
-
-      onSuccess(data.hall);
+      // Admin list, public list and the hall select boxes of the event forms.
+      queryClient.invalidateQueries({ queryKey: queryKeys.halls });
+      onSuccess(data?.hall);
       onClose();
-    } catch (err: any) {
-      toast({
+    },
+    onError: (err: Error) => {
+      toast?.({
         title: t('common.error', 'Error'),
         description: err.message,
         variant: 'destructive',
       });
-    } finally {
-      setLoading(false);
-    }
+    },
+  });
+  const loading = updateMutation.isPending;
+
+  const handleSubmit = () => {
+    if (!hall?._id) return;
+    updateMutation.mutate({ id: hall._id, name, location, capacity });
   };
 
   return (

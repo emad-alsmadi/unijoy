@@ -22,16 +22,13 @@ import {
   keepPreviousData,
 } from '@tanstack/react-query';
 import { useI18n } from '@/context/I18nContext';
+import { DashboardPageSkeleton } from '@/components/skeletons';
 
 const SearchInput = dynamic(() => import('@/components/ui/SearchInput'));
 const Pagination = dynamic(() => import('@/components/ui/pagination'), {
   ssr: false,
   loading: () => <div className='h-10' />,
 });
-const Loading = dynamic(
-  () => import('@/components/ui/Loading').then((m) => m.Loading),
-  { ssr: false, loading: () => <div className='min-h-[30vh]' /> },
-);
 const CategorieCard = dynamic(() => import('@/components/ui/CategorieCard'), {
   ssr: false,
   loading: () => (
@@ -200,7 +197,7 @@ export default function AdminCategoriesClient({
   };
   const paginate = (pageNumber: number) => setCurrentPage(pageNumber);
 
-  if (isLoading && (initialCategories || []).length === 0) return <Loading />;
+  if (isLoading && (initialCategories || []).length === 0) return <DashboardPageSkeleton variant='cards' stats={false} />;
   if (isError)
     return (
       <div className='p-6'>

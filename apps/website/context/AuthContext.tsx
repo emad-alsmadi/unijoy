@@ -11,6 +11,7 @@ import {
   ReactNode,
   useEffect,
 } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { ApiError, get, post, setSessionEndedHandler } from '@/lib/api/base';
 import { useI18n } from '@/context/I18nContext';
 
@@ -45,6 +46,7 @@ const SESSION_DAYS = 1;
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const router = useRouter();
   const { t } = useI18n();
+  const queryClient = useQueryClient();
 
   const { toast } = useToast();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -61,6 +63,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     token: string,
     userId: string,
   ) => {
+    // Nothing cached for a previous account may be shown to this one.
+    queryClient.clear();
     setToken(token);
     Cookies.set('token', token, { expires: SESSION_DAYS });
     Cookies.set('userId', userId, { expires: SESSION_DAYS });
@@ -78,7 +82,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setIsAuthenticated(false);
     setToken('');
     setDetailsProfile(undefined);
-  }, []);
+    // Several query keys do not include the token (e.g. ['admin-users']): drop the
+    // whole cache so the next account on this tab never sees this one's data.
+    queryClient.clear();
+  }, [queryClient]);
 
   useEffect(() => {
     const tokenFromCookies = Cookies.get('token');

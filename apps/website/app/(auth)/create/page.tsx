@@ -39,11 +39,11 @@ import { HallType, HostCategory } from '@/types';
 import { useRouter } from 'next/navigation';
 import { fetchCategories } from '@/lib/api/hostCategories';
 import { fetchHalls } from '@/lib/api/halls';
-import { Loading } from '@/components/ui/Loading';
 import { API_BASE_URL } from '@/lib/api/base';
 import { eventSchema } from '@/lib/validation/eventSchema';
 import { useI18n } from '@/context/I18nContext';
 import { useFormat } from '@/hooks/useFormat';
+import { FormPageSkeleton } from '@/components/skeletons';
 
 const CreateEventPage = () => {
   const { t } = useI18n();
@@ -146,7 +146,7 @@ const CreateEventPage = () => {
   }, [form.formState.errors]);
 
   if (loading) {
-    return <Loading />;
+    return <FormPageSkeleton />;
   }
 
   return (

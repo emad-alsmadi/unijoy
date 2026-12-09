@@ -15,9 +15,10 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { HostCategory } from '@/types';
-import { fetchCategories } from '@/lib/api/hostCategories';
-import { API_BASE_URL } from '@/lib/api/base';
+import { put } from '@/lib/api/base';
+import { queryKeys } from '@/lib/queries';
 import { useI18n } from '@/context/I18nContext';
 
 type EditCategoryDialogProps = {
@@ -40,7 +41,7 @@ export default function EditCategoryDialog({
   const { t } = useI18n();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [loading, setLoading] = useState(false);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (category) {
@@ -49,44 +50,35 @@ export default function EditCategoryDialog({
     }
   }, [category]);
 
-  const handleSubmit = async () => {
-    if (!category) return;
-    setLoading(true);
-
-    if (name.trim().length < 3 || description.trim().length < 5) return;
-
-    try {
-      const res = await fetch(
-        `${API_BASE_URL}/host-categories/${category._id}`,
-        {
-          method: 'PUT',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ name, description }),
-        },
-      );
-
-      const data = await res.json();
-
-      toast({
+  const updateMutation = useMutation({
+    mutationFn: ({ id, ...payload }: { id: string; name: string; description: string }) =>
+      put<{ hostCategory: HostCategory }>(`/host-categories/${id}`, payload, { token }),
+    onSuccess: (data, { name: updatedName }) => {
+      toast?.({
         title: t('categoryDialog.hostCategoryUpdated', 'Host category Updated'),
-        description: t('common.nameUpdated', '{name} was updated successfully.', { name }),
+        description: t('common.nameUpdated', '{name} was updated successfully.', { name: updatedName }),
         className: 'bg-green-500 text-white',
       });
-      onSuccess(data.hostCategory);
-      console.log('data hostCategory', data.hostCategory);
+      // Admin list + every category select box / filter.
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminCategories });
+      queryClient.invalidateQueries({ queryKey: queryKeys.hostCategories });
+      onSuccess(data?.hostCategory);
       onClose();
-    } catch (err: any) {
-      toast({
+    },
+    onError: (err: Error) => {
+      toast?.({
         title: t('common.error', 'Error'),
         description: err.message,
         variant: 'destructive',
       });
-    } finally {
-      setLoading(false);
-    }
+    },
+  });
+  const loading = updateMutation.isPending;
+
+  const handleSubmit = () => {
+    if (!category?._id) return;
+    if (name.trim().length < 3 || description.trim().length < 5) return;
+    updateMutation.mutate({ id: category._id, name, description });
   };
 
   return (
@@ -147,7 +139,7 @@ export default function EditCategoryDialog({
             </Button>
             <Button
               onClick={handleSubmit}
-              disabled={name.length < 3 || description.length < 5}
+              disabled={loading || name.length < 3 || description.length < 5}
               className='rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-semibold px-6 hover:opacity-90 shadow-md hover:scale-105 transition-transform'
             >
               {loading ? (

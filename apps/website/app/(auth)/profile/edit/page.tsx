@@ -25,10 +25,12 @@ const profileSchema = z.object({
   email: z.string().email('Invalid email address'),
   profileInfo: z.string().max(500).optional(),
   hostCategory: z.string().optional(),
+  // Required by the API only when the email address changes.
+  currentPassword: z.string().optional(),
 });
 
 export default function EditProfilePage() {
-  const { token, detailsProfile, userRole } = useAuth();
+  const { token, detailsProfile, userRole, refreshProfile } = useAuth();
   const { toast } = useToast();
   const { t } = useI18n();
   const [loading, setLoading] = useState(false);
@@ -53,14 +55,36 @@ export default function EditProfilePage() {
       });
     }
   }, [detailsProfile, form, token]);
+  const emailChanged =
+    Boolean(detailsProfile?.email) &&
+    form.watch('email').trim().toLowerCase() !== detailsProfile?.email?.toLowerCase();
+
   const onSubmit = async (values: z.infer<typeof profileSchema>) => {
+    if (emailChanged && !values.currentPassword) {
+      form.setError('currentPassword', {
+        message: t('profileEdit.passwordForEmail', 'Enter your current password to change your email address.'),
+      });
+      return;
+    }
     setLoading(true);
     try {
-      await put(`/profile`, values, { token });
+      const { currentPassword, ...rest } = values;
+      const res = await put<{ message: string; emailVerificationRequired?: boolean }>(
+        `/profile`,
+        emailChanged ? { ...rest, currentPassword } : rest,
+        { token },
+      );
+      await refreshProfile();
+      form.setValue('currentPassword', '');
 
       toast({
         title: t('resetPassword.successTitle', 'Success'),
-        description: t('profileEdit.updateSuccess', 'Profile updated successfully ✅'),
+        description: res?.emailVerificationRequired
+          ? t(
+              'profileEdit.confirmNewEmail',
+              'We sent a link to your new email address: confirm it before your next sign-in.',
+            )
+          : t('profileEdit.updateSuccess', 'Profile updated successfully ✅'),
       });
     } catch (error: any) {
       toast({
@@ -139,6 +163,35 @@ export default function EditProfilePage() {
                 </FormItem>
               )}
             />
+
+            {/* Current password: only when the email address changes */}
+            {emailChanged && (
+              <FormField
+                control={form.control}
+                name='currentPassword'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('account.currentPassword', 'Current password')}</FormLabel>
+                    <FormControl>
+                      <Input
+                        type='password'
+                        autoComplete='current-password'
+                        className='w-full rounded-lg p-3 border-2 border-primary/15 focus:border-primary transition-all'
+                        {...field}
+                        value={field.value ?? ''}
+                      />
+                    </FormControl>
+                    <p className='text-xs text-muted-foreground'>
+                      {t(
+                        'profileEdit.emailChangeHelp',
+                        'Changing your email needs your password. We will send a confirmation link to the new address.',
+                      )}
+                    </p>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
 
             {/* Host Extra Fields */}
             {userRole === 'host' && (

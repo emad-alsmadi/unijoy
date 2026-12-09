@@ -30,6 +30,7 @@ import { Gift, DollarSign, Sparkles } from 'lucide-react';
 import { filters } from '@/constants/filters';
 import ErrorState from '@/components/ui/ErrorState';
 import { useI18n } from '@/context/I18nContext';
+import { EventGridSkeleton } from '@/components/skeletons';
 
 // Dynamic UI parts
 const EventCard = dynamic(() => import('@/components/ui/EventCard'), {
@@ -54,13 +55,6 @@ const FloatingBlobs = dynamic(
   () => import('@/constants/FloatingBlobs').then((m) => m.FloatingBlobs),
   {
     ssr: false,
-  },
-);
-const Loading = dynamic(
-  () => import('@/components/ui/Loading').then((m) => m.Loading),
-  {
-    ssr: false,
-    loading: () => <div className='min-h-[50vh]' />,
   },
 );
 const NotFound = dynamic(() => import('@/components/ui/NotFound'));
@@ -461,7 +455,7 @@ export default function EventsClient({
         </div>
 
         {isLoading && events.length === 0 ? (
-          <Loading />
+          <EventGridSkeleton />
         ) : currentEvents?.length > 0 ? (
           <motion.div
             className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8'

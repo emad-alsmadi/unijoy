@@ -27,10 +27,6 @@ const EditHallDialog = dynamic(
 );
 const SearchInput = dynamic(() => import('@/components/ui/SearchInput'));
 const Pagination = dynamic(() => import('@/components/ui/pagination'));
-const Loading = dynamic(
-  () => import('@/components/ui/Loading').then((m) => m.Loading),
-  { ssr: false },
-);
 const NotFound = dynamic(() => import('@/components/ui/NotFound'));
 const HallCard = dynamic(() => import('@/components/ui/HallCard'));
 import {
@@ -42,6 +38,7 @@ import {
 } from '@/components/ui/select';
 import { AddHallDialog } from '@/components/dialog/AddHallDialog';
 import { useI18n } from '@/context/I18nContext';
+import { DashboardPageSkeleton } from '@/components/skeletons';
 
 export default function AdminHallsClient({
   initialHalls,
@@ -191,7 +188,7 @@ export default function AdminHallsClient({
     setCurrentPage(1);
   }, [statusFilter, capacityFilter, debouncedQuery]);
 
-  if (isLoading && (initialHalls || []).length === 0) return <Loading />;
+  if (isLoading && (initialHalls || []).length === 0) return <DashboardPageSkeleton variant='cards' stats={false} />;
   if (isError)
     return (
       <div className='p-6'>

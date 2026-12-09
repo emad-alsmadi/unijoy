@@ -18,6 +18,33 @@ const eslintConfig = [
       "@typescript-eslint/no-explicit-any": "warn",
     },
   },
+  {
+    // Data fetching lives in features/<domain>/ (api.ts + React Query hooks).
+    // Pages and components only render: they use the feature hooks, never the HTTP client.
+    // "warn" while the pages are migrated feature by feature; "error" once done.
+    files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "warn",
+        {
+          patterns: [
+            {
+              group: ["@/lib/api", "@/lib/api/*", "@/lib/api/**"],
+              message:
+                "Fetch data through a hook from '@/features/<domain>/hooks' instead of calling the API from UI code.",
+            },
+          ],
+        },
+      ],
+      "no-restricted-globals": [
+        "warn",
+        {
+          name: "fetch",
+          message: "Use the API functions of '@/features/<domain>/api' through their React Query hooks.",
+        },
+      ],
+    },
+  },
 ];
 
 export default eslintConfig;

@@ -48,13 +48,8 @@ function useCrumbs() {
   });
 }
 
-type DashboardHeaderProps = {
-  /** Kept for backwards compatibility with older layouts; the sidebar state now lives in SidebarProvider. */
-  sidebarOpen?: boolean;
-  setSidebarOpen?: (open: boolean) => void;
-};
-
-const DashboardHeader = (_props: DashboardHeaderProps) => {
+/** Console top bar. The sidebar open/collapsed state lives in SidebarProvider. */
+const DashboardHeader = () => {
   const { userRole } = useAuth();
   const { t } = useI18n();
   const crumbs = useCrumbs();

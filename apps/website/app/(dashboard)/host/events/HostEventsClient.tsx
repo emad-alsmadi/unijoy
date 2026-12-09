@@ -25,11 +25,8 @@ import {
 import { del } from '@/lib/api/base';
 import { useI18n } from '@/context/I18nContext';
 import { useFormat } from '@/hooks/useFormat';
+import { DashboardPageSkeleton } from '@/components/skeletons';
 
-const Loading = dynamic(
-  () => import('@/components/ui/Loading').then((m) => m.Loading),
-  { ssr: false },
-);
 const NotFound = dynamic(() => import('@/components/ui/NotFound'));
 const EventCard = dynamic(() => import('@/components/ui/EventCard'));
 const Pagination = dynamic(() => import('@/components/ui/pagination'));
@@ -237,7 +234,7 @@ export default function HostEventsClient({
     deleteMutation.mutate(selectedEvent._id as string);
   };
 
-  if (isLoading && events.length === 0) return <Loading />;
+  if (isLoading && events.length === 0) return <DashboardPageSkeleton variant='events' />;
   if (isError)
     return <NotFound message={(error as Error)?.message || t('events.errorTitle', 'Error')} />;
 

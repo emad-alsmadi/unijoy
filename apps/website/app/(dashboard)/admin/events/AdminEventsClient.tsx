@@ -69,9 +69,9 @@ const SignupTrendChart = dynamic(
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { StatCard } from '@/components/ui/StatCard';
 import NotFound from '@/components/ui/NotFound';
-import { Loading } from '@/components/ui/Loading';
 import { useI18n } from '@/context/I18nContext';
 import { useFormat } from '@/hooks/useFormat';
+import { DashboardPageSkeleton } from '@/components/skeletons';
 
 export default function AdminEventsClient({
   initialEvents,
@@ -256,7 +256,7 @@ export default function AdminEventsClient({
   }, [events, fmt]);
 
   if (isLoading) {
-    return <Loading />;
+    return <DashboardPageSkeleton variant='events' />;
   }
   // لا تعرض شاشة Loading كاملة، سنعرض سكيليتون داخل الصفحة بالأسفل
   if (isError) {

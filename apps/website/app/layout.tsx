@@ -1,23 +1,32 @@
 import { Toaster } from '@/components/ui/toaster';
 import type { Metadata, Viewport } from 'next';
-import { IBM_Plex_Sans_Arabic, Inter } from 'next/font/google';
+import localFont from 'next/font/local';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { I18nProvider } from '@/context/I18nContext';
 import Providers from './providers';
 
-// Arabic first (the site defaults to RTL), Inter for Latin text and numbers.
-const plexArabic = IBM_Plex_Sans_Arabic({
-  subsets: ['arabic', 'latin'],
-  weight: ['400', '500', '600', '700'],
+// Fonts are self-hosted from app/fonts (SIL Open Font License, see the LICENSE files there),
+// so builds never depend on reaching Google Fonts.
+// IBM Plex Sans Arabic draws Arabic script; Inter (variable) draws Latin text and digits.
+const plexArabic = localFont({
+  src: [
+    { path: './fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2', weight: '500', style: 'normal' },
+    { path: './fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2', weight: '600', style: 'normal' },
+    { path: './fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2', weight: '700', style: 'normal' },
+  ],
   variable: '--font-arabic',
   display: 'swap',
+  fallback: ['Tahoma', 'Arial', 'sans-serif'],
 });
-const inter = Inter({
-  subsets: ['latin'],
+const inter = localFont({
+  src: './fonts/inter-latin-wght-normal.woff2',
+  weight: '100 900',
   variable: '--font-latin',
   display: 'swap',
+  fallback: ['system-ui', 'Segoe UI', 'Arial', 'sans-serif'],
 });
 
 export const viewport: Viewport = {

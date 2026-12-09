@@ -21,15 +21,9 @@ import { useAuth } from '@/context/AuthContext';
 
 import { EventCategory } from '@/types';
 import dynamic from 'next/dynamic';
-const Loading = dynamic(
-  () => import('@/components/ui/Loading').then((m) => m.Loading),
-  {
-    ssr: false,
-    loading: () => <div className='min-h-[50vh]' />,
-  }
-);
 import { fetchEvent } from '@/lib/api/events';
 import { useI18n } from '@/context/I18nContext';
+import { EventDetailsSkeleton } from '@/components/skeletons';
 const NotFound = dynamic(() => import('@/components/ui/NotFound'));
 const EventDetails = dynamic(() => import('@/components/ui/eventDetials'));
 
@@ -52,7 +46,7 @@ export default function EventDetailsPage() {
   }, [token, eventId]);
 
   if (loading) {
-    return <Loading />;
+    return <EventDetailsSkeleton />;
   }
 
   return (

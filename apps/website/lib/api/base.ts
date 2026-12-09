@@ -18,11 +18,24 @@ export type ApiOptions = RequestInit & {
 
 export class ApiError extends Error {
   status?: number;
+  /** Machine-readable reason from the API's `error` field, e.g. "EMAIL_NOT_VERIFIED". */
+  code?: string;
 
-  constructor(message: string, status?: number) {
+  constructor(message: string, status?: number, code?: string) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.code = code;
+  }
+}
+
+/** The API's machine-readable error code (`{ error: "EMAIL_NOT_VERIFIED" }`), if any. */
+export function extractBackendCode(text: string): string | undefined {
+  try {
+    const parsed = JSON.parse(text);
+    return typeof parsed?.error === 'string' && /^[A-Z_]+$/.test(parsed.error) ? parsed.error : undefined;
+  } catch {
+    return undefined;
   }
 }
 
@@ -119,15 +132,17 @@ export async function apiRequest<T>(
     const res = await fetch(url, config);
     if (!res.ok) {
       let message = res.statusText;
+      let code: string | undefined;
       try {
         const text = await res.text();
         if (text.includes('<!DOCTYPE html>')) {
           message = `Server error: ${res.status} ${res.statusText}`;
         } else {
           message = extractBackendMessage(text);
+          code = extractBackendCode(text);
         }
       } catch {}
-      const err = new ApiError(message || 'Request failed', res.status);
+      const err = new ApiError(message || 'Request failed', res.status, code);
       // A request that carried a token was refused as unauthenticated: the session
       // was ended on the server (logout elsewhere, password reset, expiry...).
       if (res.status === 401 && token && typeof window !== 'undefined') {

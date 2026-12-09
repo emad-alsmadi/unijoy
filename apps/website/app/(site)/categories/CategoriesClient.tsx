@@ -15,8 +15,8 @@ import SearchInput from '@/components/ui/SearchInput';
 import NotFound from '@/components/ui/NotFound';
 import CategorieCard from '@/components/ui/CategorieCard';
 import Pagination from '@/components/ui/pagination';
-import { Loading } from '@/components/ui/Loading';
 import { useI18n } from '@/context/I18nContext';
+import { ListingPageSkeleton } from '@/components/skeletons';
 
 export default function CategoriesClient({
   initialCategories,
@@ -68,7 +68,7 @@ export default function CategoriesClient({
   return (
     <>
       {!categories ? (
-        <Loading />
+        <ListingPageSkeleton variant='cards' />
       ) : (
         <motion.div
           className='p-6 space-y-10 bg-gradient-to-tr from-primary/10 via-card to-blue-100 dark:to-blue-500/10 min-h-screen'
