@@ -3,8 +3,8 @@
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { useEffect } from 'react';
-import { API_BASE_URL } from '@/lib/api/base';
+import { useEffect, useRef } from 'react';
+import { useConfirmPayment } from '@/features/registrations/hooks';
 import { useI18n } from '@/context/I18nContext';
 
 export default function PaymentSuccessClient() {
@@ -17,63 +17,49 @@ export default function PaymentSuccessClient() {
   const sessionId = searchParams.get('session_id');
   const eventId = searchParams.get('eventId');
 
+  // Refreshes "my events" and the registered badges once the booking is confirmed.
+  const confirmPayment = useConfirmPayment();
+  // Confirm once: Strict Mode and changing toast/router identities re-run the effect.
+  const started = useRef(false);
+
   useEffect(() => {
-    const confirmPayment = async () => {
-      if (!eventId || !sessionId) {
-        toast({
-          title: t('payment.paymentSucceeded', 'Payment succeeded'),
-          description: t('payment.missingPaymentSessionOrEvent', 'Missing payment session or event ID.'),
-          className: 'bg-red-600 text-white border-0',
-        });
-        return;
-      }
+    if (!token || started.current) return;
+    started.current = true;
 
-      try {
-        const response = await fetch(
-          `${API_BASE_URL}/users/me/events/${eventId}/confirm`,
-          {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${token}`,
-              'Content-Type': 'application/json',
-            },
-            // The server verifies this Stripe session directly with Stripe.
-            body: JSON.stringify({ sessionId }),
-          }
-        );
+    const fail = (msg: string) =>
+      toast({
+        title: t('payment.paymentSucceeded', 'Payment succeeded'),
+        description: msg,
+        className: 'bg-red-600 text-white border-0',
+      });
 
-        const data = await response.json().catch(() => ({}));
-
-        if (!response.ok) {
-          throw new Error(data?.message || 'Failed to confirm registration');
-        }
-
-        toast({
-          title: t('payment.paymentSuccessfully', 'Payment successfully'),
-          description:
-            data.message ||
-            t('payment.yourPaymentWasSuccessfulAnd', '✅ Your payment was successful, and you have been registered for the event!'),
-          className: 'bg-green-500 text-white',
-        });
-
-        setTimeout(() => {
-          router.push('/');
-        }, 1500);
-      } catch (error: any) {
-        toast({
-          title: t('payment.paymentSucceeded', 'Payment succeeded'),
-          description:
-            error?.message ||
-            t('payment.paymentSucceededButRegistrationFailed', 'Payment succeeded, but registration failed. Please contact support.'),
-          className: 'bg-red-600 text-white border-0',
-        });
-      }
-    };
-
-    if (token) {
-      confirmPayment();
+    if (!eventId || !sessionId) {
+      fail(t('payment.missingPaymentSessionOrEvent', 'Missing payment session or event ID.'));
+      return;
     }
-  }, [sessionId, eventId, token, toast, router]);
+
+    // The server verifies this Stripe session directly with Stripe.
+    confirmPayment.mutate(
+      { eventId, sessionId },
+      {
+        onSuccess: (data) => {
+          toast({
+            title: t('payment.paymentSuccessfully', 'Payment successfully'),
+            description:
+              data?.message ||
+              t('payment.yourPaymentWasSuccessfulAnd', '✅ Your payment was successful, and you have been registered for the event!'),
+            className: 'bg-green-500 text-white',
+          });
+          setTimeout(() => router.push('/'), 1500);
+        },
+        onError: (error) =>
+          fail(
+            error?.message ||
+              t('payment.paymentSucceededButRegistrationFailed', 'Payment succeeded, but registration failed. Please contact support.'),
+          ),
+      },
+    );
+  }, [sessionId, eventId, token, toast, router, t, confirmPayment]);
 
   return (
     <div className='min-h-screen flex items-center justify-center flex-col text-center p-4'>

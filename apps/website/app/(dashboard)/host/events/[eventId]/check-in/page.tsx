@@ -3,7 +3,6 @@
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
 import {
   AlertTriangle,
@@ -17,10 +16,9 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
-import { ApiError } from '@/lib/api/base';
-import { checkInTicket, fetchAttendance } from '@/lib/api/registrations';
+import { ApiError } from '@/lib/errors';
+import { useAttendance, useCheckInTicket } from '@/features/registrations/hooks';
 import { extractTicketCode } from '@/lib/ticketCode';
 
 // Camera code (and the jsQR fallback) is only downloaded when the host opens the camera.
@@ -36,9 +34,7 @@ type Outcome =
 
 export default function CheckInPage() {
   const { eventId } = useParams<{ eventId: string }>();
-  const { token } = useAuth();
   const { t, language } = useI18n();
-  const queryClient = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
   const [code, setCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -47,12 +43,9 @@ export default function CheckInPage() {
   const [history, setHistory] = useState<(Outcome & { code: string })[]>([]);
   const Back = language === 'ar' ? ArrowRight : ArrowLeft;
 
-  const attendanceKey = ['attendance', eventId, token];
-  const { data: attendance } = useQuery({
-    queryKey: attendanceKey,
-    queryFn: () => fetchAttendance(eventId, token),
-    enabled: Boolean(token && eventId),
-  });
+  const { data: attendance } = useAttendance(eventId);
+  // Updates the attendance counts from its answer.
+  const checkIn = useCheckInTicket(eventId);
 
   const time = (value: string) =>
     new Intl.DateTimeFormat(language === 'ar' ? 'ar-u-nu-latn-ca-gregory' : 'en-US', {
@@ -68,9 +61,8 @@ export default function CheckInPage() {
     setSubmitting(true);
     let outcome: Outcome;
     try {
-      const res = await checkInTicket(eventId, value, token);
+      const res = await checkIn.mutateAsync(value);
       outcome = { kind: 'ok', name: res.attendee?.name, email: res.attendee?.email, at: res.checkedInAt };
-      queryClient.setQueryData(attendanceKey, { registered: res.registered, checkedIn: res.checkedIn });
     } catch (err) {
       const status = err instanceof ApiError ? err.status : 0;
       const message =

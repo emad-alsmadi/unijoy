@@ -2,12 +2,10 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, Loader2, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
-import { fetchMyInvoice } from '@/lib/api/invoices';
+import { useMyInvoice } from '@/features/registrations/hooks';
 
 /**
  * Printable invoice. The browser renders Arabic and RTL correctly and its
@@ -25,17 +23,11 @@ const PRINT_CSS = `
 
 export default function InvoicePage() {
   const { eventId } = useParams<{ eventId: string }>();
-  const { token } = useAuth();
   const { t, language } = useI18n();
   const locale = language === 'ar' ? 'ar' : 'en';
   const Back = language === 'ar' ? ArrowRight : ArrowLeft;
 
-  const { data: invoice, isLoading, isError, error } = useQuery({
-    queryKey: ['invoice', eventId, token],
-    queryFn: () => fetchMyInvoice(eventId, token),
-    enabled: Boolean(token && eventId),
-    retry: false,
-  });
+  const { data: invoice, isLoading, isError, error } = useMyInvoice(eventId);
 
   const money = (amount: string, currency: string) =>
     new Intl.NumberFormat(locale, { style: 'currency', currency }).format(Number(amount));

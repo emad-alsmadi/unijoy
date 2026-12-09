@@ -2,21 +2,19 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { QRCodeSVG } from 'qrcode.react';
 import { CheckCircle2, Clock, Hourglass, Loader2, Ticket, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import UnregisterConfirmationDialog from '@/components/dialog/UnregisterConfirmationDialog';
-import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
 import { useToast } from '@/hooks/use-toast';
 import {
-  fetchMyEventStatus,
-  joinWaitlist,
-  leaveWaitlist,
-  registerForEvent,
-  unregisterFromEvent,
-} from '@/lib/api/registrations';
+  useJoinWaitlist,
+  useLeaveWaitlist,
+  useMyEventStatus,
+  useRegisterForEvent,
+  useUnregisterFromEvent,
+} from '@/features/registrations/hooks';
 import { EventCategory } from '@/types';
 
 /**
@@ -25,19 +23,17 @@ import { EventCategory } from '@/types';
  * All state comes from GET /users/me/events/:id/status (never from localStorage).
  */
 export default function RegistrationPanel({ event }: { event: EventCategory }) {
-  const { token } = useAuth();
   const { t, language } = useI18n();
   const { toast } = useToast();
-  const queryClient = useQueryClient();
   const [confirmCancel, setConfirmCancel] = useState(false);
   const eventId = String(event._id);
-  const queryKey = ['event-status', eventId, token];
 
-  const { data: status, isLoading, isError, refetch } = useQuery({
-    queryKey,
-    queryFn: () => fetchMyEventStatus(eventId, token),
-    enabled: Boolean(token),
-  });
+  const { data: status, isLoading, isError, refetch } = useMyEventStatus(eventId);
+  // The hooks refresh the status, "my events" and the seat counts after each change.
+  const register = useRegisterForEvent();
+  const unregister = useUnregisterFromEvent();
+  const joinList = useJoinWaitlist();
+  const leaveList = useLeaveWaitlist();
 
   const fail = (err: unknown) =>
     toast({
@@ -45,62 +41,62 @@ export default function RegistrationPanel({ event }: { event: EventCategory }) {
       description: (err as Error)?.message || t('events.unexpectedError', 'An unexpected error occurred.'),
       variant: 'destructive',
     });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['event-status', eventId] });
 
-  const book = useMutation({
-    mutationFn: () => registerForEvent(eventId, token),
-    onSuccess: (data) => {
-      if (data?.url) {
-        window.location.href = data.url; // paid: continue on Stripe Checkout
-        return;
-      }
-      toast({
-        title: t('registration.bookedTitle', 'You are registered'),
-        description: t('registration.bookedDesc', 'Your ticket is ready below and was emailed to you.'),
-        className: 'bg-green-600 text-white border-0',
-      });
-      refresh();
-    },
-    onError: (err) => {
-      fail(err);
-      refresh(); // e.g. the last seat was just taken: show the waitlist option
-    },
-  });
+  const book = {
+    isPending: register.isPending,
+    mutate: () =>
+      register.mutate(eventId, {
+        onSuccess: (data) => {
+          if (data?.url) {
+            window.location.href = data.url; // paid: continue on Stripe Checkout
+            return;
+          }
+          toast({
+            title: t('registration.bookedTitle', 'You are registered'),
+            description: t('registration.bookedDesc', 'Your ticket is ready below and was emailed to you.'),
+            className: 'bg-green-600 text-white border-0',
+          });
+        },
+        onError: fail,
+      }),
+  };
 
-  const cancel = useMutation({
-    mutationFn: () => unregisterFromEvent(eventId, token),
-    onSuccess: (data) => {
-      setConfirmCancel(false);
-      toast({
-        title: t('registration.cancelledTitle', 'Registration cancelled'),
-        description: data?.message,
-        className: 'bg-green-600 text-white border-0',
-      });
-      refresh();
-    },
-    onError: fail,
-  });
+  const cancel = {
+    isPending: unregister.isPending,
+    mutate: () =>
+      unregister.mutate(eventId, {
+        onSuccess: (data) => {
+          setConfirmCancel(false);
+          toast({
+            title: t('registration.cancelledTitle', 'Registration cancelled'),
+            description: data?.message,
+            className: 'bg-green-600 text-white border-0',
+          });
+        },
+        onError: fail,
+      }),
+  };
 
-  const join = useMutation({
-    mutationFn: () => joinWaitlist(eventId, token),
-    onSuccess: (data) => {
-      toast({
-        title: t('registration.waitlistJoinedTitle', 'You joined the waitlist'),
-        description: t('registration.waitlistPosition', 'Your position: {position}', {
-          position: data.waitlist.position ?? '—',
-        }),
-        className: 'bg-green-600 text-white border-0',
-      });
-      refresh();
-    },
-    onError: fail,
-  });
+  const join = {
+    isPending: joinList.isPending,
+    mutate: () =>
+      joinList.mutate(eventId, {
+        onSuccess: (data) =>
+          toast({
+            title: t('registration.waitlistJoinedTitle', 'You joined the waitlist'),
+            description: t('registration.waitlistPosition', 'Your position: {position}', {
+              position: data.waitlist.position ?? '—',
+            }),
+            className: 'bg-green-600 text-white border-0',
+          }),
+        onError: fail,
+      }),
+  };
 
-  const leave = useMutation({
-    mutationFn: () => leaveWaitlist(eventId, token),
-    onSuccess: refresh,
-    onError: fail,
-  });
+  const leave = {
+    isPending: leaveList.isPending,
+    mutate: () => leaveList.mutate(eventId, { onError: fail }),
+  };
 
   const started = new Date(event.startDate) <= new Date();
   const isPaid = Boolean(event.price && Number(event.price) > 0);

@@ -7,13 +7,13 @@ import { EventCategory } from '@/types';
 import { useDebounce } from 'use-debounce';
 import { motion, AnimatePresence } from 'framer-motion';
 import { DollarSign, Gift, Search } from 'lucide-react';
-import { useAuth } from '@/context/AuthContext';
 import { filters } from '@/constants/filters';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEventsList } from '@/features/events/hooks';
-import { eventKeys } from '@/features/events/keys';
 import { timeFilterOf } from '@/features/events/types';
-import { post, del } from '@/lib/api/base';
+import {
+  useRegisterForEvent,
+  useUnregisterFromEvent,
+} from '@/features/registrations/hooks';
 import dynamic from 'next/dynamic';
 import { useI18n } from '@/context/I18nContext';
 import { ListingPageSkeleton } from '@/components/skeletons';
@@ -41,7 +41,6 @@ const NotFound = dynamic(() => import('@/components/ui/NotFound'));
 
 export default function UserEventsClient({ perPage }: { perPage: number }) {
   const { toast } = useToast();
-  const { token } = useAuth();
   const { t } = useI18n();
   const [activeFilter, setActiveFilter] = useState<'all' | 'upcoming' | 'past'>(
     'all',
@@ -57,7 +56,9 @@ export default function UserEventsClient({ perPage }: { perPage: number }) {
   const [isUnregisterModalOpen, setIsUnregisterModalOpen] = useState(false);
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const queryClient = useQueryClient();
+  // The hooks refresh "my events" and the registrations after each change.
+  const register = useRegisterForEvent();
+  const unregister = useUnregisterFromEvent();
 
   // Page 1 (no time filter) was prefetched by page.tsx.
   const { data, isPending, isError, error } = useEventsList('user', {
@@ -92,68 +93,47 @@ export default function UserEventsClient({ perPage }: { perPage: number }) {
 
   const paginate = (pageNumber: number) => setCurrentPage(pageNumber);
 
-  const registerMutation = useMutation({
-    mutationFn: async (eventId: string) =>
-      post<{ message?: string; url?: string }>(
-        `/users/me/events/${eventId}/register`,
-        {},
-        { token },
-      ),
-    onSuccess: (data, eventId) => {
-      toast({
-        title: t('events.registerSuccessTitle', 'Registration successful'),
-        description: data?.message || t('events.registered', 'Registered.'),
-        className: 'bg-green-500 text-white border-0',
-      });
-      if (data?.url) {
-        window.location.href = data.url; // paid: continue on Stripe Checkout
-        return;
-      }
-      setIsRegisterModalOpen(false);
-      setSelectedEvent(null);
-      queryClient.invalidateQueries({ queryKey: eventKeys.all });
-    },
-    onError: (err: any) => {
-      toast({
-        title: t('events.errorTitle', 'Error'),
-        description: err?.message || t('events.unexpectedError', 'An unexpected error occurred.'),
-        className: 'bg-red-500 text-white border-0',
-      });
-    },
-  });
+  const showError = (err: Error) =>
+    toast({
+      title: t('events.errorTitle', 'Error'),
+      description: err?.message || t('events.unexpectedError', 'An unexpected error occurred.'),
+      variant: 'destructive',
+    });
 
-  const unregisterMutation = useMutation({
-    mutationFn: async (eventId: string) =>
-      del<{ message?: string }>(`/users/me/events/${eventId}/unregister`, {
-        token,
-      }),
-    onSuccess: (data, eventId) => {
-      toast({
-        title: t('events.unregisterSuccessTitle', 'Unregistration successful'),
-        description: data?.message || t('events.unregistered', 'Unregistered.'),
-        className: 'bg-green-500 text-white border-0',
-      });
-      // The event leaves "my events" once unregistered: refetch the lists.
-      setIsUnregisterModalOpen(false);
-      setSelectedEvent(null);
-      queryClient.invalidateQueries({ queryKey: eventKeys.all });
-    },
-    onError: (err: any) => {
-      toast({
-        title: t('events.errorTitle', 'Error'),
-        description: err?.message || t('events.unexpectedError', 'An unexpected error occurred.'),
-        className: 'bg-red-500 text-white border-0',
-      });
-    },
-  });
-
-  const RegisterUser = async () => {
-    if (!selectedEvent) return;
-    registerMutation.mutate(selectedEvent._id as string);
+  const RegisterUser = () => {
+    if (!selectedEvent?._id) return;
+    register.mutate(selectedEvent._id, {
+      onSuccess: (data) => {
+        if (data?.url) {
+          window.location.href = data.url; // paid: continue on Stripe Checkout
+          return;
+        }
+        toast({
+          title: t('events.registerSuccessTitle', 'Registration successful'),
+          description: data?.message || t('events.registered', 'Registered.'),
+          className: 'bg-green-500 text-white border-0',
+        });
+        setIsRegisterModalOpen(false);
+        setSelectedEvent(null);
+      },
+      onError: showError,
+    });
   };
-  const UnregisterUser = async () => {
-    if (!selectedEvent) return;
-    unregisterMutation.mutate(selectedEvent._id as string);
+  const UnregisterUser = () => {
+    if (!selectedEvent?._id) return;
+    // The event leaves "my events" once unregistered (the hook refetches the lists).
+    unregister.mutate(selectedEvent._id, {
+      onSuccess: (data) => {
+        toast({
+          title: t('events.unregisterSuccessTitle', 'Unregistration successful'),
+          description: data?.message || t('events.unregistered', 'Unregistered.'),
+          className: 'bg-green-500 text-white border-0',
+        });
+        setIsUnregisterModalOpen(false);
+        setSelectedEvent(null);
+      },
+      onError: showError,
+    });
   };
 
   if (isPending) {

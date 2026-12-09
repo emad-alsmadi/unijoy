@@ -3,26 +3,27 @@ import { useToast } from '@/hooks/use-toast';
 import { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
-import { useQueryClient } from '@tanstack/react-query';
 import EventCard from './EventCard';
 import { EventCategory } from '@/types';
 import { Building, Calendar, MapPin, Users, Plus, X } from 'lucide-react';
 import { Button } from './button';
-import { useAuth } from '@/context/AuthContext';
 import RegisterConfirmationDialog from '@/components/dialog/RegisterConfirmationDialog';
 import UnregisterConfirmationDialog from '@/components/dialog/UnregisterConfirmationDialog';
-import { registerForEvent, unregisterFromEvent } from '@/lib/api/registrations';
-import { queryKeys, useMyRegistrations } from '@/lib/queries';
 import { useEventsList } from '@/features/events/hooks';
-import { eventKeys } from '@/features/events/keys';
 import { HOME_UPCOMING_PARAMS } from '@/features/events/queries';
+import {
+  useMyRegistrations,
+  useRegisterForEvent,
+  useUnregisterFromEvent,
+} from '@/features/registrations/hooks';
 import { useI18n } from '@/context/I18nContext';
 
 const UpcomingEvents = () => {
   const { t } = useI18n();
-  const { token } = useAuth();
   const { toast } = useToast();
-  const queryClient = useQueryClient();
+  // The hooks refresh the registered badges and the lists after each change.
+  const register = useRegisterForEvent();
+  const unregister = useUnregisterFromEvent();
   const [isUnregisterModalOpen, setIsUnregisterModalOpen] = useState(false);
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<EventCategory | null>(
@@ -42,57 +43,48 @@ const UpcomingEvents = () => {
     }));
   }, [data, myRegistrations]);
 
-  const refreshRegistrations = () => {
-    queryClient.invalidateQueries({ queryKey: queryKeys.myRegistrations });
-    queryClient.invalidateQueries({ queryKey: eventKeys.all });
-  };
+  const showError = (error: Error) =>
+    toast({
+      title: t('common.error', 'Error'),
+      description: error?.message || t('common.unexpectedError', 'An unexpected error occurred.'),
+      variant: 'destructive',
+    });
 
-  const RegisterUser = async () => {
-    if (!selectedEvent) return;
-    const event = selectedEvent;
+  const RegisterUser = () => {
+    if (!selectedEvent?._id) return;
+    const eventId = selectedEvent._id;
     setIsRegisterModalOpen(false);
     setSelectedEvent(null);
-    try {
-      const data = await registerForEvent(String(event._id), token);
-      if (data?.url) {
-        window.location.href = data.url; // paid: the seat is granted after payment
-        return;
-      }
-      toast({
-        title: t('events.registerSuccessTitle', 'Registration successful'),
-        description: data?.message || t('upcoming.youAreRegistered', 'You are registered.'),
-        className: 'bg-green-500 text-white border-0',
-      });
-      refreshRegistrations();
-    } catch (error: any) {
-      toast({
-        title: t('common.error', 'Error'),
-        description: error?.message || t('common.unexpectedError', 'An unexpected error occurred.'),
-        className: 'bg-red-500 text-white border-0',
-      });
-    }
+    register.mutate(eventId, {
+      onSuccess: (data) => {
+        if (data?.url) {
+          window.location.href = data.url; // paid: the seat is granted after payment
+          return;
+        }
+        toast({
+          title: t('events.registerSuccessTitle', 'Registration successful'),
+          description: data?.message || t('upcoming.youAreRegistered', 'You are registered.'),
+          className: 'bg-green-500 text-white border-0',
+        });
+      },
+      onError: showError,
+    });
   };
 
-  const UnregisterUser = async () => {
-    if (!selectedEvent) return;
-    const event = selectedEvent;
+  const UnregisterUser = () => {
+    if (!selectedEvent?._id) return;
+    const eventId = selectedEvent._id;
     setIsUnregisterModalOpen(false);
     setSelectedEvent(null);
-    try {
-      const data = await unregisterFromEvent(String(event._id), token);
-      toast({
-        title: t('events.unregisterSuccessTitle', 'Unregistration successful'),
-        description: data?.message || t('upcoming.registrationCancelled', 'Your registration was cancelled.'),
-        className: 'bg-green-500 text-white border-0',
-      });
-      refreshRegistrations();
-    } catch (error: any) {
-      toast({
-        title: t('common.error', 'Error'),
-        description: error?.message || t('common.unexpectedError', 'An unexpected error occurred.'),
-        className: 'bg-red-500 text-white border-0',
-      });
-    }
+    unregister.mutate(eventId, {
+      onSuccess: (data) =>
+        toast({
+          title: t('events.unregisterSuccessTitle', 'Unregistration successful'),
+          description: data?.message || t('upcoming.registrationCancelled', 'Your registration was cancelled.'),
+          className: 'bg-green-500 text-white border-0',
+        }),
+      onError: showError,
+    });
   };
 
   return (

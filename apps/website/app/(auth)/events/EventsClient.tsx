@@ -8,12 +8,14 @@ import { useDebounce } from 'use-debounce';
 import { Button } from '@/components/ui/button';
 import { EventCategory } from '@/types';
 import { useAuth } from '@/context/AuthContext';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEventsList } from '@/features/events/hooks';
-import { eventKeys } from '@/features/events/keys';
 import { timeFilterOf } from '@/features/events/types';
-import { post, del, get } from '@/lib/api/base';
-import { joinWaitlist } from '@/lib/api/registrations';
+import {
+  useJoinWaitlist,
+  useMyRegistrations,
+  useRegisterForEvent,
+  useUnregisterFromEvent,
+} from '@/features/registrations/hooks';
 import { useAllCategories } from '@/features/categories/hooks';
 import {
   Select,
@@ -59,8 +61,7 @@ const SearchInput = dynamic(() => import('@/components/ui/SearchInput'));
 
 export default function EventsClient({ perPage }: { perPage: number }) {
   const { toast } = useToast();
-  const { token, userRole } = useAuth();
-  const queryClient = useQueryClient();
+  const { userRole } = useAuth();
   const { t } = useI18n();
 
   const [activeFilter, setActiveFilter] = useState<'all' | 'upcoming' | 'past'>(
@@ -98,14 +99,7 @@ export default function EventsClient({ perPage }: { perPage: number }) {
   const { data: hostCategories = [] } = useAllCategories();
 
   // Which events the signed-in user is registered for (source of truth: the API).
-  const { data: myRegistrations } = useQuery({
-    queryKey: ['my-registrations', token],
-    queryFn: async () => {
-      const res = await get<{ user: { registeredEvents?: string[] } }>('/profile', { token });
-      return new Set((res.user?.registeredEvents || []).map(String));
-    },
-    enabled: Boolean(token) && userRole === 'user',
-  });
+  const { data: myRegistrations } = useMyRegistrations();
   const isRegistered = (eventId?: string) => Boolean(eventId && myRegistrations?.has(String(eventId)));
   const isFull = (event: EventCategory) =>
     typeof event.capacity === 'number' && (event.registeredUsers?.length || 0) >= event.capacity;
@@ -121,91 +115,68 @@ export default function EventsClient({ perPage }: { perPage: number }) {
     setIsFree(false);
   }, [activeFilter]);
 
-  // Mutations
-  const registerMutation = useMutation({
-    mutationFn: async (eventId: string) =>
-      post<{ message?: string; url?: string }>(
-        `/users/me/events/${eventId}/register`,
-        {},
-        { token },
-      ),
-    onSuccess: (data) => {
-      // Paid event: the seat is granted only after payment, on Stripe Checkout.
-      if (data?.url) {
-        window.location.href = data.url;
-        return;
-      }
-      toast({
-        title: t('events.registerSuccessTitle', 'Registration successful'),
-        description: data?.message || t('events.registered', 'Registered.'),
-        className: 'bg-green-500 text-white border-0',
-      });
-      setIsRegisterModalOpen(false);
-      setSelectedEvent(null);
-      queryClient.invalidateQueries({ queryKey: ['my-registrations'] });
-      queryClient.invalidateQueries({ queryKey: eventKeys.all });
-    },
-    onError: (err: any) => {
-      toast({
-        title: t('events.errorTitle', 'Error'),
-        description: err?.message || t('events.unexpectedError', 'An unexpected error occurred.'),
-        className: 'bg-red-500 text-white border-0',
-      });
-    },
-  });
+  // Mutations: the hooks refresh registrations and event lists; the page shows the feedback.
+  const register = useRegisterForEvent();
+  const unregister = useUnregisterFromEvent();
+  const joinList = useJoinWaitlist();
 
-  const unregisterMutation = useMutation({
-    mutationFn: async (eventId: string) =>
-      del<{ message?: string }>(`/users/me/events/${eventId}/unregister`, {
-        token,
+  const showError = (err: Error) =>
+    toast({
+      title: t('events.errorTitle', 'Error'),
+      description: err?.message || t('events.unexpectedError', 'An unexpected error occurred.'),
+      variant: 'destructive',
+    });
+
+  const waitlistMutation = {
+    isPending: joinList.isPending,
+    mutate: (eventId: string) =>
+      joinList.mutate(eventId, {
+        onSuccess: (data) =>
+          toast({
+            title: t('registration.waitlistJoinedTitle', 'You joined the waitlist'),
+            description: t('registration.waitlistPosition', 'Your position: {position}', {
+              position: data.waitlist.position ?? '—',
+            }),
+            className: 'bg-green-500 text-white border-0',
+          }),
+        onError: showError,
       }),
-    onSuccess: (data) => {
-      toast({
-        title: t('events.unregisterSuccessTitle', 'Unregistration successful'),
-        description: data?.message || t('events.unregistered', 'Unregistered.'),
-        className: 'bg-green-500 text-white border-0',
-      });
-      setIsUnregisterModalOpen(false);
-      setSelectedEvent(null);
-      queryClient.invalidateQueries({ queryKey: ['my-registrations'] });
-      queryClient.invalidateQueries({ queryKey: eventKeys.all });
-    },
-    onError: (err: any) => {
-      toast({
-        title: t('events.errorTitle', 'Error'),
-        description: err?.message || t('events.unexpectedError', 'An unexpected error occurred.'),
-        className: 'bg-red-500 text-white border-0',
-      });
-    },
-  });
-
-  const waitlistMutation = useMutation({
-    mutationFn: (eventId: string) => joinWaitlist(eventId, token),
-    onSuccess: (data) => {
-      toast({
-        title: t('registration.waitlistJoinedTitle', 'You joined the waitlist'),
-        description: t('registration.waitlistPosition', 'Your position: {position}', {
-          position: data.waitlist.position ?? '—',
-        }),
-        className: 'bg-green-500 text-white border-0',
-      });
-    },
-    onError: (err: any) => {
-      toast({
-        title: t('events.errorTitle', 'Error'),
-        description: err?.message || t('events.unexpectedError', 'An unexpected error occurred.'),
-        className: 'bg-red-500 text-white border-0',
-      });
-    },
-  });
-
-  const RegisterUser = async () => {
-    if (!selectedEvent) return;
-    registerMutation.mutate(selectedEvent._id as string);
   };
-  const UnregisterUser = async () => {
-    if (!selectedEvent) return;
-    unregisterMutation.mutate(selectedEvent._id as string);
+
+  const RegisterUser = () => {
+    if (!selectedEvent?._id) return;
+    register.mutate(selectedEvent._id, {
+      onSuccess: (data) => {
+        // Paid event: the seat is granted only after payment, on Stripe Checkout.
+        if (data?.url) {
+          window.location.href = data.url;
+          return;
+        }
+        toast({
+          title: t('events.registerSuccessTitle', 'Registration successful'),
+          description: data?.message || t('events.registered', 'Registered.'),
+          className: 'bg-green-500 text-white border-0',
+        });
+        setIsRegisterModalOpen(false);
+        setSelectedEvent(null);
+      },
+      onError: showError,
+    });
+  };
+  const UnregisterUser = () => {
+    if (!selectedEvent?._id) return;
+    unregister.mutate(selectedEvent._id, {
+      onSuccess: (data) => {
+        toast({
+          title: t('events.unregisterSuccessTitle', 'Unregistration successful'),
+          description: data?.message || t('events.unregistered', 'Unregistered.'),
+          className: 'bg-green-500 text-white border-0',
+        });
+        setIsUnregisterModalOpen(false);
+        setSelectedEvent(null);
+      },
+      onError: showError,
+    });
   };
 
   const paginate = (pageNumber: number) => setCurrentPage(pageNumber);
