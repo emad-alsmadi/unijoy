@@ -2,7 +2,10 @@
 import { motion } from 'framer-motion';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/button';
-import { User, Mail, Calendar, Shield, ListChecks, LogOut } from 'lucide-react';
+import { Mail, Calendar, Shield, ListChecks, LogOut } from 'lucide-react';
+import AvatarEditor from '@/components/profile/AvatarEditor';
+import ChangePasswordForm from '@/components/profile/ChangePasswordForm';
+import DeleteAccountSection from '@/components/profile/DeleteAccountSection';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
@@ -53,9 +56,7 @@ export default function ProfileClient() {
       >
         <Card className='rounded-2xl shadow-xl border border-primary/25 hover:shadow-2xl transition-shadow'>
           <CardContent className='flex flex-col items-center text-center p-10 space-y-6'>
-            <div className='w-24 h-24 flex items-center justify-center rounded-full border-4 border-primary shadow-lg bg-card'>
-              <User className='w-14 h-14 text-primary' />
-            </div>
+            <AvatarEditor avatarUpdatedAt={detailsProfile.avatarUpdatedAt} />
             <div>
               <h2 className='text-3xl font-bold text-foreground'>
                 {detailsProfile.name}
@@ -148,6 +149,10 @@ export default function ProfileClient() {
               ))}
             </motion.div>
 
+            <section className='w-full border-t border-border pt-6 text-start'>
+              <ChangePasswordForm />
+            </section>
+
             <section
               aria-labelledby='security-heading'
               className='w-full border-t border-border pt-6 text-start'
@@ -180,6 +185,10 @@ export default function ProfileClient() {
                 </Button>
               )}
             </section>
+
+            <div className='w-full'>
+              <DeleteAccountSection />
+            </div>
           </CardContent>
         </Card>
       </motion.div>

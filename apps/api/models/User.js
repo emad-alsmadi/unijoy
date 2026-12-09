@@ -51,6 +51,8 @@ const userSchema = new Schema(
     // Bumped to invalidate EVERY session of the user at once (logout from all
     // devices, password reset, host approval revoked). Tokens carry it as `tv`.
     tokenVersion: { type: Number, default: 0 },
+    // Set when a profile picture exists (stored in the Avatar collection); used as a cache key.
+    avatarUpdatedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

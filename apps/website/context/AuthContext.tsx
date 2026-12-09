@@ -26,6 +26,12 @@ interface AuthContextType {
   logout: () => void;
   /** Log out of every device (all tokens of the account are revoked). */
   logoutAll: () => Promise<void>;
+  /** Swap in a new token issued by the API (e.g. after a password change). */
+  replaceToken: (token: string) => void;
+  /** Forget the session in this browser only (e.g. the account was just deleted). */
+  endSessionLocally: () => void;
+  /** Re-read the profile (e.g. after changing the profile picture). */
+  refreshProfile: () => Promise<void>;
 
   detailsProfile?: UserProfile;
 }
@@ -132,6 +138,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  const replaceToken = (newToken: string) => {
+    setToken(newToken);
+    Cookies.set('token', newToken, { expires: SESSION_DAYS });
+  };
+
+  const endSessionLocally = () => {
+    clearLocalSession();
+    router.push('/');
+  };
+
   const logoutAll = async () => {
     const current = token || Cookies.get('token');
     if (current) {
@@ -150,6 +166,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         login,
         logout,
         logoutAll,
+        replaceToken,
+        endSessionLocally,
+        refreshProfile: fetchDetailsProfile,
         setUserId,
 
         detailsProfile,

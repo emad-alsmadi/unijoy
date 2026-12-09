@@ -80,6 +80,22 @@ async function raw(method, url, { token } = {}) {
   return { status: res.status, headers: res.headers, bytes: Buffer.from(await res.arrayBuffer()) };
 }
 
+/** Multipart upload of one file (field defaults to "image"). */
+async function upload(method, url, { token, bytes, filename = 'file.bin', type = 'application/octet-stream', field = 'image' } = {}) {
+  const form = new FormData();
+  form.append(field, new Blob([bytes], { type }), filename);
+  const res = await fetch(base + url, {
+    method,
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: form,
+  });
+  let json = {};
+  try {
+    json = await res.json();
+  } catch {}
+  return { status: res.status, body: json };
+}
+
 const tokenFor = (user) =>
   jwt.sign({ userId: String(user._id), role: user.role, email: user.email }, process.env.JWT_SECRET);
 
@@ -147,6 +163,7 @@ module.exports = {
   reset,
   call,
   raw,
+  upload,
   tokenFor,
   oid,
   col,

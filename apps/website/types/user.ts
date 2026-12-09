@@ -10,6 +10,8 @@ export interface UserProfile {
   createdEvents: any[];
   profileInfo?: string;
   hostCategory?: string;
+  /** Set when the user has a profile picture (GET /profile/avatar); changes on every upload. */
+  avatarUpdatedAt?: string | null;
 }
 export interface Notification {
   id: number;

@@ -6,11 +6,13 @@ const { validationResult } = require('express-validator');
 const User = require('../models/User');
 const HostCategory = require('../models/HostCategory');
 
+const PRIVATE_FIELDS = '-password -resetToken -resetTokenExpiration -tokenVersion';
+
 exports.getProfile = (req, res, next) => {
   const userId = req.userId;
 
   User.findById(userId)
-    .select('-password') // Don't send password
+    .select(PRIVATE_FIELDS) // never send password hash, reset token or session version
     .populate('hostCategory', 'name')
     .then((user) => {
       if (!user) {
@@ -71,7 +73,7 @@ exports.updateProfile = async (req, res, next) => {
       { $set: updateData },
       { new: true }
     )
-      .select('-password')
+      .select(PRIVATE_FIELDS)
       .populate('hostCategory', 'name');
 
     if (!updatedUser) {
@@ -84,6 +86,89 @@ exports.updateProfile = async (req, res, next) => {
       message: 'Profile updated successfully',
       user: updatedUser,
     });
+  } catch (err) {
+    if (!err.statusCode) err.statusCode = 500;
+    next(err);
+  }
+};
+
+// ------------------------------------------------------------------ account management
+
+const accountService = require('../services/accountService');
+
+const validationFailed = (req) => {
+  const errors = validationResult(req);
+  if (errors.isEmpty()) return null;
+  const error = new Error('Validation failed');
+  error.statusCode = 422;
+  error.data = errors.array();
+  return error;
+};
+
+// PUT /profile/password  { currentPassword, newPassword }
+exports.changePassword = async (req, res, next) => {
+  try {
+    const invalid = validationFailed(req);
+    if (invalid) throw invalid;
+    const { token } = await accountService.changePassword(
+      req.userId,
+      req.body.currentPassword,
+      req.body.newPassword
+    );
+    res.status(200).json({
+      message: 'Password changed. Your other devices were signed out.',
+      token, // replaces this device's token (the old one was revoked)
+    });
+  } catch (err) {
+    if (!err.statusCode) err.statusCode = 500;
+    next(err);
+  }
+};
+
+// GET /profile/avatar - the signed-in user's picture (bytes)
+exports.getAvatar = async (req, res, next) => {
+  try {
+    const avatar = await accountService.getAvatar(req.userId);
+    res.setHeader('Content-Type', avatar.contentType);
+    res.setHeader('Content-Length', avatar.size);
+    res.setHeader('Cache-Control', 'private, max-age=300');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.end(avatar.data);
+  } catch (err) {
+    if (!err.statusCode) err.statusCode = 500;
+    next(err);
+  }
+};
+
+// PUT /profile/avatar  multipart field "image"
+exports.setAvatar = async (req, res, next) => {
+  try {
+    const result = await accountService.setAvatar(req.userId, req.file);
+    res.status(200).json({ message: 'Profile picture updated.', ...result });
+  } catch (err) {
+    if (!err.statusCode) err.statusCode = 500;
+    next(err);
+  }
+};
+
+// DELETE /profile/avatar
+exports.removeAvatar = async (req, res, next) => {
+  try {
+    await accountService.removeAvatar(req.userId);
+    res.status(200).json({ message: 'Profile picture removed.' });
+  } catch (err) {
+    if (!err.statusCode) err.statusCode = 500;
+    next(err);
+  }
+};
+
+// DELETE /profile  { password }
+exports.deleteAccount = async (req, res, next) => {
+  try {
+    const invalid = validationFailed(req);
+    if (invalid) throw invalid;
+    await accountService.deleteAccount(req.userId, req.body.password);
+    res.status(200).json({ message: 'Your account was deleted.' });
   } catch (err) {
     if (!err.statusCode) err.statusCode = 500;
     next(err);

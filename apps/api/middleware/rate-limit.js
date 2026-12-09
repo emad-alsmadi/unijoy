@@ -28,11 +28,14 @@ const authLimiter = rateLimit({
 });
 
 // Stricter limiter for password routes
+// (used where the current password is checked: change password, delete account)
 const passwordLimiter = rateLimit({
   windowMs: 60 * 1000,
-  max: 5,
-  message: { error: 'Too many password attempts, please try again later.' },
+  max: Number(process.env.AUTH_RATE_LIMIT_MAX) || 5, // failed attempts per minute
+  skipSuccessfulRequests: true,
+  message: { message: 'Too many password attempts, please try again later.', error: 'RATE_LIMITED' },
   standardHeaders: true,
+  legacyHeaders: false,
 });
 
 // Lighter limiter for public routes

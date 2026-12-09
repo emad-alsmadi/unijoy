@@ -225,6 +225,43 @@ const eventReminder = safe(async (user, event) => {
   await sendMail({ to: user.email, subject: `UniJoy reminder: "${event.title}"`, html, text });
 });
 
+/** Security notice after a password change (lets the owner react if it wasn't them). */
+const passwordChanged = safe(async ({ name, email }) => {
+  const { html, text } = render({
+    ar: {
+      title: 'تم تغيير كلمة المرور',
+      lines: [
+        `مرحباً ${escapeHtml(name)}، تم تغيير كلمة مرور حسابك وتسجيل الخروج من الأجهزة الأخرى.`,
+        'إن لم تكن أنت من قام بذلك، أعد تعيين كلمة المرور فوراً.',
+      ],
+    },
+    en: {
+      title: 'Your password was changed',
+      lines: [
+        `Hi ${escapeHtml(name)}, your account password was changed and your other devices were signed out.`,
+        'If this was not you, reset your password right away.',
+      ],
+    },
+    cta: { href: `${FRONTEND()}/auth/reset-password`, ar: 'إعادة تعيين كلمة المرور', en: 'Reset password' },
+  });
+  await sendMail({ to: email, subject: 'UniJoy: your password was changed', html, text });
+});
+
+/** Confirmation that the account (and its personal data) was deleted. */
+const accountDeleted = safe(async ({ name, email }) => {
+  const { html, text } = render({
+    ar: {
+      title: 'تم حذف حسابك',
+      lines: [`مرحباً ${escapeHtml(name)}، تم حذف حسابك في UniJoy وبياناتك الشخصية بناءً على طلبك.`],
+    },
+    en: {
+      title: 'Your account was deleted',
+      lines: [`Hi ${escapeHtml(name)}, your UniJoy account and personal data were deleted as you requested.`],
+    },
+  });
+  await sendMail({ to: email, subject: 'UniJoy: your account was deleted', html, text });
+});
+
 module.exports = {
   hostStatusChanged,
   eventStatusChanged,
@@ -232,5 +269,7 @@ module.exports = {
   waitlistSeatAvailable,
   eventCancelled,
   eventReminder,
+  passwordChanged,
+  accountDeleted,
   escapeHtml,
 };
