@@ -5,46 +5,45 @@ import { KeyRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
 import { useToast } from '@/hooks/use-toast';
-import { changePassword } from '@/lib/api/account';
+import { useChangePassword } from '@/features/account/hooks';
 import { strongPasswordSchema } from '@/lib/validation/passwordSchema';
 
 /** Change the password while signed in. Other devices are signed out; this one stays in. */
 export default function ChangePasswordForm() {
-  const { token, replaceToken } = useAuth();
   const { t } = useI18n();
   const { toast } = useToast();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
-  const [saving, setSaving] = useState(false);
+  // Swaps in the new token: the old one was revoked with every other session.
+  const changePassword = useChangePassword();
+  const saving = changePassword.isPending;
 
-  const submit = async (e: React.FormEvent) => {
+  const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const rules = strongPasswordSchema.safeParse(next);
     if (!rules.success) return setError(rules.error.issues[0]?.message || '');
     if (next !== confirm) return setError(t('account.passwordMismatch', 'The new passwords do not match.'));
     setError('');
 
-    setSaving(true);
-    try {
-      const res = await changePassword(current, next, token);
-      replaceToken(res.token); // the old token was revoked with every other session
-      setCurrent('');
-      setNext('');
-      setConfirm('');
-      toast({
-        title: t('account.passwordChanged', 'Password changed'),
-        description: t('account.passwordChangedDesc', 'Your other devices were signed out.'),
-      });
-    } catch (err: any) {
-      setError(err?.message || t('events.unexpectedError', 'An unexpected error occurred.'));
-    } finally {
-      setSaving(false);
-    }
+    changePassword.mutate(
+      { current, next },
+      {
+        onSuccess: () => {
+          setCurrent('');
+          setNext('');
+          setConfirm('');
+          toast({
+            title: t('account.passwordChanged', 'Password changed'),
+            description: t('account.passwordChangedDesc', 'Your other devices were signed out.'),
+          });
+        },
+        onError: (err) => setError(err?.message || t('events.unexpectedError', 'An unexpected error occurred.')),
+      },
+    );
   };
 
   return (

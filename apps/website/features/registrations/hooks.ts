@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
 import { eventKeys } from '@/features/events/keys';
+import { accountKeys } from '@/features/account/keys';
+import { profileOptions } from '@/features/account/queries';
 import {
   checkInTicket,
   confirmPayment,
   getAttendance,
   getMyEventStatus,
   getMyInvoice,
-  getMyRegistrationIds,
   joinWaitlist,
   leaveWaitlist,
   registerForEvent,
@@ -19,15 +20,19 @@ import type { Attendance } from './types';
 // The hooks own the cache rules (what to refetch after a change).
 // The UI owns the feedback: pass `{ onSuccess, onError }` to `mutate` for toasts/redirects.
 
+const toIdSet = (profile: { registeredEvents?: unknown[] }) =>
+  new Set((profile?.registeredEvents || []).map(String));
+
 /**
- * Ids of the events the signed-in user is registered for.
+ * Ids of the events the signed-in user is registered for. Read from the profile
+ * query that AuthContext already runs (one GET /profile for both).
  * Disabled (data undefined) for guests, hosts and admins.
  */
 export function useMyRegistrations() {
   const { token, userRole } = useAuth();
   return useQuery({
-    queryKey: registrationKeys.mine(),
-    queryFn: () => getMyRegistrationIds(token),
+    ...profileOptions(token),
+    select: toIdSet,
     enabled: Boolean(token) && userRole === 'user',
   });
 }
@@ -72,6 +77,8 @@ function useInvalidateBookings() {
   return () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: registrationKeys.all }),
+      // the profile holds the list of registered events
+      queryClient.invalidateQueries({ queryKey: accountKeys.profile() }),
       queryClient.invalidateQueries({ queryKey: eventKeys.all }),
     ]);
 }

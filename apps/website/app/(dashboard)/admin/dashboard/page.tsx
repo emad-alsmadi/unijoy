@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import {
   Users,
@@ -16,10 +15,9 @@ import {
   ArrowRight,
   type LucideIcon,
 } from 'lucide-react';
-import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
 import { useFormat } from '@/hooks/useFormat';
-import { fetchAdminStats } from '@/lib/api/adminStats';
+import { useAdminStats } from '@/features/admin/hooks';
 
 type Tone = 'neutral' | 'attention';
 
@@ -82,16 +80,11 @@ function Metric({
 }
 
 export default function AdminDashboardPage() {
-  const { token } = useAuth();
   const { t, language } = useI18n();
   const fmt = useFormat();
   const Arrow = language === 'ar' ? ArrowLeft : ArrowRight;
 
-  const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['admin-stats', token],
-    queryFn: () => fetchAdminStats(token),
-    enabled: Boolean(token),
-  });
+  const { data, isLoading, isError, error, refetch } = useAdminStats();
 
   const num = fmt.number;
   const money = (n: number) => fmt.currency(n, 'USD');

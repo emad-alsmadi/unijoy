@@ -1,23 +1,17 @@
-
+import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
+import { getQueryClient } from '@/lib/query/queryClient';
+import { getServerToken } from '@/lib/auth/serverToken';
+import { adminUsersOptions } from '@/features/admin/queries';
 import AdminUsersClient from './AdminUsersClient';
-import { get } from '@/lib/api/base';
-import { headers } from 'next/headers';
 
 export default async function AdminUsersPage() {
-  let initialUsers: any[] = [];
-  const headersList = await headers();
-  const cookieHeader = headersList.get('cookie') || '';
-  const initialToken = cookieHeader
-    .split(';')
-    .map((c: string) => c.trim())
-    .find((c: string) => c.startsWith('token='))
-    ?.split('=')[1] || '';
-  try {
-    if (initialToken) {
-      const data = await get<{ users: any[]}>(`/admin/users`, { token: initialToken });
-      initialUsers = data?.users || [];
-    }
-  } catch {}
+  const queryClient = getQueryClient();
+  const token = await getServerToken();
+  if (token) await queryClient.prefetchQuery(adminUsersOptions(token));
 
-  return <AdminUsersClient initialUsers={initialUsers} initialToken={initialToken} />;
+  return (
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <AdminUsersClient />
+    </HydrationBoundary>
+  );
 }

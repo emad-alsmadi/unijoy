@@ -5,7 +5,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
-import { queryKeys } from '@/lib/queries';
+import { adminKeys } from '@/features/admin/keys';
 import {
   createEvent,
   deleteEvent,
@@ -64,7 +64,7 @@ function useInvalidateEvents() {
   return () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: eventKeys.all }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.adminStats }),
+      queryClient.invalidateQueries({ queryKey: adminKeys.stats() }),
     ]);
 }
 

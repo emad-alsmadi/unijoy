@@ -1,5 +1,5 @@
 'use client';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -37,14 +37,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/Card';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/context/AuthContext';
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-  keepPreviousData,
-} from '@tanstack/react-query';
-import { get, del, apiRequest } from '@/lib/api/base';
+import { useAdminUsers, useDeleteUser, useSetHostStatus } from '@/features/admin/hooks';
 import StatCard from '@/components/admin/users/StatCard';
 import ErrorState from '@/components/ui/ErrorState';
 import NotFound from '@/components/ui/NotFound';
@@ -92,17 +85,9 @@ const userSchema = z.object({
 });
 export type User = z.infer<typeof userSchema>;
 
-export default function AdminUsersClient({
-  initialUsers,
-  initialToken,
-}: {
-  initialUsers: User[];
-  initialToken?: string;
-}) {
+export default function AdminUsersClient() {
   const { t } = useI18n();
   const { toast } = useToast();
-  const { token } = useAuth();
-  const [users, setUsers] = useState<User[]>(initialUsers || []);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isStatusDialogOpen, setIsStatusDialogOpen] = useState(false);
@@ -117,35 +102,17 @@ export default function AdminUsersClient({
   const [roleFilter, setRoleFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const usersPerPage = 8;
-  const queryClient = useQueryClient();
 
   const form = useForm<User>({
     resolver: zodResolver(userSchema),
     defaultValues: { name: '', email: '', role: '', hostStatus: '' },
   });
 
-  const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['admin-users'],
-    queryFn: async () =>
-      get<{ users: User[] }>(`/admin/users`, {
-        token: token || initialToken,
-        onError: (err) =>
-          toast({
-            title: 'Error',
-            description: err.message,
-            variant: 'destructive',
-          }),
-      }),
-    enabled: !!(token || initialToken),
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
-    placeholderData: keepPreviousData,
-    initialData: { users: initialUsers || [] },
-  });
-
-  useEffect(() => {
-    setUsers(data?.users || []);
-  }, [data]);
+  // Prefetched by page.tsx on the server.
+  const { data, isLoading, isError, error, refetch } = useAdminUsers();
+  const users: User[] = useMemo(() => data ?? [], [data]);
+  const setHostStatus = useSetHostStatus();
+  const deleteUser = useDeleteUser();
 
   const totalUsers = users.length;
   const totalAdmins = users.filter((u) => u.role === 'admin').length;
@@ -181,76 +148,46 @@ export default function AdminUsersClient({
     [users, roleFilter, statusFilter],
   );
 
-  const statusMutation = useMutation({
-    mutationFn: async ({
-      userId,
-      hostStatus,
-    }: {
-      userId: string;
-      hostStatus: 'approved' | 'rejected' | 'pending';
-    }) =>
-      apiRequest<{ message: string; user: User }>(
-        `/admin/hosts/${userId}/status`,
-        {
-          method: 'PATCH',
-          body: JSON.stringify({ hostStatus }),
-          token,
-        },
-      ),
-    onSuccess: (resp) => {
-      toast({
-        title: t('adminUsers.statusUpdated', 'Status Updated'),
-        description: resp.message,
-        className: 'bg-blue-600 text-white border-0',
-      });
-      setUsers((prev) =>
-        prev.map((u) => (u._id === resp.user._id ? (resp.user as any) : u)),
-      );
-      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
-    },
-    onError: (err: any) => {
-      toast({
-        title: t('common.error', 'Error'),
-        description: err?.message || t('common.unexpectedError', 'An unexpected error occurred.'),
-        className: 'bg-red-500 text-white border-0',
-      });
-    },
-  });
+  const showError = (err: Error) =>
+    toast({
+      title: t('common.error', 'Error'),
+      description: err?.message || t('common.unexpectedError', 'An unexpected error occurred.'),
+      variant: 'destructive',
+    });
+
   const handleToggleStatus = (
     user: User,
     newStatus: 'approved' | 'rejected' | 'pending',
   ) => {
-    statusMutation.mutate({
-      userId: user._id as string,
-      hostStatus: newStatus,
-    });
+    if (!user._id) return;
+    setHostStatus.mutate(
+      { userId: user._id, hostStatus: newStatus },
+      {
+        onSuccess: (resp) =>
+          toast({
+            title: t('adminUsers.statusUpdated', 'Status Updated'),
+            description: resp.message,
+            className: 'bg-blue-600 text-white border-0',
+          }),
+        onError: showError,
+      },
+    );
   };
 
-  const deleteMutation = useMutation({
-    mutationFn: async (userId: string) =>
-      del<{ message: string }>(`/admin/users/${userId}`, { token }),
-    onSuccess: (resp, userId) => {
-      toast({
-        title: t('adminUsers.userDeleted', 'User Deleted'),
-        description: resp.message,
-        className: 'bg-green-600 text-white border-0',
-      });
-      setUsers((prev) => prev.filter((u) => u._id !== userId));
-      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
-      setIsDeleteModalOpen(false);
-      setSelectedUser(null);
-    },
-    onError: (err: any) => {
-      toast({
-        title: t('common.error', 'Error'),
-        description: err?.message || t('common.unexpectedError', 'An unexpected error occurred.'),
-        className: 'bg-red-500 text-white border-0',
-      });
-    },
-  });
-  const confirmDelete = async () => {
-    if (!selectedUser) return;
-    deleteMutation.mutate(selectedUser._id as string);
+  const confirmDelete = () => {
+    if (!selectedUser?._id) return;
+    deleteUser.mutate(selectedUser._id, {
+      onSuccess: (resp) => {
+        toast({
+          title: t('adminUsers.userDeleted', 'User Deleted'),
+          description: resp.message,
+          className: 'bg-green-600 text-white border-0',
+        });
+        setIsDeleteModalOpen(false);
+        setSelectedUser(null);
+      },
+      onError: showError,
+    });
   };
 
   const getInitials = (name: string) =>

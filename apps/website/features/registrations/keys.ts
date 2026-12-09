@@ -4,8 +4,7 @@
  */
 export const registrationKeys = {
   all: ['registrations'] as const,
-  /** Ids of the events the user is registered for. */
-  mine: () => [...registrationKeys.all, 'mine'] as const,
+  // The ids of the user's registered events come from the profile (accountKeys.profile).
   status: (eventId: string) => [...registrationKeys.all, 'status', eventId] as const,
   invoice: (eventId: string) => [...registrationKeys.all, 'invoice', eventId] as const,
   attendance: (eventId: string) => [...registrationKeys.all, 'attendance', eventId] as const,

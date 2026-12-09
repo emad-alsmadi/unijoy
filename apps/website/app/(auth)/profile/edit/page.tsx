@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useToast } from '@/hooks/use-toast';
 import { useForm } from 'react-hook-form';
@@ -16,7 +16,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Loader2, Mail, User, FileText } from 'lucide-react';
-import { put } from '@/lib/api/base';
+import { useUpdateProfile } from '@/features/account/hooks';
 import { useI18n } from '@/context/I18nContext';
 
 // ✅ Schema
@@ -30,10 +30,12 @@ const profileSchema = z.object({
 });
 
 export default function EditProfilePage() {
-  const { token, detailsProfile, userRole, refreshProfile } = useAuth();
+  const { token, detailsProfile, userRole } = useAuth();
   const { toast } = useToast();
   const { t } = useI18n();
-  const [loading, setLoading] = useState(false);
+  // Refreshes the profile (header, profile page) after saving.
+  const updateProfile = useUpdateProfile();
+  const loading = updateProfile.isPending;
 
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
@@ -59,42 +61,34 @@ export default function EditProfilePage() {
     Boolean(detailsProfile?.email) &&
     form.watch('email').trim().toLowerCase() !== detailsProfile?.email?.toLowerCase();
 
-  const onSubmit = async (values: z.infer<typeof profileSchema>) => {
+  const onSubmit = (values: z.infer<typeof profileSchema>) => {
     if (emailChanged && !values.currentPassword) {
       form.setError('currentPassword', {
         message: t('profileEdit.passwordForEmail', 'Enter your current password to change your email address.'),
       });
       return;
     }
-    setLoading(true);
-    try {
-      const { currentPassword, ...rest } = values;
-      const res = await put<{ message: string; emailVerificationRequired?: boolean }>(
-        `/profile`,
-        emailChanged ? { ...rest, currentPassword } : rest,
-        { token },
-      );
-      await refreshProfile();
-      form.setValue('currentPassword', '');
-
-      toast({
-        title: t('resetPassword.successTitle', 'Success'),
-        description: res?.emailVerificationRequired
-          ? t(
-              'profileEdit.confirmNewEmail',
-              'We sent a link to your new email address: confirm it before your next sign-in.',
-            )
-          : t('profileEdit.updateSuccess', 'Profile updated successfully ✅'),
-      });
-    } catch (error: any) {
-      toast({
-        title: t('events.errorTitle', 'Error'),
-        description: error?.message || t('profileEdit.somethingWrong', 'Something went wrong ❌'),
-        variant: 'destructive',
-      });
-    } finally {
-      setLoading(false);
-    }
+    const { currentPassword, ...rest } = values;
+    updateProfile.mutate(emailChanged ? { ...rest, currentPassword } : rest, {
+      onSuccess: (res) => {
+        form.setValue('currentPassword', '');
+        toast({
+          title: t('resetPassword.successTitle', 'Success'),
+          description: res?.emailVerificationRequired
+            ? t(
+                'profileEdit.confirmNewEmail',
+                'We sent a link to your new email address: confirm it before your next sign-in.',
+              )
+            : t('profileEdit.updateSuccess', 'Profile updated successfully ✅'),
+        });
+      },
+      onError: (error) =>
+        toast({
+          title: t('events.errorTitle', 'Error'),
+          description: error?.message || t('profileEdit.somethingWrong', 'Something went wrong ❌'),
+          variant: 'destructive',
+        }),
+    });
   };
 
   return (

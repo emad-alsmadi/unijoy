@@ -8,33 +8,33 @@ import { Label } from '@/components/ui/label';
 import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
 import { useToast } from '@/hooks/use-toast';
-import { deleteAccount } from '@/lib/api/account';
+import { useDeleteAccount } from '@/features/account/hooks';
 
 /** Permanently delete the signed-in account, after confirming the password. */
 export default function DeleteAccountSection() {
-  const { token, endSessionLocally } = useAuth();
+  const { endSessionLocally } = useAuth();
   const { t } = useI18n();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [deleting, setDeleting] = useState(false);
+  const deleteAccount = useDeleteAccount();
+  // Stays true after success too: the page leaves (endSessionLocally) right away.
+  const deleting = deleteAccount.isPending || deleteAccount.isSuccess;
 
-  const submit = async (e: React.FormEvent) => {
+  const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    setDeleting(true);
     setError('');
-    try {
-      await deleteAccount(password, token);
-      toast({
-        title: t('account.deleted', 'Your account was deleted'),
-        description: t('account.deletedDesc', 'A confirmation was sent to your email.'),
-      });
-      endSessionLocally();
-    } catch (err: any) {
-      setError(err?.message || t('events.unexpectedError', 'An unexpected error occurred.'));
-      setDeleting(false);
-    }
+    deleteAccount.mutate(password, {
+      onSuccess: () => {
+        toast({
+          title: t('account.deleted', 'Your account was deleted'),
+          description: t('account.deletedDesc', 'A confirmation was sent to your email.'),
+        });
+        endSessionLocally();
+      },
+      onError: (err) => setError(err?.message || t('events.unexpectedError', 'An unexpected error occurred.')),
+    });
   };
 
   return (

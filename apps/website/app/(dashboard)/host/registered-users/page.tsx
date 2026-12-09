@@ -1,23 +1,19 @@
+import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
+import { getQueryClient } from '@/lib/query/queryClient';
+import { getServerToken } from '@/lib/auth/serverToken';
+import { eventsListOptions, HOST_EVENTS_WITH_ATTENDEES } from '@/features/events/queries';
 import HostRegisteredUsersClient from './HostRegisteredUsersClient';
-import { headers } from 'next/headers';
-import { get } from '@/lib/api/base';
 
 export default async function HostRegisteredUsersPage() {
-  let initialEvents: any[] = [];
-  const cookieHeader = (await headers()).get('cookie') || '';
-  const initialToken = cookieHeader
-    .split(';')
-    .map((c: string) => c.trim())
-    .find((c: string) => c.startsWith('token='))
-    ?.split('=')[1] || '';
-  try {
-    if (initialToken) {
-      const data = await get<{ events: any[] }>(`/host/events`, { token: initialToken });
-      initialEvents = data?.events || [];
-    }
-  } catch {}
+  const queryClient = getQueryClient();
+  const token = await getServerToken();
+  if (token) {
+    await queryClient.prefetchQuery(eventsListOptions('host', HOST_EVENTS_WITH_ATTENDEES, token));
+  }
 
-  return <HostRegisteredUsersClient initialEvents={initialEvents} initialToken={initialToken} />;
+  return (
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <HostRegisteredUsersClient />
+    </HydrationBoundary>
+  );
 }
-
-

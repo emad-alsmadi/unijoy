@@ -1,5 +1,4 @@
-import { get } from './base';
-
+/** GET /admin/stats: platform-wide counters computed by the API. */
 export interface AdminStats {
   users: { user: number; host: number; admin: number };
   hosts: { pending: number; approved: number; rejected: number };
@@ -11,6 +10,12 @@ export interface AdminStats {
   pendingHosts: { _id: string; name: string; email: string; createdAt: string }[];
 }
 
-/** GET /admin/stats — platform-wide counters computed by the API. */
-export const fetchAdminStats = (token: string) =>
-  get<AdminStats>('/admin/stats', { token });
+export interface AdminUser {
+  _id?: string;
+  name: string;
+  email: string;
+  role: string;
+  hostStatus: string;
+}
+
+export type HostStatus = 'approved' | 'rejected' | 'pending';

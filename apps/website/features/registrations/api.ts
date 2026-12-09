@@ -11,12 +11,6 @@ import type {
 
 const me = (eventId: string) => `/users/me/events/${eventId}`;
 
-/** Ids of the events the signed-in user is registered for. */
-export async function getMyRegistrationIds(token?: string): Promise<Set<string>> {
-  const res = await get<{ user: { registeredEvents?: string[] } }>('/profile', { token });
-  return new Set((res?.user?.registeredEvents || []).map(String));
-}
-
 export const getMyEventStatus = (eventId: string, token?: string) =>
   get<MyEventStatus>(`${me(eventId)}/status`, { token });
 

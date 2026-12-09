@@ -11,11 +11,9 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import { useAuth } from '@/context/AuthContext';
 import { EventCategory } from '@/types';
 import { filterLabels } from '@/constants/filters';
-import { useQuery } from '@tanstack/react-query';
-import { fetchAdminStats } from '@/lib/api/adminStats';
+import { useAdminStats } from '@/features/admin/hooks';
 import {
   useDeleteEvent,
   useDownloadEventReport,
@@ -75,7 +73,6 @@ export default function AdminEventsClient({ perPage }: { perPage: number }) {
   const { t } = useI18n();
   const fmt = useFormat();
   const { toast } = useToast();
-  const { token } = useAuth();
 
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [activeFilter, setActiveFilter] = useState<
@@ -161,11 +158,7 @@ export default function AdminEventsClient({ perPage }: { perPage: number }) {
   };
 
   // Platform-wide counts from the API (the event list above is only one page).
-  const { data: stats } = useQuery({
-    queryKey: ['admin-stats', token],
-    queryFn: () => fetchAdminStats(token),
-    enabled: Boolean(token),
-  });
+  const { data: stats } = useAdminStats();
   const approvedCount =
     stats?.events.approved ?? events.filter((e) => e.status === 'approved').length;
   const pendingCount =

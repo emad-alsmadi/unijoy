@@ -11,8 +11,9 @@ import {
   ReactNode,
   useEffect,
 } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { ApiError, get, post, setSessionEndedHandler } from '@/lib/api/base';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ApiError, post, setSessionEndedHandler } from '@/lib/api/base';
+import { profileOptions } from '@/features/account/queries';
 import { useI18n } from '@/context/I18nContext';
 
 export type UserRole = 'user' | 'host' | 'admin' | null;
@@ -52,7 +53,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [userRole, setUserRole] = useState<UserRole>(null);
   const [token, setToken] = useState(Cookies.get('token') || '');
-  const [detailsProfile, setDetailsProfile] = useState<UserProfile>();
+
+  // The signed-in profile lives in the query cache (shared with the registrations hooks).
+  const profileQuery = useQuery({ ...profileOptions(token), enabled: Boolean(token) });
+  const detailsProfile: UserProfile | undefined = token ? profileQuery.data : undefined;
 
   const setUserId = (userId: string) => {
     Cookies.set('userId', userId, { expires: SESSION_DAYS });
@@ -81,8 +85,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setUserRole(null);
     setIsAuthenticated(false);
     setToken('');
-    setDetailsProfile(undefined);
-    // Several query keys do not include the token (e.g. ['admin-users']): drop the
+    // Query keys do not include the token (e.g. the admin users list): drop the
     // whole cache so the next account on this tab never sees this one's data.
     queryClient.clear();
   }, [queryClient]);
@@ -113,26 +116,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => setSessionEndedHandler(null);
   }, [clearLocalSession, router, t, toast]);
 
-  const fetchDetailsProfile = async () => {
-    try {
-      const data = await get<{ user: UserProfile }>(`/profile`, {
-        token,
-      });
-      setDetailsProfile(data.user);
-    } catch (error: any) {
-      if (error instanceof ApiError && error.status === 401) return; // handled above
-      toast({
-        title: 'Error loading profile',
-        description: error?.message || 'An unexpected error occurred.',
-        className: 'bg-red-600 text-white border-0',
-      });
-    }
-  };
+  const profileError = profileQuery.error;
   useEffect(() => {
-    if (token) {
-      fetchDetailsProfile();
-    }
-  }, [token]);
+    if (!profileError) return;
+    if (profileError instanceof ApiError && profileError.status === 401) return; // handled above
+    toast({
+      title: 'Error loading profile',
+      description: profileError.message || 'An unexpected error occurred.',
+      className: 'bg-red-600 text-white border-0',
+    });
+  }, [profileError, toast]);
+
+  const refetchProfile = profileQuery.refetch;
+  const refreshProfile = useCallback(async () => {
+    await refetchProfile();
+  }, [refetchProfile]);
 
   const logout = () => {
     const current = token || Cookies.get('token');
@@ -175,7 +173,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         logoutAll,
         replaceToken,
         endSessionLocally,
-        refreshProfile: fetchDetailsProfile,
+        refreshProfile,
         setUserId,
 
         detailsProfile,

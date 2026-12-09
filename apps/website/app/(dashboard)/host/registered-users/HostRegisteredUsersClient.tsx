@@ -1,12 +1,9 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { useAuth } from '@/context/AuthContext';
-import { useToast } from '@/hooks/use-toast';
 import dynamic from 'next/dynamic';
-import { EventCategory } from '@/types';
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
-import { get } from '@/lib/api/base';
+import { useEventsList } from '@/features/events/hooks';
+import { HOST_EVENTS_WITH_ATTENDEES } from '@/features/events/queries';
 import { useI18n } from '@/context/I18nContext';
 
 const SearchInput = dynamic(() => import('@/components/ui/SearchInput'));
@@ -15,31 +12,14 @@ import { Card } from '@/components/ui/Card';
 import { DashboardPageSkeleton } from '@/components/skeletons';
 const NotFound = dynamic(() => import('@/components/ui/NotFound'));
 
-export default function HostRegisteredUsersClient({ initialEvents, initialToken }: { initialEvents: EventCategory[]; initialToken?: string }) {
-  const { token } = useAuth();
-  const { toast } = useToast();
+export default function HostRegisteredUsersClient() {
   const { t } = useI18n();
   const [search, setSearch] = useState('');
 
-  const { data, isLoading, isError, error } = useQuery({
-    queryKey: ['host-registered-users'],
-    queryFn: () => get<{ events: EventCategory[] }>(`/host/events`, {
-      token: token || initialToken,
-      onError: (err) =>
-        toast({
-          title: t('events.errorTitle', 'Error'),
-          description: err.message,
-          variant: 'destructive',
-        }),
-    }),
-    enabled: !!(token || initialToken),
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
-    placeholderData: keepPreviousData,
-    initialData: { events: initialEvents || [] },
-  });
+  // Prefetched by page.tsx on the server.
+  const { data, isLoading, isError, error } = useEventsList('host', HOST_EVENTS_WITH_ATTENDEES);
 
-  const events = data?.events || [];
+  const events = useMemo(() => data?.events ?? [], [data]);
 
   type RegisteredUser = { name?: string; email?: string; status?: string };
   const columns = useMemo<ColumnDef<RegisteredUser>[]>(
@@ -65,7 +45,7 @@ export default function HostRegisteredUsersClient({ initialEvents, initialToken 
     return events.filter((ev) => ev.title?.toLowerCase().includes(q));
   }, [events, search]);
 
-  if (isLoading && (initialEvents || []).length === 0) return <DashboardPageSkeleton variant='table' stats={false} />;
+  if (isLoading) return <DashboardPageSkeleton variant='table' stats={false} />;
   if (isError) return <NotFound message={(error as Error)?.message || t('events.errorTitle', 'Error')} />;
 
   return (

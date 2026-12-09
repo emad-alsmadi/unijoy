@@ -19,3 +19,9 @@ export const eventDetailOptions = (scope: EventScope, eventId: string, token?: s
 
 /** The "Upcoming events" section of the home page. */
 export const HOME_UPCOMING_PARAMS = { page: 1, perPage: 10, type: 'upcoming' } as const;
+
+/**
+ * Every event of the host with its attendees (registered users page). Without perPage
+ * the API answers only 2 events (its default page size for host events).
+ */
+export const HOST_EVENTS_WITH_ATTENDEES = { page: 1, perPage: 100 } as const;

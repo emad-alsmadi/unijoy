@@ -1,21 +1,18 @@
+import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
+import { getQueryClient } from '@/lib/query/queryClient';
+import { getServerToken } from '@/lib/auth/serverToken';
+import { profileOptions } from '@/features/account/queries';
 import ProfileClient from './ProfileClient';
-import { headers } from 'next/headers';
-import { get } from '@/lib/api/base';
-import { useAuth } from '@/context/AuthContext';
 
 export default async function ProfilePage() {
-  try {
-    const cookieHeader = (await headers()).get('cookie') || '';
-    const token = cookieHeader
-      .split(';')
-      .map((c: string) => c.trim())
-      .find((c: string) => c.startsWith('token='))
-      ?.split('=')[1];
-    if (token) {
-      const res = await get<{ profile: any; role?: string }>(`/profile`, { token });
-    
-    }
-  } catch {}
+  const queryClient = getQueryClient();
+  const token = await getServerToken();
+  // Fills the profile query AuthContext reads, so the page renders without a second request.
+  if (token) await queryClient.prefetchQuery(profileOptions(token));
 
-  return <ProfileClient />;
+  return (
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <ProfileClient />
+    </HydrationBoundary>
+  );
 }
