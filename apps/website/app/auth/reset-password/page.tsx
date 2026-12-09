@@ -1,12 +1,14 @@
 ﻿'use client';
 import { useState } from 'react';
+import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
+import { ArrowLeft, KeyRound, Mail, MailCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/context/AuthContext';
 import { API_BASE_URL } from '@/lib/api/base';
 import { useI18n } from '@/context/I18nContext';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { AuthHeading, IconInput, SubmitButton } from '@/components/auth/AuthUI';
 
 export default function ResetPasswordPage() {
   const { toast } = useToast();
@@ -14,15 +16,16 @@ export default function ResetPasswordPage() {
 
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
-  const handleReset = async () => {
+  const handleReset = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!email) return;
     setLoading(true);
     try {
       const response = await fetch(`${API_BASE_URL}/auth/reset-password`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),
       });
 
@@ -31,15 +34,17 @@ export default function ResetPasswordPage() {
         toast({
           title: t('resetPassword.successTitle', 'Success'),
           description: data.message || t('resetPassword.thankYou', 'Thank you for Login'),
-          className: 'bg-green-600 text-white border-0',
         });
+        setSentTo(email);
       } else {
-        throw Error();
+        throw Error(data?.message);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: t('resetPassword.failedTitle', 'Failed'),
-        description: error.message || t('events.unexpectedError', 'An unexpected error occurred.'),
+        description:
+          (error as { message?: string })?.message ||
+          t('events.unexpectedError', 'An unexpected error occurred.'),
         variant: 'destructive',
       });
     } finally {
@@ -47,37 +52,69 @@ export default function ResetPasswordPage() {
     }
   };
 
-  return (
-    <div className='min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-700 via-indigo-700 to-blue-600 px-4 py-10'>
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className='w-full max-w-md p-8 rounded-3xl backdrop-blur-xl bg-white/10 border border-white/20 shadow-2xl'
-      >
-        <h1 className='text-2xl font-bold mb-2 text-center text-white'>
-          {t('resetPassword.title', 'Reset your password')}
-        </h1>
-        <p className='text-center text-white/80 mb-6'>
-          {t('resetPassword.subtitle', "We'll send a reset link to your email")}
-        </p>
-        <Input
-          type='email'
-          placeholder={t('resetPassword.enterEmail', 'Enter your email')}
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className='mb-4 rounded-xl bg-white/10 border-white/20 text-white placeholder-white/60 focus-visible:ring-4 focus-visible:ring-white/30'
+  if (sentTo) {
+    return (
+      <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }}>
+        <AuthHeading
+          icon={MailCheck}
+          tone='success'
+          title={t('ui.auth.checkInbox', 'Check your inbox')}
+          subtitle={t('ui.auth.resetSentTo', 'If an account exists for {email}, a reset link is on its way.', { email: sentTo })}
         />
-        <motion.button
-          onClick={handleReset}
-          disabled={loading || !email}
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          className='w-full bg-gradient-to-r from-purple-500 to-indigo-500 text-white font-semibold py-3 rounded-xl transition-all disabled:opacity-60'
-        >
-          {loading ? t('resetPassword.sending', 'Sending...') : t('resetPassword.sendEmail', 'Send Reset Email')}
-        </motion.button>
+        <div className='grid gap-2'>
+          <Button asChild className='h-11 rounded-xl'>
+            <Link href='/auth/login'>{t('ui.auth.backToLogin', 'Back to sign in')}</Link>
+          </Button>
+          <Button
+            variant='ghost'
+            className='h-11 rounded-xl'
+            onClick={() => handleReset()}
+            disabled={loading}
+          >
+            {t('ui.auth.resend', 'Resend the email')}
+          </Button>
+        </div>
       </motion.div>
-    </div>
+    );
+  }
+
+  return (
+    <>
+      <AuthHeading
+        icon={KeyRound}
+        title={t('resetPassword.title', 'Reset your password')}
+        subtitle={t('resetPassword.subtitle', "We'll send a reset link to your email")}
+      />
+      <form onSubmit={handleReset} className='space-y-5' noValidate>
+        <div className='grid gap-2'>
+          <Label htmlFor='reset-email'>{t('auth.email', 'Email')}</Label>
+          <IconInput
+            id='reset-email'
+            icon={Mail}
+            type='email'
+            inputMode='email'
+            autoComplete='email'
+            autoFocus
+            placeholder={t('resetPassword.enterEmail', 'Enter your email')}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </div>
+        <SubmitButton
+          loading={loading}
+          disabled={!email}
+          loadingText={t('resetPassword.sending', 'Sending...')}
+        >
+          {t('resetPassword.sendEmail', 'Send Reset Email')}
+        </SubmitButton>
+      </form>
+      <Link
+        href='/auth/login'
+        className='mt-6 inline-flex w-full items-center justify-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground'
+      >
+        <ArrowLeft className='size-4 rtl:rotate-180' />
+        {t('ui.auth.backToLogin', 'Back to sign in')}
+      </Link>
+    </>
   );
 }

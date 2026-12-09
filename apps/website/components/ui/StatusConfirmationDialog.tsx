@@ -7,7 +7,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import type { User } from '@/app/(auth)/admin/users/AdminUsersClient';
+import type { User } from '@/app/(dashboard)/admin/users/AdminUsersClient';
 import { useI18n } from '@/context/I18nContext';
 
 interface StatusConfirmationDialogProps {

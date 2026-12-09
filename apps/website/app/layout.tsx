@@ -1,13 +1,31 @@
 import { Toaster } from '@/components/ui/toaster';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
+import { IBM_Plex_Sans_Arabic, Inter } from 'next/font/google';
 import './globals.css';
-import Header from '@/components/ui/Header';
-import Footer from '@/components/layout/Footer';
 import { AuthProvider } from '@/context/AuthContext';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { I18nProvider } from '@/context/I18nContext';
 import Providers from './providers';
-import ErrorBoundary from '@/components/errors/ErrorBoundary';
+
+// Arabic first (the site defaults to RTL), Inter for Latin text and numbers.
+const plexArabic = IBM_Plex_Sans_Arabic({
+  subsets: ['arabic', 'latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-arabic',
+  display: 'swap',
+});
+const inter = Inter({
+  subsets: ['latin'],
+  variable: '--font-latin',
+  display: 'swap',
+});
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#16121f' },
+  ],
+};
 
 export const metadata: Metadata = {
   title: {
@@ -103,20 +121,17 @@ const RootLayout = ({ children }: { children: React.ReactNode }) => {
           }}
         />
       </head>
-      <body className='scrollbar-thin'>
-
+      <body
+        className={`${plexArabic.variable} ${inter.variable} font-sans antialiased scrollbar-thin`}
+      >
+        {/* Header/footer/sidebar live in the route-group layouts:
+            (site) + (auth) -> SiteShell, (dashboard) -> DashboardShell, auth/ -> AuthShell. */}
         <I18nProvider defaultLanguage='ar'>
           <Providers>
             <ThemeProvider>
               <AuthProvider>
-                <ErrorBoundary name='Header' variant='inline'>
-                  <Header />
-                </ErrorBoundary>
                 {children}
                 <Toaster />
-                <ErrorBoundary name='Footer' variant='inline'>
-                  <Footer />
-                </ErrorBoundary>
               </AuthProvider>
             </ThemeProvider>
           </Providers>

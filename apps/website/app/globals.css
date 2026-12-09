@@ -8,8 +8,27 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Fonts are loaded with next/font in app/layout.tsx. Latin glyphs come from
+     Inter, Arabic glyphs fall through to IBM Plex Sans Arabic. */
+  --font-sans: var(--font-latin), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-brand-from: var(--brand-from);
+  --color-brand-via: var(--brand-via);
+  --color-brand-to: var(--brand-to);
+  --shadow-xs: 0 1px 2px 0 oklch(0.3 0.08 293 / 0.06);
+  --shadow-sm: 0 1px 3px 0 oklch(0.3 0.08 293 / 0.08), 0 1px 2px -1px oklch(0.3 0.08 293 / 0.08);
+  --shadow-md: 0 6px 16px -4px oklch(0.3 0.08 293 / 0.12), 0 2px 6px -2px oklch(0.3 0.08 293 / 0.08);
+  --shadow-lg: 0 16px 32px -12px oklch(0.3 0.1 293 / 0.18), 0 4px 10px -4px oklch(0.3 0.08 293 / 0.08);
+  --shadow-xl: 0 28px 56px -20px oklch(0.3 0.12 293 / 0.28);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-shimmer: shimmer 1.6s var(--ease-out-expo) infinite;
+  --animate-fade-up: fade-up 0.5s var(--ease-out-expo) both;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -89,9 +108,33 @@
   --sidebar-accent-foreground: oklch(0.32 0.1 293);
   --sidebar-border: oklch(0.91 0.012 296);
   --sidebar-ring: oklch(0.55 0.2 293);
+
+  --success: oklch(0.6 0.15 155);
+  --success-foreground: oklch(0.99 0 0);
+  --warning: oklch(0.77 0.16 75);
+  --warning-foreground: oklch(0.25 0.05 75);
+  --info: oklch(0.6 0.15 245);
+  --info-foreground: oklch(0.99 0 0);
+
+  /* Brand gradient stops (purple -> indigo -> blue). */
+  --brand-from: oklch(0.47 0.24 300);
+  --brand-via: oklch(0.45 0.2 278);
+  --brand-to: oklch(0.55 0.2 262);
+
+  --header-h: 4rem;
 }
 
 .dark {
+  --success: oklch(0.7 0.15 155);
+  --success-foreground: oklch(0.18 0.03 155);
+  --warning: oklch(0.8 0.15 75);
+  --warning-foreground: oklch(0.22 0.05 75);
+  --info: oklch(0.7 0.13 245);
+  --info-foreground: oklch(0.18 0.03 245);
+  --brand-from: oklch(0.36 0.17 300);
+  --brand-via: oklch(0.32 0.14 278);
+  --brand-to: oklch(0.38 0.15 262);
+
   color-scheme: dark;
   --background: oklch(0.16 0.02 290);
   --foreground: oklch(0.96 0.006 290);
@@ -137,6 +180,75 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: 'cv11', 'ss01';
+    text-rendering: optimizeLegibility;
+  }
+  /* Arabic script needs a taller line box than Latin. */
+  :lang(ar) body {
+    line-height: 1.7;
+  }
+  :lang(ar) :is(h1, h2, h3, h4) {
+    line-height: 1.35;
+    letter-spacing: 0;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 25%, transparent);
+  }
+}
+
+@utility bg-brand-gradient {
+  background-image: linear-gradient(
+    135deg,
+    var(--brand-from),
+    var(--brand-via) 55%,
+    var(--brand-to)
+  );
+}
+
+@utility text-brand-gradient {
+  background-image: linear-gradient(90deg, var(--primary), var(--brand-to));
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+/* Faint dotted grid used behind hero / auth panels. */
+@utility bg-grid {
+  background-image: radial-gradient(
+    color-mix(in oklab, currentColor 18%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+}
+
+@keyframes shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

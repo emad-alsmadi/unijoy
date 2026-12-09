@@ -1,13 +1,16 @@
 ﻿'use client';
-import { useToast } from '@/hooks/use-toast';
-import { FormEvent, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
-import { Loader2, Mail, Lock } from 'lucide-react';
+import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Lock, Mail, ShieldCheck } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { useToast } from '@/hooks/use-toast';
+import { useI18n } from '@/context/I18nContext';
+import { useAuth } from '@/context/AuthContext';
+import { post } from '@/lib/api/base';
+import type { LoginResponse } from '@/lib/api/auth';
 import {
   Form,
   FormControl,
@@ -16,13 +19,14 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { useI18n } from '@/context/I18nContext';
-import { useAuth } from '@/context/AuthContext';
-import { post } from '@/lib/api/base';
-import type { LoginResponse } from '@/lib/api/auth';
+import {
+  AuthHeading,
+  FormAlert,
+  IconInput,
+  PasswordInput,
+  SubmitButton,
+} from '@/components/auth/AuthUI';
 
-// Define the form schema with Zod
 const formSchema = z.object({
   email: z.string().email('Invalid email address'),
   password: z.string().min(1, 'Password is required'),
@@ -30,30 +34,25 @@ const formSchema = z.object({
 
 const LoginAdmin = () => {
   const { toast } = useToast();
-  const [loading, setloading] = useState<boolean>(false);
-  const [isHovered, setIsHovered] = useState(false);
   const router = useRouter();
   const { t } = useI18n();
   const { login } = useAuth();
-  // Initialize the form
+  const [error, setError] = useState<string | null>(null);
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      email: '',
-      password: '',
-    },
+    defaultValues: { email: '', password: '' },
   });
+
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
+    setError(null);
     try {
       const data = await post<LoginResponse>('/auth/login', values);
 
       // This page is for admins only: do not start a session for other roles.
       if (data.role !== 'admin') {
-        toast({
-          variant: 'destructive',
-          title: t('adminLogin.failedTitle', 'Failed!'),
-          description: t('adminLogin.notAdmin', 'This account is not an administrator account.'),
-        });
+        const msg = t('adminLogin.notAdmin', 'This account is not an administrator account.');
+        setError(msg);
+        toast({ variant: 'destructive', title: t('adminLogin.failedTitle', 'Failed!'), description: msg });
         return;
       }
 
@@ -62,129 +61,94 @@ const LoginAdmin = () => {
         title: t('adminLogin.successTitle', 'Login Successful'),
         description: t('adminLogin.successDesc', 'You have been logged in successfully'),
         duration: 3000,
-        className: 'bg-green-600 text-white border-0',
       });
       router.push('/admin/dashboard');
-    } catch (error: any) {
+    } catch (err: unknown) {
+      const msg =
+        (err as { message?: string })?.message ||
+        t('adminLogin.invalidCreds', 'Invalid email or password');
+      setError(msg);
       toast({
         title: t('adminLogin.loginFailedTitle', 'Login Failed'),
-        description: error?.message || t('adminLogin.invalidCreds', 'Invalid email or password'),
+        description: msg,
         variant: 'destructive',
       });
     }
   };
+
   return (
-    <div className='min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-700 via-indigo-700 to-blue-600 px-4 py-10'>
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className='w-full max-w-md p-8 rounded-3xl backdrop-blur-xl bg-white/10 border border-white/20 shadow-2xl'
-      >
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.1 }}
-        >
-          <h1 className='text-3xl font-bold text-center text-white mb-2'>
-            {t('adminLogin.welcome', 'Welcome, Admin')}
-          </h1>
-          <p className='text-center text-white/80 mb-8'>
-            {t('adminLogin.signInToManage', 'Sign in to manage the platform')}
-          </p>
+    <>
+      <AuthHeading
+        icon={ShieldCheck}
+        tone='neutral'
+        title={t('adminLogin.welcome', 'Welcome, Admin')}
+        subtitle={t('adminLogin.signInToManage', 'Sign in to manage the platform')}
+      />
 
-          <Form {...form}>
-            <form
-              onSubmit={form.handleSubmit(onSubmit)}
-              className='space-y-6'
-            >
-              {/* Email Field */}
-              <FormField
-                control={form.control}
-                name='email'
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className='text-white/90'>{t('auth.email', 'Email')}</FormLabel>
-                    <FormControl>
-                      <motion.div
-                        whileHover={{ scale: 1.01 }}
-                        className='relative'
-                      >
-                        <Mail className='absolute end-3 top-1/2 -translate-y-1/2 text-white/60' />
-                        <Input
-                          placeholder={t('adminLogin.emailPlaceholder', 'admin@email.com')}
-                          className='w-full rounded-xl p-3 pe-10 bg-white/10 border-white/20 text-white placeholder-white/60 focus-visible:ring-4 focus-visible:ring-white/30'
-                          {...field}
-                        />
-                      </motion.div>
-                    </FormControl>
+      <FormAlert message={error} />
 
-                    <FormMessage className='text-rose-200' />
-                  </FormItem>
-                )}
-              />
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-5' noValidate>
+          <FormField
+            control={form.control}
+            name='email'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t('auth.email', 'Email')}</FormLabel>
+                <FormControl>
+                  <IconInput
+                    icon={Mail}
+                    type='email'
+                    autoComplete='username'
+                    autoFocus
+                    placeholder={t('adminLogin.emailPlaceholder', 'admin@email.com')}
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name='password'
+            render={({ field }) => (
+              <FormItem>
+                <div className='flex items-center justify-between gap-2'>
+                  <FormLabel>{t('auth.password', 'Password')}</FormLabel>
+                  <Link
+                    href='/auth/reset-password'
+                    className='text-sm font-medium text-primary underline-offset-4 hover:underline'
+                  >
+                    {t('adminLogin.forgotPassword', 'Forgot password?')}
+                  </Link>
+                </div>
+                <FormControl>
+                  <PasswordInput
+                    icon={Lock}
+                    autoComplete='current-password'
+                    placeholder='••••••••'
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <SubmitButton
+            loading={form.formState.isSubmitting}
+            loadingText={t('auth.signingIn', 'Signing in...')}
+          >
+            {t('auth.signIn', 'Sign In')}
+          </SubmitButton>
+        </form>
+      </Form>
 
-              {/* Password Field */}
-              <FormField
-                control={form.control}
-                name='password'
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className='text-white/90'>{t('auth.password', 'Password')}</FormLabel>
-                    <FormControl>
-                      <motion.div
-                        whileHover={{ scale: 1.01 }}
-                        className='relative'
-                      >
-                        <Lock className='absolute end-3 top-1/2 -translate-y-1/2 text-white/60' />
-                        <Input
-                          type='password'
-                          placeholder='••••••••'
-                          className='w-full rounded-xl p-3 pe-10 bg-white/10 border-white/20 text-white placeholder-white/60 focus-visible:ring-4 focus-visible:ring-white/30'
-                          {...field}
-                        />
-                      </motion.div>
-                    </FormControl>
-
-                    <FormMessage className='text-rose-200' />
-                  </FormItem>
-                )}
-              />
-
-              <motion.button
-                type='submit'
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className={`w-full bg-gradient-to-r from-purple-500 to-indigo-500 text-white font-semibold py-3 rounded-xl transition-all ${
-                  form.formState.isSubmitting ? 'opacity-80' : 'hover:shadow-lg'
-                }`}
-                disabled={form.formState.isSubmitting}
-              >
-                {form.formState.isSubmitting ? (
-                  <div className='flex items-center justify-center'>
-                    <Loader2 className='animate-spin me-2' />
-                    {t('auth.signingIn', 'Signing in...')}
-                  </div>
-                ) : (
-                  t('auth.signIn', 'Sign In')
-                )}
-              </motion.button>
-            </form>
-          </Form>
-
-          <div className='mt-6 text-center space-y-3'>
-            <motion.div whileHover={{ scale: 1.01 }}>
-              <Link
-                href='/auth/reset-password'
-                className='text-white/90 hover:underline text-sm'
-              >
-                {t('adminLogin.forgotPassword', 'Forgot password?')}
-              </Link>
-            </motion.div>
-          </div>
-        </motion.div>
-      </motion.div>
-    </div>
+      <p className='mt-6 text-center text-xs text-muted-foreground sm:text-start'>
+        {t('ui.auth.adminNotice', 'Only administrator accounts can sign in here. Activity is logged.')}
+      </p>
+    </>
   );
 };
+
 export default LoginAdmin;

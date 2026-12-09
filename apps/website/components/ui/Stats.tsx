@@ -1,7 +1,7 @@
 'use client';
 import { User2, UserCheck, UserX } from 'lucide-react';
 import { motion } from 'framer-motion';
-import type { User } from '@/app/(auth)/admin/users/AdminUsersClient';
+import type { User } from '@/app/(dashboard)/admin/users/AdminUsersClient';
 import { useI18n } from '@/context/I18nContext';
 
 type StatsProps = {

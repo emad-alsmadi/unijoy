@@ -6,7 +6,10 @@ const { validationResult } = require('express-validator');
 const User = require('../models/User');
 const HostCategory = require('../models/HostCategory');
 
-const PRIVATE_FIELDS = '-password -resetToken -resetTokenExpiration -tokenVersion';
+const PRIVATE_FIELDS =
+  '-password -resetToken -resetTokenExpiration -tokenVersion -emailVerificationToken -emailVerificationExpires -emailVerificationSentAt';
+const bcrypt = require('bcryptjs');
+const emailVerificationService = require('../services/emailVerificationService');
 
 exports.getProfile = (req, res, next) => {
   const userId = req.userId;
@@ -68,6 +71,35 @@ exports.updateProfile = async (req, res, next) => {
 
     // For users and admins, only name and email updated here
 
+    // Changing the email: confirm with the current password, refuse an address that
+    // is taken, and require verification of the new address (otherwise anyone could
+    // verify one address and then switch to an address they do not own).
+    const current = await User.findById(userId).select('email password');
+    if (!current) {
+      const error = new Error('User not found.');
+      error.statusCode = 404;
+      throw error;
+    }
+    const emailChanged = Boolean(updateData.email) && updateData.email !== current.email;
+    if (emailChanged) {
+      const ok =
+        typeof req.body.currentPassword === 'string' &&
+        (await bcrypt.compare(req.body.currentPassword, current.password));
+      if (!ok) {
+        // 400, not 401: the website treats 401 as "session ended".
+        const error = new Error('Enter your current password to change your email address.');
+        error.statusCode = 400;
+        throw error;
+      }
+      if (await User.exists({ email: updateData.email, _id: { $ne: userId } })) {
+        const error = new Error('This email address is already in use.');
+        error.statusCode = 409;
+        throw error;
+      }
+    } else {
+      delete updateData.email;
+    }
+
     const updatedUser = await User.findByIdAndUpdate(
       userId,
       { $set: updateData },
@@ -82,9 +114,19 @@ exports.updateProfile = async (req, res, next) => {
       throw error;
     }
 
+    if (emailChanged) {
+      // The new address must be confirmed before the next sign-in.
+      const doc = await User.findById(userId);
+      await emailVerificationService.startVerification(doc);
+      updatedUser.emailVerified = false;
+    }
+
     res.status(200).json({
-      message: 'Profile updated successfully',
+      message: emailChanged
+        ? 'Profile updated. We sent a link to your new email address: confirm it before your next sign-in.'
+        : 'Profile updated successfully',
       user: updatedUser,
+      emailVerificationRequired: emailChanged,
     });
   } catch (err) {
     if (!err.statusCode) err.statusCode = 500;

@@ -1,14 +1,16 @@
 ﻿'use client';
-import React, { useState } from 'react';
-import { useToast } from '@/hooks/use-toast';
-import { useRouter } from 'next/navigation';
-import { Mail, Lock, Loader2 } from 'lucide-react';
+import { useState } from 'react';
 import Link from 'next/link';
-
-import { motion } from 'framer-motion';
+import { useRouter } from 'next/navigation';
+import { Lock, LogIn, Mail } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/context/AuthContext';
+import { useI18n } from '@/context/I18nContext';
+import { apiLogin } from '@/lib/api/api';
+import { loginFormSchema } from '@/lib/validation/loginSchema';
 import {
   Form,
   FormControl,
@@ -17,173 +19,130 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { useAuth } from '@/context/AuthContext';
-
-import { Loading } from '@/components/ui/Loading';
-import { apiLogin } from '@/lib/api/api';
-import { loginFormSchema } from '@/lib/validation/loginSchema';
-import { useI18n } from '@/context/I18nContext';
+import {
+  AuthDivider,
+  AuthHeading,
+  FormAlert,
+  IconInput,
+  PasswordInput,
+  SubmitButton,
+} from '@/components/auth/AuthUI';
+import { Button } from '@/components/ui/button';
 
 const Login = () => {
   const { token, login } = useAuth();
   const { toast } = useToast();
   const router = useRouter();
   const { t } = useI18n();
-  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const form = useForm<z.infer<typeof loginFormSchema>>({
     resolver: zodResolver(loginFormSchema),
-    defaultValues: {
-      email: '',
-      password: '',
-    },
+    defaultValues: { email: '', password: '' },
   });
+
   const onSubmit = async (values: z.infer<typeof loginFormSchema>) => {
+    setError(null);
     try {
       await apiLogin(values, {
         token,
-        login: (role: string, t: string, userId: string) =>
-          login(role as 'user' | 'host' | 'admin', t, userId),
+        login: (role: string, tk: string, userId: string) =>
+          login(role as 'user' | 'host' | 'admin', tk, userId),
         toast,
         push: router.push,
       });
-    } catch (error: any) {
+    } catch (err: unknown) {
+      const message =
+        (err as { message?: string })?.message ||
+        t('events.unexpectedError', 'An unexpected error occurred.');
+      setError(message);
       toast({
         title: t('events.errorTitle', 'Error'),
-        description: error?.message || t('events.unexpectedError', 'An unexpected error occurred.'),
+        description: message,
         variant: 'destructive',
       });
-    } finally {
-      setLoading(false);
     }
   };
-  if (form.formState.isSubmitting) {
-    return <Loading />;
-  }
+
+  const submitting = form.formState.isSubmitting;
 
   return (
-    <div className='min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-700 via-indigo-700 to-blue-600 px-4 py-10'>
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className='w-full max-w-md p-8 rounded-3xl backdrop-blur-xl bg-white/10 border border-white/20 shadow-2xl'
-      >
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.1 }}
-        >
-          <h1 className='text-3xl font-bold text-center text-white mb-2'>
-            {t('auth.welcomeBack', 'Welcome back')}
-          </h1>
-          <p className='text-center text-white/80 mb-8'>
-            {t('auth.signInToContinue', 'Sign in to continue exploring events')}
-          </p>
+    <>
+      <AuthHeading
+        icon={LogIn}
+        title={t('auth.welcomeBack', 'Welcome back')}
+        subtitle={t('auth.signInToContinue', 'Sign in to continue exploring events')}
+      />
 
-          <Form {...form}>
-            <form
-              onSubmit={form.handleSubmit(onSubmit)}
-              className='space-y-6'
-            >
-              {/* Email Field */}
-              <FormField
-                control={form.control}
-                name='email'
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className='text-white/90'>{t('auth.email', 'Email')}</FormLabel>
-                    <FormControl>
-                      <motion.div
-                        whileHover={{ scale: 1.01 }}
-                        className='relative'
-                      >
-                        <Mail className='absolute end-3 top-1/2 -translate-y-1/2 text-white/60' />
-                        <Input
-                          placeholder={t('auth.emailPlaceholder', 'your@email.com')}
-                          className='w-full rounded-xl p-3 pe-10 bg-white/10 border-white/20 text-white placeholder-white/60 focus-visible:ring-4 focus-visible:ring-white/30'
-                          {...field}
-                        />
-                      </motion.div>
-                    </FormControl>
-                    <FormMessage className='text-rose-200' />
-                  </FormItem>
-                )}
-              />
+      <FormAlert message={error} />
 
-              {/* Password Field */}
-              <FormField
-                control={form.control}
-                name='password'
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className='text-white/90'>{t('auth.password', 'Password')}</FormLabel>
-                    <FormControl>
-                      <motion.div
-                        whileHover={{ scale: 1.01 }}
-                        className='relative'
-                      >
-                        <Lock className='absolute end-3 top-1/2 -translate-y-1/2 text-white/60' />
-                        <Input
-                          type='password'
-                          placeholder='••••••••'
-                          className='w-full rounded-xl p-3 pe-10 bg-white/10 border-white/20 text-white placeholder-white/60 focus-visible:ring-4 focus-visible:ring-white/30'
-                          {...field}
-                        />
-                      </motion.div>
-                    </FormControl>
-                    <FormMessage className='text-rose-200' />
-                  </FormItem>
-                )}
-              />
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-5' noValidate>
+          <FormField
+            control={form.control}
+            name='email'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t('auth.email', 'Email')}</FormLabel>
+                <FormControl>
+                  <IconInput
+                    icon={Mail}
+                    type='email'
+                    inputMode='email'
+                    autoComplete='email'
+                    autoFocus
+                    placeholder={t('auth.emailPlaceholder', 'your@email.com')}
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
-              <motion.button
-                type='submit'
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className={`w-full bg-gradient-to-r from-purple-500 to-indigo-500 text-white font-semibold py-3 rounded-xl transition-all ${
-                  form.formState.isSubmitting ? 'opacity-80' : 'hover:shadow-lg'
-                }`}
-                disabled={form.formState.isSubmitting}
-              >
-                {form.formState.isSubmitting ? (
-                  <div className='flex items-center justify-center'>
-                    <Loader2 className='animate-spin me-2' />
-                    {t('auth.signingIn', 'Signing in...')}
-                  </div>
-                ) : (
-                  t('auth.signIn', 'Sign In')
-                )}
-              </motion.button>
-            </form>
-          </Form>
+          <FormField
+            control={form.control}
+            name='password'
+            render={({ field }) => (
+              <FormItem>
+                <div className='flex items-center justify-between gap-2'>
+                  <FormLabel>{t('auth.password', 'Password')}</FormLabel>
+                  <Link
+                    href='/auth/reset-password'
+                    className='text-sm font-medium text-primary underline-offset-4 hover:underline'
+                  >
+                    {t('auth.forgotPassword', 'Forgot your password?')}
+                  </Link>
+                </div>
+                <FormControl>
+                  <PasswordInput
+                    icon={Lock}
+                    autoComplete='current-password'
+                    placeholder='••••••••'
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
-          <div className='mt-6 text-center space-y-3'>
-            <motion.p
-              whileHover={{ scale: 1.01 }}
-              className='text-sm text-white/80'
-            >
-              {t('auth.forgotPassword', 'Forgot your password?')}{' '}
-              <Link
-                href='/auth/reset-password'
-                className='text-white font-medium underline underline-offset-4'
-              >
-                {t('auth.resetItHere', 'Reset it here')}
-              </Link>
-            </motion.p>
-            <motion.div whileHover={{ scale: 1.01 }}>
-              <Link
-                href='signup/user'
-                className='text-white/90 text-sm'
-              >
-                {t('auth.noAccount', "Don't have an account?")}{' '}
-                <span className='font-semibold text-white'>{t('auth.registerNow', 'Register now')}</span>
-              </Link>
-            </motion.div>
-          </div>
-        </motion.div>
-      </motion.div>
-    </div>
+          <SubmitButton loading={submitting} loadingText={t('auth.signingIn', 'Signing in...')}>
+            {t('auth.signIn', 'Sign In')}
+          </SubmitButton>
+        </form>
+      </Form>
+
+      <AuthDivider>{t('auth.noAccount', "Don't have an account?")}</AuthDivider>
+
+      <div className='grid gap-2 sm:grid-cols-2'>
+        <Button asChild variant='outline' className='h-11 rounded-xl'>
+          <Link href='/auth/signup/user'>{t('ui.auth.asStudent', 'Join as a student')}</Link>
+        </Button>
+        <Button asChild variant='outline' className='h-11 rounded-xl'>
+          <Link href='/auth/signup/host'>{t('ui.auth.asHost', 'Join as a host')}</Link>
+        </Button>
+      </div>
+    </>
   );
 };
 

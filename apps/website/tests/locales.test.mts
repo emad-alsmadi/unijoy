@@ -66,7 +66,7 @@ describe('errorBoundary translations', () => {
   });
 
   it('every key used by the error components exists', () => {
-    const src = ['components/errors/ErrorFallback.tsx', 'app/(auth)/admin/error.tsx', 'app/(auth)/host/error.tsx']
+    const src = ['components/errors/ErrorFallback.tsx', 'app/(dashboard)/admin/error.tsx', 'app/(dashboard)/host/error.tsx']
       .map((f) => readFileSync(join(root, f), 'utf8'))
       .join('\n');
     const used = new Set([

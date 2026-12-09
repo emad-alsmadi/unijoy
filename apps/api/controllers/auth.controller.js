@@ -3,6 +3,8 @@ const { validationResult } = require('express-validator');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const sessionService = require('../services/sessionService');
+const emailVerificationService = require('../services/emailVerificationService');
+const { AppError } = require('../utils/errors');
 
 const nodemailer = require('nodemailer');
 
@@ -76,12 +78,15 @@ exports.signUp = async (req, res, next) => {
       profileInfo: role === 'host' ? profileInfo : undefined,
     }).save();
 
+    await emailVerificationService.startVerification(user);
+
     res.status(201).json({
       message:
         user.role === 'host'
-          ? 'Host created, awaiting approval'
-          : 'User created successfully',
+          ? 'Host account created. Confirm your email; an admin will then review your request.'
+          : 'Account created. Check your email to confirm your address before signing in.',
       userId: user._id,
+      emailVerificationRequired: true,
     });
   } catch (err) {
     if (!err.statusCode) err.statusCode = 500;
@@ -104,6 +109,15 @@ exports.login = async (req, res, next) => {
     );
     if (!user || !passwordOk) {
       throw httpError('Invalid email or password.', 401);
+    }
+
+    // Only after the password was verified: reveal that the email needs confirming.
+    if (!emailVerificationService.isEmailVerified(user)) {
+      throw new AppError(
+        'Please confirm your email address first. Check your inbox for the verification link.',
+        403,
+        'EMAIL_NOT_VERIFIED'
+      );
     }
 
     // Only reveal host approval state after the password was verified.
@@ -229,6 +243,32 @@ exports.logoutAll = async (req, res, next) => {
   try {
     await sessionService.revokeAllSessions(req.userId);
     res.status(200).json({ message: 'Logged out from all devices.' });
+  } catch (err) {
+    if (!err.statusCode) err.statusCode = 500;
+    next(err);
+  }
+};
+
+// POST /auth/verify-email  { token } - confirm the address from the emailed link
+exports.verifyEmail = async (req, res, next) => {
+  try {
+    assertValid(req);
+    const { email } = await emailVerificationService.verify(req.body.token);
+    res.status(200).json({ message: 'Your email address is confirmed. You can sign in now.', email });
+  } catch (err) {
+    if (!err.statusCode) err.statusCode = 500;
+    next(err);
+  }
+};
+
+// POST /auth/resend-verification  { email } - same answer whether or not the email exists
+exports.resendVerification = async (req, res, next) => {
+  try {
+    assertValid(req);
+    await emailVerificationService.resend(req.body.email);
+    res.status(200).json({
+      message: 'If this address has an account waiting for confirmation, a new link has been sent.',
+    });
   } catch (err) {
     if (!err.statusCode) err.statusCode = 500;
     next(err);

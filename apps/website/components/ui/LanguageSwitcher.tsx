@@ -1,58 +1,63 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { Check, Languages } from 'lucide-react';
 import { useI18n } from '@/context/I18nContext';
+import { cn } from '@/lib/utils';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
-export const LanguageSwitcher = () => {
-  const { language, t, setLanguage } = useI18n();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+const LANGS = [
+  { code: 'ar', native: 'العربية', short: 'ع' },
+  { code: 'en', native: 'English', short: 'EN' },
+] as const;
 
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (isMenuOpen) {
-        const target = event.target as HTMLElement;
-        if (!target.closest('.language-dropdown')) {
-          setIsMenuOpen(false);
-        }
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isMenuOpen]);
+type Props = {
+  className?: string;
+  /** "icon" = compact round button (headers), "full" = button with the language name. */
+  variant?: 'icon' | 'full';
+};
+
+export const LanguageSwitcher = ({ className, variant = 'icon' }: Props) => {
+  const { language, setLanguage, t } = useI18n();
+  const current = LANGS.find((l) => l.code === language) ?? LANGS[0];
 
   return (
-    <div className='language-dropdown relative group inline-block'>
-      <button
-        onClick={() => setIsMenuOpen(!isMenuOpen)}
-        className='flex items-center gap-2 text-sm font-medium text-gray-300 hover:text-gray-200 transition-colors'
-        aria-label={t(language === 'ar' ? 'footer.language_arabic' : 'footer.language_english')}
-      >
-        <span className='text-lg'>
-          {t(language === 'ar' ? 'footer.language_arabic' : 'footer.language_english')}
-        </span>
-      </button>
-
-      {isMenuOpen && (
-        <div
-          className='absolute end-0 mt-2 w-32 rounded-md bg-card shadow-lg border border-border z-50'
-          style={{ direction: language === 'ar' ? 'rtl' : 'ltr' }}
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type='button'
+          aria-label={t('ui.language', 'Language')}
+          className={cn(
+            'inline-flex h-9 items-center justify-center gap-1.5 rounded-full text-sm font-medium',
+            'text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground',
+            'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+            variant === 'icon' ? 'min-w-9 px-2' : 'px-3',
+            className,
+          )}
         >
-          <button
-            onClick={() => setLanguage('ar')}
-            className={language === 'ar' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}
-            style={{ direction: 'rtl' }}
+          <Languages className='size-[18px]' />
+          <span className={variant === 'icon' ? 'text-xs font-semibold' : ''}>
+            {variant === 'icon' ? current.short : current.native}
+          </span>
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align='end' className='min-w-40'>
+        {LANGS.map((l) => (
+          <DropdownMenuItem
+            key={l.code}
+            onSelect={() => setLanguage(l.code)}
+            dir={l.code === 'ar' ? 'rtl' : 'ltr'}
+            className='justify-between gap-3'
           >
-            <span className='font-bold'>{t('footer.language_arabic')}</span>
-          </button>
-          <button
-            onClick={() => setLanguage('en')}
-            className={language === 'en' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}
-            style={{ direction: 'ltr' }}
-          >
-            <span className='font-bold'>{t('footer.language_english')}</span>
-          </button>
-        </div>
-      )}
-    </div>
+            <span lang={l.code}>{l.native}</span>
+            {language === l.code && <Check className='size-4 text-primary' />}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 };

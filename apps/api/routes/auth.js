@@ -102,6 +102,33 @@ router.post(
   authController.postNewPassword
 );
 
+// POST /auth/verify-email - confirm the address with the token from the emailed link
+router.post(
+  '/verify-email',
+  [
+    body('token')
+      .isString()
+      .isHexadecimal()
+      .isLength({ min: 64, max: 64 })
+      .withMessage('This verification link is invalid or has expired. Request a new one.'),
+  ],
+  authController.verifyEmail
+);
+
+// POST /auth/resend-verification - email a new link (no account enumeration)
+router.post(
+  '/resend-verification',
+  [
+    body('email')
+      .trim()
+      .isEmail()
+      .withMessage('Please enter a valid email address')
+      .bail()
+      .normalizeEmail(), // same normalization as signup, or the lookup misses
+  ],
+  authController.resendVerification
+);
+
 // POST /auth/logout - revoke the token used for this request (this device only)
 router.post('/logout', isAuth, authController.logout);
 

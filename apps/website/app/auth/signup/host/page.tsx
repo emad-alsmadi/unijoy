@@ -1,29 +1,29 @@
 ﻿'use client';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowLeft, ArrowRight, Building2, Check, Lock, Mail } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { useToast } from '@/hooks/use-toast';
 import { z } from 'zod';
-import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/context/AuthContext';
+import { useI18n } from '@/context/I18nContext';
+import { HostCategory } from '@/types';
+import { fetchCategories } from '@/lib/api/hostCategories';
+import { post } from '@/lib/api/base';
+import { strongPasswordSchema } from '@/lib/validation/passwordSchema';
+import { cn } from '@/lib/utils';
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { motion, AnimatePresence } from 'framer-motion';
-
-import {
-  Building2,
-  Mail,
-  ArrowRight,
-  CircleDashed,
-  Lock,
-  Blocks,
-  MailIcon,
-} from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -31,16 +31,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { cn } from '@/lib/utils';
-import { useRouter } from 'next/navigation';
-import { useState, useEffect } from 'react';
-import { useAuth } from '@/context/AuthContext';
-
-import { HostCategory } from '@/types';
-import { fetchCategories } from '@/lib/api/hostCategories';
-import { post } from '@/lib/api/base';
-import { useI18n } from '@/context/I18nContext';
-import { strongPasswordSchema } from '@/lib/validation/passwordSchema';
+import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  AuthHeading,
+  FormAlert,
+  IconInput,
+  PasswordInput,
+  SubmitButton,
+  authInputCls,
+} from '@/components/auth/AuthUI';
+import { AccountTypeSwitch } from '@/components/auth/AccountTypeSwitch';
 
 const hostSchema = z.object({
   name: z.string().trim().min(3, 'Name must contain at least 3 characters').max(50),
@@ -53,6 +55,12 @@ const hostSchema = z.object({
     .min(6, 'Profile info must contain at least 6 characters')
     .max(500, 'Profile info must be at most 500 characters'),
 });
+type HostValues = z.infer<typeof hostSchema>;
+
+const STEP_FIELDS: (keyof HostValues)[][] = [
+  ['hostCategory', 'name', 'profileInfo'],
+  ['email', 'password'],
+];
 
 const HostRegisterForm = () => {
   const { toast } = useToast();
@@ -60,354 +68,273 @@ const HostRegisterForm = () => {
   const { setUserId } = useAuth();
   const { t } = useI18n();
 
-  const [loading, setLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [loadingCategories, setLoadingCategories] = useState(true);
   const [categories, setCategories] = useState<HostCategory[]>([]);
+  const [step, setStep] = useState(0);
+  const [error, setError] = useState<string | null>(null);
 
-  const form = useForm<z.infer<typeof hostSchema>>({
+  const form = useForm<HostValues>({
     resolver: zodResolver(hostSchema),
-    defaultValues: {
-      name: '',
-      email: '',
-      profileInfo: '',
-    },
+    defaultValues: { name: '', email: '', password: '', hostCategory: '', profileInfo: '' },
   });
 
-
   useEffect(() => {
-    fetchCategories(setLoading).then((data) =>
-      setCategories(data.categories || [])
-    );
-  }, []);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setLoading(false);
-    }, 1000);
-
-    return () => clearTimeout(timer);
+    fetchCategories(setLoadingCategories).then((data) => setCategories(data.categories || []));
   }, []);
 
-  const onSubmit = async (values: z.infer<typeof hostSchema>) => {
-    setIsSubmitting(true);
-    console.log('values', values);
+  const steps = [
+    { title: t('ui.auth.stepOrganisation', 'Organisation') },
+    { title: t('ui.auth.stepAccount', 'Account') },
+  ];
+
+  const next = async () => {
+    const ok = await form.trigger(STEP_FIELDS[0]);
+    if (ok) setStep(1);
+  };
+
+  const onSubmit = async (values: HostValues) => {
+    setError(null);
     try {
-
-      const data = await post<any>(`/auth/signup`, { ...values, role: 'host' });
-
+      const data = await post<{ message?: string; userId: string }>(`/auth/signup`, {
+        ...values,
+        role: 'host',
+      });
       if (data) {
         toast({
           title: t('signup.successTitle', '🎉 Registration Successful!'),
           description: data.message,
-          className: 'bg-emerald-600 text-white border-0',
         });
         setUserId(data.userId);
-        console.log('userId from sigup host');
-        setTimeout(() => {
-          router.push('/pending');
-        }, 500);
+        setTimeout(() => router.push('/pending'), 500);
       }
-    } catch (error: any) {
-      toast({
-        title: t('signup.failedTitle', 'Registration Failed'),
-        description: error.message || t('events.unexpectedError', 'An unexpected error occurred.'),
-        variant: 'destructive',
-      });
-    } finally {
-      setIsSubmitting(false);
+    } catch (err: unknown) {
+      const msg =
+        (err as { message?: string })?.message ||
+        t('events.unexpectedError', 'An unexpected error occurred.');
+      setError(msg);
+      toast({ title: t('signup.failedTitle', 'Registration Failed'), description: msg, variant: 'destructive' });
     }
   };
 
+  // If the server rejects a step-1 field, jump back so the message is visible.
+  const onInvalid = (errors: Partial<Record<keyof HostValues, unknown>>) => {
+    if (STEP_FIELDS[0].some((f) => errors[f])) setStep(0);
+  };
 
-  if (loading) {
-    return (
-      <div className='min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-700 via-indigo-700 to-blue-600'>
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-          className='flex flex-col items-center'
-        >
+  const profileLen = form.watch('profileInfo')?.length ?? 0;
 
-          <CircleDashed className='h-16 w-16 text-white' />
-          <p className='mt-4 text-lg font-medium text-white'>
-            {t('hostSignup.loadingForm', 'Loading registration form...')}
-          </p>
-        </motion.div>
-      </div>
-    );
-  }
   return (
+    <>
+      <AccountTypeSwitch current='host' />
+      <AuthHeading
+        icon={Building2}
+        title={t('hostSignup.title', 'Host Registration')}
+        subtitle={t('hostSignup.subtitle', 'For universities, companies, and certified institutions')}
+      />
 
-    <div className='min-h-screen bg-gradient-to-br from-purple-700 via-indigo-700 to-blue-600 p-4 md:p-8 flex items-center'>
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, ease: 'easeOut' }}
-
-        className='max-w-2xl w-full mx-auto rounded-3xl backdrop-blur-xl bg-white/10 border border-white/20 shadow-2xl overflow-hidden'
-      >
-        <AnimatePresence mode='wait'>
-          <div className='relative'>
-            {/* Form container */}
-
-            <div className='relative z-10 p-8 md:p-10'>
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.2 }}
-
-                className='text-center mb-10'
+      {/* Stepper */}
+      <ol className='mb-8 flex items-center gap-3' aria-label={t('ui.auth.progress', 'Progress')}>
+        {steps.map((s, i) => {
+          const done = i < step;
+          const current = i === step;
+          return (
+            <li key={s.title} className='flex flex-1 items-center gap-3'>
+              <span
+                aria-current={current ? 'step' : undefined}
+                className={cn(
+                  'flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold transition-colors',
+                  done && 'bg-primary text-primary-foreground',
+                  current && 'bg-primary/10 text-primary ring-2 ring-primary',
+                  !done && !current && 'bg-muted text-muted-foreground',
+                )}
               >
-                <motion.div
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  className='inline-block mb-6'
-                >
+                {done ? <Check className='size-4' /> : i + 1}
+              </span>
+              <span className={cn('text-sm font-medium', current ? 'text-foreground' : 'text-muted-foreground')}>
+                {s.title}
+              </span>
+              {i < steps.length - 1 && (
+                <span className='h-px flex-1 bg-border'>
+                  <span
+                    className='block h-px bg-primary transition-all duration-500'
+                    style={{ width: step > i ? '100%' : '0%' }}
+                  />
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
 
-                  <Building2 className='mx-auto h-16 w-16 text-white p-3 bg-white/10 rounded-full' />
-                </motion.div>
-                <motion.h1
-                  initial={{ y: -10 }}
-                  animate={{ y: 0 }}
-                  transition={{ delay: 0.3 }}
+      <FormAlert message={error} />
 
-                  className='text-3xl md:text-4xl font-bold text-white mb-2'
-                >
-                  {t('hostSignup.title', 'Host Registration')}
-                </motion.h1>
-                <motion.p
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.4 }}
-
-                  className='text-white/80 text-lg'
-                >
-                  {t('hostSignup.subtitle', 'For universities, companies, and certified institutions')}
-                </motion.p>
-              </motion.div>
-
-              <Form {...form}>
-                <form
-                  onSubmit={form.handleSubmit(onSubmit)}
-                  className='space-y-8'
-                >
-                  <motion.div
-                    key={`${form.watch('hostCategory')}-${Date.now()}`}
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: 10 }}
-                    transition={{ duration: 0.3 }}
-                    className='grid md:grid-cols-2 gap-6'
-                  >
-                    <FormField
-                      control={form.control}
-                      name='hostCategory'
-                      render={({ field }) => (
-                        <FormItem>
-
-                          <FormLabel className='text-white/90 font-medium'>
-                            {t('hostSignup.hostCategories', 'Host Categories')}
-                          </FormLabel>
-
-                          <Select
-                            onValueChange={(value) =>
-                              form.setValue('hostCategory', value)
-                            }
-                          >
-
-                            <SelectTrigger className='rounded-xl bg-white/10 border-white/20 text-white focus:ring-0 focus-visible:ring-4 focus-visible:ring-white/30'>
-                              <SelectValue placeholder={t('hostSignup.selectCategory', 'Select category')} />
-                            </SelectTrigger>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className='space-y-5' noValidate>
+          <AnimatePresence mode='wait' initial={false}>
+            {step === 0 ? (
+              <motion.div
+                key='step-0'
+                initial={{ opacity: 0, x: 16 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -16 }}
+                transition={{ duration: 0.2 }}
+                className='space-y-5'
+              >
+                <div className='grid gap-5 sm:grid-cols-2'>
+                  <FormField
+                    control={form.control}
+                    name='hostCategory'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('hostSignup.hostCategories', 'Host Categories')}</FormLabel>
+                        {loadingCategories ? (
+                          <Skeleton className='h-11 w-full rounded-xl' />
+                        ) : (
+                          <Select value={field.value} onValueChange={field.onChange}>
+                            <FormControl>
+                              <SelectTrigger className={cn(authInputCls, 'w-full data-[size=default]:h-11')}>
+                                <SelectValue placeholder={t('hostSignup.selectCategory', 'Select category')} />
+                              </SelectTrigger>
+                            </FormControl>
                             <SelectContent>
-                              {categories.map((categorie: HostCategory) => (
-                                <SelectItem
-                                  key={categorie._id}
-                                  value={String(categorie._id)}
-                                >
-                                  {categorie.name}
+                              {categories.map((c) => (
+                                <SelectItem key={c._id} value={String(c._id)}>
+                                  {c.name}
                                 </SelectItem>
                               ))}
                             </SelectContent>
                           </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <motion.div
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ delay: 0.2 }}
-                    >
-                      <FormField
-                        control={form.control}
-                        name='name'
-                        render={({ field }) => (
-                          <FormItem>
-
-                            <FormLabel className='text-white/90 font-medium'>
-                              {t('hostSignup.companyName', 'Company Name')}
-                            </FormLabel>
-                            <FormControl>
-                              <div className='relative'>
-                                <Input
-                                  placeholder={
-                                    form.watch('hostCategory') === 'company'
-                                      ? t('hostSignup.companyPlaceholder', 'Modern Tech Inc.')
-                                      : t('hostSignup.facultyPlaceholder', 'Engineering Faculty')
-                                  }
-                                  {...field}
-
-                                  className='ps-10 h-12 rounded-xl bg-white/10 border-white/20 text-white placeholder-white/60 focus-visible:ring-4 focus-visible:ring-white/30'
-                                />
-                                <Building2 className='absolute start-3 top-3.5 h-5 w-5 text-gray-200' />
-                              </div>
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
                         )}
-                      />
-                    </motion.div>
-                  </motion.div>
-
-                  <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.2 }}
-                    className='grid md:grid-cols-2 gap-6'
-                  >
-
-                    {(['email', 'password'] as const).map(
-                      (fieldName, index) => (
-                        <motion.div
-                          key={index}
-                          initial={{ opacity: 0, y: 20 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ delay: 0.2 + index * 0.1 }}
-                        >
-                          <FormField
-                            control={form.control}
-                            name={fieldName}
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel className='text-white/90 font-medium'>
-                                  {fieldName === 'email'
-                                    ? t('auth.email', 'Email')
-                                    : t('auth.password', 'Password')}
-                                </FormLabel>
-                                <FormControl>
-                                  <div className='relative'>
-                                    <Input
-                                      placeholder={
-                                        fieldName === 'email'
-                                          ? t('hostSignup.enterYourEmail', 'Enter your email')
-                                          : t('hostSignup.enterYourPassword', 'Enter your password')
-                                      }
-                                      {...field}
-                                      className='ps-10 h-12 rounded-xl bg-white/10 border-white/20 text-white placeholder-white/60 focus-visible:ring-4 focus-visible:ring-white/30'
-                                    />
-                                    {fieldName === 'email' ? (
-                                      <MailIcon className='absolute start-3 top-3.5 h-5 w-5 text-gray-200' />
-                                    ) : (
-                                      <Blocks className='absolute start-3 top-3.5 h-5 w-5 text-gray-200' />
-                                    )}
-                                  </div>
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                        </motion.div>
-                      )
+                        <FormMessage />
+                      </FormItem>
                     )}
-                  </motion.div>
-
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.2 }}
+                  />
+                  <FormField
+                    control={form.control}
+                    name='name'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('hostSignup.companyName', 'Company Name')}</FormLabel>
+                        <FormControl>
+                          <IconInput
+                            icon={Building2}
+                            autoComplete='organization'
+                            placeholder={t('hostSignup.facultyPlaceholder', 'Engineering Faculty')}
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                <FormField
+                  control={form.control}
+                  name='profileInfo'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('hostSignup.profileInfo', 'Profile Info')}</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          rows={4}
+                          maxLength={500}
+                          placeholder={t('ui.auth.profileInfoPlaceholder', 'Tell students who you are and what kind of events you organise.')}
+                          className='min-h-28 resize-none rounded-xl bg-background px-3.5 py-3 text-[15px] shadow-xs'
+                          {...field}
+                        />
+                      </FormControl>
+                      <div className='flex items-start justify-between gap-3'>
+                        <FormMessage />
+                        <FormDescription className='ms-auto text-xs tabular-nums'>
+                          {profileLen}/500
+                        </FormDescription>
+                      </div>
+                    </FormItem>
+                  )}
+                />
+                <Button type='button' onClick={next} className='h-11 w-full rounded-xl text-[15px] font-semibold'>
+                  {t('common.continue', 'Continue')}
+                  <ArrowRight className='rtl:rotate-180' />
+                </Button>
+              </motion.div>
+            ) : (
+              <motion.div
+                key='step-1'
+                initial={{ opacity: 0, x: 16 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -16 }}
+                transition={{ duration: 0.2 }}
+                className='space-y-5'
+              >
+                <FormField
+                  control={form.control}
+                  name='email'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('auth.email', 'Email')}</FormLabel>
+                      <FormControl>
+                        <IconInput
+                          icon={Mail}
+                          type='email'
+                          inputMode='email'
+                          autoComplete='email'
+                          autoFocus
+                          placeholder={t('hostSignup.enterYourEmail', 'Enter your email')}
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name='password'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('auth.password', 'Password')}</FormLabel>
+                      <FormControl>
+                        <PasswordInput
+                          icon={Lock}
+                          autoComplete='new-password'
+                          placeholder={t('hostSignup.enterYourPassword', 'Enter your password')}
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormDescription className='text-xs'>
+                        {t('newPassword.rules', 'At least 8 characters, including an uppercase letter, a number and a special character.')}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <div className='flex gap-2'>
+                  <Button
+                    type='button'
+                    variant='outline'
+                    onClick={() => setStep(0)}
+                    className='h-11 rounded-xl px-4'
                   >
-                    <FormField
-                      control={form.control}
-                      name='profileInfo'
-                      render={({ field }) => (
-                        <FormItem>
+                    <ArrowLeft className='rtl:rotate-180' />
+                    {t('common.back', 'Back')}
+                  </Button>
+                  <SubmitButton loading={form.formState.isSubmitting} className='flex-1'>
+                    {t('hostSignup.completeRegistration', 'Complete Registration')}
+                  </SubmitButton>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </form>
+      </Form>
 
-                          <FormLabel className='text-white/90 font-medium'>
-                            {t('hostSignup.profileInfo', 'Profile Info')}
-                          </FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder={t('hostSignup.enterInformation', 'Enter your Information ... ')}
-                              {...field}
-                              type='text'
-
-                              className='h-12 rounded-xl bg-white/10 border-white/20 text-white placeholder-white/60 focus-visible:ring-4 focus-visible:ring-white/30'
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </motion.div>
-
-                  <motion.div
-                    className='pt-4'
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    transition={{ delay: 0.7 }}
-                  >
-                    <Button
-                      type='submit'
-
-                      className='w-full h-14 text-lg font-medium bg-gradient-to-r from-purple-500 to-indigo-500 text-white rounded-xl'
-                      disabled={isSubmitting}
-                    >
-                      {isSubmitting ? (
-                        <>
-                          <CircleDashed className='h-5 w-5 me-2 animate-spin' />
-                        </>
-                      ) : (
-                        <>
-                          {t('hostSignup.completeRegistration', 'Complete Registration')}
-                          <ArrowRight className='rtl:-scale-x-100 h-5 w-5 ms-2' />
-                        </>
-                      )}
-                    </Button>
-                  </motion.div>
-
-                  <motion.div
-                    className='mt-8 border-t pt-6 text-center'
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.8 }}
-                  >
-
-                    <p className='text-sm text-white/80'>
-                      {t('hostSignup.byContinuing', 'By continuing, you agree to our')}{' '}
-                      <a
-                        href='#'
-                        className='text-white hover:underline font-medium'
-                      >
-                        {t('hostSignup.termsOfService', 'Terms of Service')}
-                      </a>{' '}
-                      {t('hostSignup.and', 'and')}{' '}
-                      <a
-                        href='#'
-
-                        className='text-white hover:underline font-medium'
-                      >
-                        {t('hostSignup.privacyPolicy', 'Privacy Policy')}
-                      </a>
-                    </p>
-                  </motion.div>
-                </form>
-              </Form>
-            </div>
-          </div>
-        </AnimatePresence>
-      </motion.div>
-    </div>
+      <p className='mt-6 text-center text-sm text-muted-foreground'>
+        {t('signup.alreadyHaveAccount', 'Already have an account?')}{' '}
+        <Link href='/auth/login' className='font-semibold text-primary underline-offset-4 hover:underline'>
+          {t('signup.signInHere', 'Sign in here')}
+        </Link>
+      </p>
+    </>
   );
 };
 

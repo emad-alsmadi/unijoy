@@ -1,239 +1,141 @@
-﻿
-'use client';
+﻿'use client';
+
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { ArrowUpLeft, Facebook, Instagram, MapPin, Twitter } from 'lucide-react';
 import { useI18n } from '@/context/I18nContext';
-import {
-  Facebook,
-  Instagram,
-  Twitter,
-  Mail,
-  MapPin,
-  Calendar,
-  Ticket,
-  ClipboardList,
-  Monitor,
-  Info,
-  Settings,
-} from 'lucide-react';
+import Logo from '@/components/brand/Logo';
+import { Button } from '@/components/ui/button';
+
+const MAPS_URL = 'https://maps.google.com/?q=Damascus,Syria';
+
+const SOCIAL = [
+  { href: 'https://twitter.com', label: 'X / Twitter', icon: Twitter },
+  { href: 'https://facebook.com', label: 'Facebook', icon: Facebook },
+  { href: 'https://instagram.com', label: 'Instagram', icon: Instagram },
+];
+
 const Footer = () => {
   const { t } = useI18n();
+
+  const columns = [
+    {
+      title: t('ui.footer.explore', 'Explore'),
+      links: [
+        { href: '/events', label: t('ui.nav.events', 'Events') },
+        { href: '/categories', label: t('links.categories', 'Categories') },
+        { href: '/halls', label: t('links.halls', 'Halls') },
+      ],
+    },
+    {
+      title: t('ui.footer.platform', 'UniJoy'),
+      links: [
+        { href: '/about', label: t('links.about', 'About') },
+        { href: '/contact', label: t('links.contact', 'Contact') },
+        { href: '/auth/signup/host', label: t('ui.footer.becomeHost', 'Become a host') },
+      ],
+    },
+    {
+      title: t('ui.footer.account', 'Account'),
+      links: [
+        { href: '/auth/login', label: t('common.login', 'Log in') },
+        { href: '/auth/signup/user', label: t('ui.signUp', 'Sign up') },
+        { href: '/profile', label: t('common.profile', 'Profile') },
+      ],
+    },
+  ];
+
   return (
-    <footer
-      className={`bg-purple-950 text-gray-100 py-10 px-4 sm:px-6 lg:px-8`}
-    >
-      <div className='max-w-7xl mx-auto'>
-        {/* الصف العلوي */}
-        <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12'>
-          {/* شعار ووصف */}
-          <div className='lg:col-span-2'>
-            <div>
-              <h1 className='text-3xl font-bold mb-4'>{t('footer.unilevents')}</h1>
-              <p className='text-gray-400 max-w-lg'>
-                {t('footer.description', 'EventsC is a global self-service ticketing platform for live experiences that allows anyone to create, share, find and attend events that fuel their passions and enrich their lives.')}
-              </p>
-            </div>
-            {/* قسم الخريطة */}
-            <div className='mt-10 mb-6'>
-              <h3 className='flex items-center text-xl font-bold mb-4 text-amber-400'>
-                <MapPin className='me-2' />{t('footer.location')}
-              </h3>
+    <footer className='relative mt-auto overflow-hidden border-t border-border bg-card'>
+      {/* Soft brand glow along the top edge */}
+      <div
+        aria-hidden
+        className='pointer-events-none absolute inset-x-0 -top-24 mx-auto h-48 max-w-3xl rounded-full bg-primary/10 blur-3xl'
+      />
 
-              <div className='rounded-xl overflow-hidden shadow-2xl border-2 border-amber-500/20'>
-                <iframe
-                  src='https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d26792.22157071386!2d36.291583!3d33.510583!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1518e6dc413cc6a7%3A0x6b9f66ebd1e394f2!2sDamascus%2C%20Syria!5e0!3m2!1sen!2sus!4v1620000000000!5m2!1sen!2sus'
-                  width='100%'
-                  height='300'
-                  style={{ border: 0 }}
-                  allowFullScreen
-                  loading='lazy'
-                  referrerPolicy='no-referrer-when-downgrade'
-                  className='grayscale-[20%] hover:grayscale-0 transition-all duration-500'
-                  aria-label={t('footer.aria_label', 'Map of Damascus, Syria')}
-                />
-              </div>
-              <p className='mt-2 text-gray-400 text-sm text-center'>
-                {t('footer.capital')}
-              </p>
-            </div>
-
-          </div>
-
-          {/* قسم Plan Events */}
+      <div className='relative mx-auto max-w-7xl px-4 pt-14 pb-8 sm:px-6 lg:px-8'>
+        {/* Host CTA */}
+        <div className='mb-12 flex flex-col items-start justify-between gap-5 rounded-2xl bg-brand-gradient p-6 text-white shadow-lg sm:flex-row sm:items-center sm:p-8'>
           <div>
-
-            <h2 className='text-lg font-semibold mb-4 flex items-center'>
-              <Calendar className='w-5 h-5 me-2' />{t('footer.planEvents')}
+            <h2 className='text-xl font-bold sm:text-2xl'>
+              {t('ui.footer.ctaTitle', 'Hosting an event on campus?')}
             </h2>
-            <ul className='space-y-3'>
-              <li>
-                <Link
-                  href='#'
-                  className='text-gray-400 hover:text-white flex items-center transition'
-                >
-                  <Settings className='w-4 h-4 me-2' />
-                  {t('footer.createSetup')}
-                </Link>
-              </li>
-              <li>
-
-                <Link
-                  href='#'
-                  className='text-gray-400 hover:text-white flex items-center transition'
-                >
-                  <Ticket className='w-4 h-4 me-2' />
-                  {t('footer.sellTickets')}
-                </Link>
-              </li>
-              <li>
-
-                <Link
-                  href='#'
-                  className='text-gray-400 hover:text-white flex items-center transition'
-                >
-                  <ClipboardList className='w-4 h-4 me-2' />
-                  {t('footer.onlineRSVP')}
-                </Link>
-              </li>
-              <li>
-
-                <Link
-                  href='#'
-                  className='text-gray-400 hover:text-white flex items-center transition'
-                >
-                  <Monitor className='w-4 h-4 me-2' />
-                  {t('footer.onlineEvents')}
-                </Link>
-              </li>
-            </ul>
-            {/* SocialMedia icons */}
-            <div className='mt-8 flex space-x-4'>
-              <Link
-                href='https://twitter.com'
-                target='_blank'
-                rel='noopener noreferrer'
-              >
-                <Twitter />
-              </Link>
-              <Link
-                href='https://facebook.com'
-                target='_blank'
-                rel='noopener noreferrer'
-              >
-                <Facebook />
-              </Link>
-              <Link
-                href='https://instagram.com'
-                target='_blank'
-                rel='noopener noreferrer'
-              >
-                <Instagram />
-              </Link>
-            </div>
+            <p className='mt-1 text-sm text-white/80 sm:text-base'>
+              {t('ui.footer.ctaText', 'Publish it on UniJoy, sell tickets and check guests in with QR codes.')}
+            </p>
           </div>
-
-          {/* قسم Eventick */}
-          <div>
-            <div>
-
-              <h2 className='text-lg font-semibold mb-4 flex items-center'>
-                <Info className='w-5 h-5 me-2' />{t('footer.eventick')}
-              </h2>
-              <ul className='space-y-3'>
-                <li>
-                  <Link
-                    href='#'
-                    className='text-gray-400 hover:text-white transition'
-                  >
-                    {t('footer.aboutUs')}
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href='#'
-                    className='text-gray-400 hover:text-white transition'
-                  >
-                    {t('footer.press')}
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href='#'
-                    className='text-gray-400 hover:text-white transition'
-                  >
-                    {t('footer.contactUs')}
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href='#'
-                    className='text-gray-400 hover:text-white transition'
-                  >
-                    {t('footer.helpCenter')}
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href='#'
-                    className='text-gray-400 hover:text-white transition'
-                  >
-                    {t('footer.howItWorks')}
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href='#'
-                    className='text-gray-400 hover:text-white transition'
-                  >
-                    {t('footer.privacy')}
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href='#'
-                    className='text-gray-400 hover:text-white transition'
-                  >
-                    {t('footer.terms')}
-                  </Link>
-                </li>
-              </ul>
-            </div>
-            {/* قسم Stay In The Loop */}
-            <div className='lg:col-start-4 mt-12'>
-              <h2 className='text-lg font-semibold mb-4 flex items-center'>
-                <Mail className='w-5 h-5 me-2' />{t('footer.stayInTheLoop')}
-              </h2>
-              <p className='text-gray-400 mb-4'>
-                {t('footer.joinMailingList', 'Join our mailing list to stay in the loop with our newest events and concerts.')}
-              </p>
-              <form className='flex'>
-                <input
-                  type='email'
-                  placeholder={t('footer.emailPlaceholder')}
-                  className='bg-gray-800 text-white px-4 py-2 rounded-s-md focus:outline-none focus:ring-2 focus:ring-primary w-full'
-                  required
-                />
-                <button
-                  type='submit'
-                  className='bg-primary hover:bg-primary/90 px-4 py-2 rounded-e-md transition'
-                >
-                  {t('footer.subscribe')}
-                </button>
-              </form>
-            </div>
-          </div>
+          <Button
+            asChild
+            size='lg'
+            className='h-11 shrink-0 rounded-full bg-white px-6 text-primary hover:bg-white/90'
+          >
+            <Link href='/auth/signup/host'>
+              {t('ui.footer.becomeHost', 'Become a host')}
+              <ArrowUpLeft className='ltr:-scale-x-100' />
+            </Link>
+          </Button>
         </div>
-        {/* حقوق النشر */}
-        <div className='border-t border-gray-800 pt-6 text-center text-gray-400'>
+
+        <div className='grid gap-10 lg:grid-cols-[1.4fr_repeat(3,1fr)]'>
+          <div className='max-w-sm'>
+            <Logo />
+            <p className='mt-4 text-sm leading-relaxed text-muted-foreground'>
+              {t('ui.footer.about', 'UniJoy is the events platform for university life: discover, book and host campus events in one place.')}
+            </p>
+            <a
+              href={MAPS_URL}
+              target='_blank'
+              rel='noopener noreferrer'
+              className='mt-4 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-primary'
+            >
+              <MapPin className='size-4 text-primary' />
+              {t('footer.location')}
+            </a>
+            <div className='mt-5 flex gap-2'>
+              {SOCIAL.map((s) => (
+                <a
+                  key={s.href}
+                  href={s.href}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  aria-label={s.label}
+                  className='inline-flex size-9 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary'
+                >
+                  <s.icon className='size-4' />
+                </a>
+              ))}
+            </div>
+          </div>
+
+          {columns.map((col) => (
+            <nav key={col.title} aria-label={col.title}>
+              <h3 className='text-sm font-semibold text-foreground'>{col.title}</h3>
+              <ul className='mt-4 space-y-2.5'>
+                {col.links.map((l) => (
+                  <li key={l.href}>
+                    <Link
+                      href={l.href}
+                      className='text-sm text-muted-foreground transition-colors hover:text-primary'
+                    >
+                      {l.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
+        </div>
+
+        <div className='mt-12 flex flex-col items-center justify-between gap-3 border-t border-border pt-6 text-sm text-muted-foreground sm:flex-row'>
           <p>
-            {t('footer.copyright', 'Copyright © {year} Uni Events', {
+            {t('ui.footer.copyright', '© {year} UniJoy. All rights reserved.', {
               year: new Date().getFullYear(),
             })}
           </p>
+          <p>{t('ui.footer.madeFor', 'Made for students, by students.')}</p>
         </div>
       </div>
     </footer>
   );
-
 };
+
 export default Footer;

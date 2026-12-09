@@ -1,45 +1,35 @@
 'use client';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { CheckCircle } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/context/I18nContext';
 
 export default function HostThankYouPage() {
   const { t } = useI18n();
   return (
-    <motion.div
-      className='min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-purple-600 to-blue-500 px-4 text-white text-center'
-      initial={{ opacity: 0, y: 30 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6 }}
-    >
-      <motion.div
-        className='bg-white/10 backdrop-blur-md p-10 rounded-xl shadow-lg max-w-xl'
-        initial={{ scale: 0.9 }}
-        animate={{ scale: 1 }}
-        transition={{ duration: 0.4, delay: 0.3 }}
+    <div className='text-center'>
+      <motion.span
+        initial={{ scale: 0.6, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 260, damping: 18 }}
+        className='relative mx-auto mb-6 flex size-20 items-center justify-center rounded-full bg-success/10 text-success'
       >
-        <CheckCircle
-          size={64}
-          className='mx-auto mb-4 text-green-300'
-        />
-        <h1 className='text-3xl font-bold mb-4 text-white'>
-          {t('thankYou.title', 'Thanks for Signing Up!')}
-        </h1>
-        <p className='text-white/90 text-lg mb-6'>
-          {t(
-            'thankYou.description',
-            'Your host account registration was received successfully. Please wait for the admin to review and approve your request.',
-          )}
-        </p>
-
-        <Link href='/'>
-          <Button className='bg-card text-primary hover:bg-muted transition font-semibold'>
-            {t('thankYou.backToHome', 'Back to Home')}
-          </Button>
-        </Link>
-      </motion.div>
-    </motion.div>
+        <span className='absolute inset-0 animate-ping rounded-full bg-success/10 [animation-iteration-count:2]' />
+        <CheckCircle2 className='size-10' />
+      </motion.span>
+      <h1 className='text-2xl font-bold tracking-tight sm:text-3xl'>
+        {t('thankYou.title', 'Thanks for Signing Up!')}
+      </h1>
+      <p className='mx-auto mt-3 max-w-sm text-muted-foreground'>
+        {t(
+          'thankYou.description',
+          'Your host account registration was received successfully. Please wait for the admin to review and approve your request.',
+        )}
+      </p>
+      <Button asChild className='mt-8 h-11 rounded-xl px-8'>
+        <Link href='/'>{t('thankYou.backToHome', 'Back to Home')}</Link>
+      </Button>
+    </div>
   );
 }

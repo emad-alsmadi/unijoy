@@ -53,6 +53,12 @@ const userSchema = new Schema(
     tokenVersion: { type: Number, default: 0 },
     // Set when a profile picture exists (stored in the Avatar collection); used as a cache key.
     avatarUpdatedAt: { type: Date, default: null },
+    // Email verification. New sign-ups start with `false`; accounts created before
+    // this existed have no value and are treated as verified (see isEmailVerified).
+    emailVerified: { type: Boolean },
+    emailVerificationToken: String, // sha256 of the emailed token
+    emailVerificationExpires: Date,
+    emailVerificationSentAt: Date, // resend cooldown
   },
   { timestamps: true }
 );

@@ -262,7 +262,32 @@ const accountDeleted = safe(async ({ name, email }) => {
   await sendMail({ to: email, subject: 'UniJoy: your account was deleted', html, text });
 });
 
+/** "Confirm your email" with the one-time verification link (valid 24 hours). */
+const emailVerification = safe(async ({ name, email }, link) => {
+  const { html, text } = render({
+    ar: {
+      title: 'أكّد بريدك الإلكتروني',
+      lines: [
+        `مرحباً ${escapeHtml(name)}، شكراً لتسجيلك في UniJoy.`,
+        'اضغط على الزر لتأكيد بريدك الإلكتروني. الرابط صالح لمدة 24 ساعة.',
+        'إن لم تنشئ حساباً، تجاهل هذه الرسالة.',
+      ],
+    },
+    en: {
+      title: 'Confirm your email address',
+      lines: [
+        `Hi ${escapeHtml(name)}, thanks for signing up to UniJoy.`,
+        'Use the button to confirm your email address. The link is valid for 24 hours.',
+        'If you did not create an account, ignore this email.',
+      ],
+    },
+    cta: { href: link, ar: 'تأكيد البريد الإلكتروني', en: 'Confirm email' },
+  });
+  await sendMail({ to: email, subject: 'UniJoy: confirm your email address', html, text });
+});
+
 module.exports = {
+  emailVerification,
   hostStatusChanged,
   eventStatusChanged,
   registrationConfirmed,

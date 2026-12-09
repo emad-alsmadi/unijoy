@@ -1,23 +1,48 @@
-"use client";
-import { Moon, Sun } from "lucide-react";
-import { useTheme } from "@/context/ThemeContext";
-import { useTranslation } from '@/context/I18nContext';
+'use client';
+import { Moon, Sun } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useTheme } from '@/context/ThemeContext';
+import { useI18n } from '@/context/I18nContext';
+import { cn } from '@/lib/utils';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
-export default function ThemeToggle() {
+type Props = { className?: string };
+
+export default function ThemeToggle({ className }: Props) {
   const { theme, toggle } = useTheme();
-  const { t } = useTranslation();
-  const isDark = theme === "dark";
+  const { t } = useI18n();
+  const isDark = theme === 'dark';
+  const label = t(`theme.${isDark ? 'lightMode' : 'darkMode'}`);
+
   return (
-    <button
-      onClick={toggle}
-      aria-label={t(`theme.${isDark ? 'lightMode' : 'darkMode'}`)}
-      className="inline-flex items-center justify-center h-9 w-9 rounded-full border border-border bg-card/80 dark:bg-black/40 backdrop-blur hover:bg-card dark:hover:bg-black/60 transition-colors shadow-sm"
-    >
-      {isDark ? (
-        <Sun className="h-4 w-4 text-yellow-400" />
-      ) : (
-        <Moon className="h-4 w-4 text-primary" />
-      )}
-    </button>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type='button'
+          onClick={toggle}
+          aria-label={label}
+          className={cn(
+            'relative inline-flex size-9 items-center justify-center overflow-hidden rounded-full',
+            'text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground',
+            'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+            className,
+          )}
+        >
+          <AnimatePresence mode='wait' initial={false}>
+            <motion.span
+              key={isDark ? 'sun' : 'moon'}
+              initial={{ y: -14, opacity: 0, rotate: -45 }}
+              animate={{ y: 0, opacity: 1, rotate: 0 }}
+              exit={{ y: 14, opacity: 0, rotate: 45 }}
+              transition={{ duration: 0.2 }}
+              className='inline-flex'
+            >
+              {isDark ? <Sun className='size-[18px]' /> : <Moon className='size-[18px]' />}
+            </motion.span>
+          </AnimatePresence>
+        </button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }
