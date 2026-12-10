@@ -1,194 +1,208 @@
-"use client";
-import Image from "next/image";
-import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
+'use client';
+import Image from 'next/image';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowLeft, CalendarPlus, QrCode, Sparkles, Ticket, Users } from 'lucide-react';
+import bgHome from '@/public/bg-home.png';
+import slide0 from '@/public/bg-0.png';
+import slide1 from '@/public/bg-10.png';
+import slide2 from '@/public/bg-9.png';
+import { useAuth } from '@/context/AuthContext';
+import { useI18n } from '@/context/I18nContext';
+import { Button } from '@/components/ui/button';
+import { SearchCommand } from '@/components/shared/SearchCommand';
+import { ALL_NAV } from '@/components/layout/site-header/nav';
 
-import dynamic from "next/dynamic";
-const SearchFilter = dynamic(() => import("@/components/ui/SearchFilter"), {
-  loading: () => <div className="w-full h-14" />,
-});
-const Slider = dynamic(() => import("../home/Slider"), {
-  ssr: false,
-  loading: () => <div className="h-[400px]" />,
-});
-import { Stars, MoveRight, Ticket, GraduationCap, Users, Calendar, Sparkles } from "lucide-react";
-import ImgSrc from "@/public/bg-home.png";
-import { useAuth } from "@/context/AuthContext";
-import { useI18n } from "@/context/I18nContext";
+const SLIDES = [slide0, slide1, slide2];
 
-export const HeroSection =()=> {
-    const { userRole } = useAuth();
-    const { t } = useI18n();
-    return (
-        <section className="relative h-auto min-h-screen md:h-[80vh] overflow-hidden">
-            {/* Animated Background Elements */}
-            <div className="absolute inset-0">
-                <motion.div
-                    animate={{
-                        rotate: [0, 360],
-                        scale: [1, 1.2, 1],
-                    }}
-                    transition={{
-                        duration: 20,
-                        repeat: Infinity,
-                        ease: "linear",
-                    }}
-                    className="absolute -start-[10%] -top-[10%] w-[40%] h-[40%] rounded-full bg-gradient-to-r from-purple-600/30 to-blue-600/30 blur-xl"
-                />
+/** Cross-fading photo card on the visual side of the hero. */
+function HeroGallery() {
+  const { t } = useI18n();
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setI((n) => (n + 1) % SLIDES.length), 4500);
+    return () => clearInterval(id);
+  }, []);
 
-                <motion.div
-                    animate={{
-                        rotate: [360, 0],
-                        scale: [1, 1.3, 1],
-                    }}
-                    transition={{
-                        duration: 25,
-                        repeat: Infinity,
-                        ease: "linear",
-                    }}
-                    className="absolute -end-[15%] -bottom-[15%] w-[50%] h-[50%] rounded-full bg-gradient-to-r from-purple-600/30 to-pink-600/30 blur-xl"
-                />
+  return (
+    <div className='relative mx-auto w-full max-w-xl'>
+      <div className='relative aspect-[4/3] overflow-hidden rounded-3xl border border-white/20 bg-white/5 shadow-2xl shadow-black/30 ring-1 ring-white/10'>
+        <AnimatePresence initial={false}>
+          <motion.div
+            key={i}
+            initial={{ opacity: 0, scale: 1.04 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
+            className='absolute inset-0'
+          >
+            <Image
+              src={SLIDES[i]}
+              alt={t('common.slideN', 'Slide {n}', { n: i + 1 })}
+              fill
+              sizes='(min-width: 1024px) 40vw, 90vw'
+              className='object-cover'
+              priority={i === 0}
+            />
+          </motion.div>
+        </AnimatePresence>
+        <div className='absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/50 to-transparent' />
+        <div className='absolute bottom-4 start-1/2 flex -translate-x-1/2 gap-1.5 rtl:translate-x-1/2'>
+          {SLIDES.map((_, n) => (
+            <button
+              key={n}
+              type='button'
+              onClick={() => setI(n)}
+              aria-label={t('common.slideN', 'Slide {n}', { n: n + 1 })}
+              aria-current={n === i}
+              className={`h-1.5 rounded-full transition-all ${n === i ? 'w-6 bg-white' : 'w-1.5 bg-white/50 hover:bg-white/80'}`}
+            />
+          ))}
+        </div>
+      </div>
 
-            </div>
-
-            {/* Background Image with Gradient Overlay */}
-            <div className="absolute inset-0 z-0">
-                <Image
-                    src={ImgSrc}
-                    alt={t('hero.alt', 'Concert Background')}
-                    fill
-                    className="object-cover"
-                    priority
-                />
-
-                <div className="absolute inset-0 bg-gradient-to-br from-purple-900/70 via-indigo-900/50 to-blue-900/40" />
-                {/* Subtle animated blobs */}
-                <motion.div
-                    initial={{ opacity: 0.3, scale: 0.9 }}
-                    animate={{ opacity: 0.5, scale: 1 }}
-                    transition={{ duration: 6, repeat: Infinity, repeatType: "mirror" }}
-                    className="absolute start-1/3 top-10 w-64 h-64 rounded-full bg-primary/20 blur-3xl"
-                />
-                <motion.div
-                    initial={{ opacity: 0.2, scale: 1 }}
-                    animate={{ opacity: 0.4, scale: 1.1 }}
-                    transition={{ duration: 8, repeat: Infinity, repeatType: "mirror" }}
-                    className="absolute end-10 bottom-10 w-72 h-72 rounded-full bg-primary/20 blur-3xl"
-                />
-            </div>
-
-            {/* Main Content Container */}
-            <div className="relative z-10 container mx-auto px-4 h-full flex flex-col md:flex-row items-center pt-24 md:pt-0 pb-32 md:pb-0">
-                {/* Text Content - Left Side */}
-                <AnimatePresence>
-                    <motion.div
-                        initial={{ opacity: 0, x: -50 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ duration: 0.8 }}
-                        className="w-full md:w-1/2 lg:w-2/3 xl:w-1/2 py-12 md:py-24"
-                    >
-                        <div className="space-y-4 md:space-y-6">
-                            <motion.div
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                transition={{ delay: 0.3 }}
-                                className="flex items-center gap-2 text-blue-200"
-                            >
-                                <Stars className="h-5 w-5 md:h-6 md:w-6" />
-                                <span className="text-xs md:text-sm font-semibold tracking-wide">
-                                    {t('hero.premium', 'PREMIUM EVENT EXPERIENCE')}
-                                </span>
-                            </motion.div>
-
-                            <motion.h1
-                                initial={{ y: 20, opacity: 0 }}
-                                animate={{ y: 0, opacity: 1 }}
-                                transition={{ delay: 0.5 }}
-
-                                className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold text-white leading-[1.1] tracking-tight"
-                            >
-                                {t('hero.title', 'Create Unforgettable')}
-                                <span className="bg-gradient-to-r from-purple-300 via-indigo-300 to-blue-300 bg-clip-text text-transparent">
-                                    {" "}{t('hero.universityEvents', 'University Events')}
-                                </span>
-                            </motion.h1>
-
-                            <motion.p
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                transition={{ delay: 0.7 }}
-
-                                className="text-base sm:text-lg md:text-xl text-indigo-100/90 max-w-2xl"
-                            >
-                                {t('hero.description', 'Discover, host, and celebrate campus life. From concerts and hackathons to cultural nights — UniJoy brings your university together.')}
-                            </motion.p>
-
-                            {/* CTA Buttons */}
-                            <motion.div
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                transition={{ delay: 0.9 }}
-                                className="flex flex-col sm:flex-row gap-3 sm:gap-4 my-6 md:mt-8"
-                            >
-                                <Link
-                                    href="/events"
-
-                                    className="flex items-center justify-center px-2 py-3 sm:px-8 sm:py-4 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-600 rounded-full text-white transition-all duration-300 group text-sm sm:text-base shadow-lg shadow-purple-900/20"
-                                >
-                                    <Ticket className="h-4 w-4 sm:h-5 sm:w-5 me-2" />
-                                    {t('hero.explore', 'Explore Events')}
-                                    <MoveRight className="rtl:-scale-x-100 h-4 w-4 sm:h-5 sm:w-5 ms-2 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition-transform" />
-                                </Link>
-                                {userRole === "host" ?
-                                    <Link
-                                        href="/host/events/create"
-
-                                        className="flex items-center justify-center px-2 py-3 sm:px-8 sm:py-4 bg-white/10 hover:bg-white/15 border border-white/30 rounded-full text-white backdrop-blur-md transition-all duration-300 group text-sm sm:text-base"
-                                    >                                        
-                                        {t('hero.create', 'Create Event')}
-                                    </Link> :<></>}
-                            </motion.div>
-                        </div>
-                    </motion.div>
-                </AnimatePresence>
-
-                {/* Slider - Right Side (Hidden on mobile) */}
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 1.5 }}
-                    className="hidden md:block absolute end-0 -bottom-20 w-full md:w-1/2 lg:w-1/3 xl:w-1/2 border-transparent h-1/2 md:h-full z-0"
-                >
-                    <Slider />
-                </motion.div>
-            </div>
-
-            {/* Search Filter - Positioned differently on mobile vs desktop */}
-            <motion.div
-                initial={{ opacity: 0, y: 50 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 1.2 }}
-                className="absolute -bottom-5 lg:bottom-0 my-10  start-0 end-0 z-20 px-4"
-            >
-                <div className="container mx-auto">
-                    <SearchFilter className="w-full max-w-4xl mx-auto bg-card/90 backdrop-blur-sm shadow-xl rounded-full" />
-                </div>
-            </motion.div>
-
-
-            {/* Curved Bottom Divider */}
-            <div className="absolute bottom-0 start-0 end-0 z-[5] pointer-events-none">
-                <svg viewBox="0 0 1440 150" xmlns="http://www.w3.org/2000/svg" className="w-full h-[120px] md:h-[150px]">
-                    <path d="M0,96 C240,144 480,0 720,24 C960,48 1200,168 1440,120 L1440,180 L0,180 Z" fill="url(#grad)" opacity="0.9" />
-                    <defs>
-                        <linearGradient id="grad" x1="0" x2="1" y1="0" y2="1">
-                            <stop offset="0%" stopColor="#6d28d9" />
-                            <stop offset="50%" stopColor="#4f46e5" />
-                            <stop offset="100%" stopColor="#2563eb" />
-                        </linearGradient>
-                    </defs>
-                </svg>
-            </div>
-        </section>
-    );
+      {/* Floating feature chips (what the platform does — no invented numbers) */}
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.6 }}
+        className='absolute -start-4 top-8 hidden items-center gap-3 rounded-2xl border border-border bg-card/95 p-3 pe-4 shadow-lg backdrop-blur sm:flex'
+      >
+        <span className='flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary'>
+          <QrCode className='size-5' />
+        </span>
+        <span className='text-sm font-semibold text-foreground'>{t('ui.home.chipQr', 'QR tickets')}</span>
+      </motion.div>
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.8 }}
+        className='absolute -end-4 bottom-10 hidden items-center gap-3 rounded-2xl border border-border bg-card/95 p-3 pe-4 shadow-lg backdrop-blur sm:flex'
+      >
+        <span className='flex size-10 items-center justify-center rounded-xl bg-success/10 text-success'>
+          <Users className='size-5' />
+        </span>
+        <span className='text-sm font-semibold text-foreground'>{t('ui.home.chipWaitlist', 'Smart waitlist')}</span>
+      </motion.div>
+    </div>
+  );
 }
+
+export const HeroSection = () => {
+  const { userRole } = useAuth();
+  const { t } = useI18n();
+  const quickLinks = ALL_NAV.map((n) => ({ href: n.href, label: t(n.key, n.fallback), icon: n.icon }));
+
+  return (
+    <section className='relative isolate overflow-hidden'>
+      {/* Background: photo + brand gradient + dotted grid */}
+      <Image
+        src={bgHome}
+        alt=''
+        fill
+        priority
+        sizes='100vw'
+        className='-z-20 object-cover'
+      />
+      <div aria-hidden className='absolute inset-0 -z-10 bg-brand-gradient opacity-[0.9]' />
+      <div aria-hidden className='bg-grid absolute inset-0 -z-10 text-white opacity-[0.15]' />
+      <div aria-hidden className='absolute -top-40 start-1/4 -z-10 size-[32rem] rounded-full bg-white/10 blur-3xl' />
+
+      <div className='mx-auto grid max-w-7xl items-center gap-12 px-4 pt-14 pb-20 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:px-8 lg:pt-20 lg:pb-28'>
+        <div className='text-white'>
+          <motion.span
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            className='inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-semibold tracking-wide backdrop-blur sm:text-sm'
+          >
+            <Sparkles className='size-4' />
+            {t('hero.premium', 'PREMIUM EVENT EXPERIENCE')}
+          </motion.span>
+
+          <motion.h1
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.08, duration: 0.5 }}
+            className='mt-6 text-4xl leading-[1.15] font-extrabold tracking-tight sm:text-5xl lg:text-6xl'
+          >
+            {t('hero.title', 'Create Unforgettable')}{' '}
+            <span className='bg-gradient-to-r from-white via-violet-100 to-sky-200 bg-clip-text text-transparent'>
+              {t('hero.universityEvents', 'University Events')}
+            </span>
+          </motion.h1>
+
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.18 }}
+            className='mt-5 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg'
+          >
+            {t(
+              'hero.description',
+              'Discover, host, and celebrate campus life. From concerts and hackathons to cultural nights — UniJoy brings your university together.',
+            )}
+          </motion.p>
+
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.28 }}
+            className='mt-8 max-w-xl'
+          >
+            <SearchCommand links={quickLinks} hero hotkey={false} />
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.38 }}
+            className='mt-6 flex flex-wrap items-center gap-3'
+          >
+            <Button asChild size='lg' className='h-12 rounded-full bg-white px-6 text-primary shadow-lg hover:bg-white/90'>
+              <Link href='/events'>
+                <Ticket />
+                {t('hero.explore', 'Explore Events')}
+                <ArrowLeft className='ltr:rotate-180' />
+              </Link>
+            </Button>
+            {userRole === 'host' ? (
+              <Button
+                asChild
+                size='lg'
+                variant='outline'
+                className='h-12 rounded-full border-white/30 bg-white/10 px-6 text-white backdrop-blur hover:bg-white/20 hover:text-white'
+              >
+                <Link href='/create'>
+                  <CalendarPlus />
+                  {t('hero.create', 'Create Event')}
+                </Link>
+              </Button>
+            ) : !userRole ? (
+              <Button
+                asChild
+                size='lg'
+                variant='outline'
+                className='h-12 rounded-full border-white/30 bg-white/10 px-6 text-white backdrop-blur hover:bg-white/20 hover:text-white'
+              >
+                <Link href='/auth/signup/host'>{t('ui.footer.becomeHost', 'Become a host')}</Link>
+              </Button>
+            ) : null}
+          </motion.div>
+        </div>
+
+        <motion.div
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.2, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          className='hidden md:block'
+        >
+          <HeroGallery />
+        </motion.div>
+      </div>
+
+      {/* Soft fade into the page background */}
+      <div aria-hidden className='absolute inset-x-0 bottom-0 h-16 bg-gradient-to-b from-transparent to-background' />
+    </section>
+  );
+};

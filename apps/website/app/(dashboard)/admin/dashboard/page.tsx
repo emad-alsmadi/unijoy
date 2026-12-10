@@ -18,6 +18,10 @@ import {
 import { useI18n } from '@/context/I18nContext';
 import { useFormat } from '@/hooks/useFormat';
 import { useAdminStats } from '@/features/admin/hooks';
+import { LayoutDashboard } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { StatCardsSkeleton } from '@/components/skeletons';
 
 type Tone = 'neutral' | 'attention';
 
@@ -44,25 +48,21 @@ function Metric({
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay }}
-      className={`h-full rounded-2xl border p-5 shadow-sm transition-shadow ${
-        href ? 'hover:shadow-md' : ''
-      } ${attention ? 'border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/15' : 'border-primary/15 bg-card'}`}
+      className={`relative h-full overflow-hidden rounded-2xl border bg-card p-5 shadow-xs transition-[box-shadow,transform] ${
+        href ? 'hover:-translate-y-0.5 hover:shadow-md' : ''
+      } ${attention ? 'border-warning/40' : 'border-border'}`}
     >
+      {/* Accent bar on the start edge for items that need attention */}
+      {attention && <span aria-hidden className='absolute inset-y-0 start-0 w-1 bg-warning' />}
       <div className='flex items-start justify-between gap-3'>
         <div className='min-w-0'>
           <p className='text-sm text-muted-foreground'>{label}</p>
-          <p
-            className={`mt-1 text-3xl font-extrabold tracking-tight tabular-nums ${
-              attention ? 'text-amber-700 dark:text-amber-300' : 'text-primary'
-            }`}
-          >
-            {value}
-          </p>
+          <p className='mt-1 text-3xl font-bold tracking-tight text-foreground tabular-nums'>{value}</p>
           {hint && <p className='mt-1 text-xs text-muted-foreground'>{hint}</p>}
         </div>
         <div
           className={`shrink-0 rounded-xl p-3 ${
-            attention ? 'bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-primary/10 text-primary'
+            attention ? 'bg-warning/15 text-warning-foreground dark:text-warning' : 'bg-primary/10 text-primary'
           }`}
         >
           <Icon className='h-6 w-6' aria-hidden />
@@ -91,35 +91,22 @@ export default function AdminDashboardPage() {
   const date = (d: string) => fmt.date(d);
 
   return (
-    <main className='min-h-screen bg-muted/60 py-8'>
-      <div className='mx-auto max-w-7xl px-4 sm:px-8'>
-        <header className='mb-6'>
-          <h1 className='text-2xl font-bold text-primary md:text-3xl'>
-            {t('adminDashboard.title', 'Dashboard')}
-          </h1>
-          <p className='mt-1 text-muted-foreground'>
-            {t('adminDashboard.subtitle', 'Platform overview and items waiting for your review')}
-          </p>
-        </header>
+    <div className='mx-auto max-w-7xl'>
+      <div>
+        <PageHeader
+          icon={LayoutDashboard}
+          title={t('adminDashboard.title', 'Dashboard')}
+          description={t('adminDashboard.subtitle', 'Platform overview and items waiting for your review')}
+        />
 
-        {isLoading && (
-          <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4' aria-busy='true'>
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className='h-28 animate-pulse rounded-2xl bg-card shadow-sm' />
-            ))}
-          </div>
-        )}
+        {isLoading && <StatCardsSkeleton count={8} />}
 
         {isError && (
-          <div className='rounded-2xl border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/15 p-5 text-red-700 dark:text-red-300'>
+          <div role='alert' className='rounded-2xl border border-destructive/25 bg-destructive/5 p-5 text-destructive'>
             <p>{(error as Error)?.message || t('adminDashboard.loadError', 'Could not load statistics.')}</p>
-            <button
-              type='button'
-              onClick={() => refetch()}
-              className='mt-3 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700'
-            >
+            <Button variant='destructive' size='sm' className='mt-3' onClick={() => refetch()}>
               {t('adminDashboard.retry', 'Try again')}
-            </button>
+            </Button>
           </div>
         )}
 
@@ -191,7 +178,7 @@ export default function AdminDashboardPage() {
             </section>
 
             <section className='mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2'>
-              <div className='rounded-2xl border border-primary/15 bg-card p-5 shadow-sm'>
+              <div className='rounded-2xl border border-border bg-card p-5 shadow-sm'>
                 <div className='mb-3 flex items-center justify-between'>
                   <h2 className='font-semibold text-primary'>
                     {t('adminDashboard.latestPendingEvents', 'Latest events awaiting review')}
@@ -229,7 +216,7 @@ export default function AdminDashboardPage() {
                 )}
               </div>
 
-              <div className='rounded-2xl border border-primary/15 bg-card p-5 shadow-sm'>
+              <div className='rounded-2xl border border-border bg-card p-5 shadow-sm'>
                 <div className='mb-3 flex items-center justify-between'>
                   <h2 className='font-semibold text-primary'>
                     {t('adminDashboard.latestPendingHosts', 'Latest host requests')}
@@ -265,6 +252,6 @@ export default function AdminDashboardPage() {
           </>
         )}
       </div>
-    </main>
+    </div>
   );
 }

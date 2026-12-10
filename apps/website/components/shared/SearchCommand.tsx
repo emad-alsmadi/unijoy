@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Command as CommandPrimitive } from 'cmdk';
 import { CalendarDays, CornerDownLeft, Loader2, Search, type LucideIcon } from 'lucide-react';
 import { useI18n } from '@/context/I18nContext';
-import { fetchEvents } from '@/lib/api/events';
+import { eventsListOptions } from '@/features/events/queries';
 import { cn } from '@/lib/utils';
 import {
   Dialog,
@@ -25,6 +25,10 @@ type Props = {
   searchEvents?: boolean;
   /** Render the trigger as a wide "search…" field instead of an icon button. */
   wide?: boolean;
+  /** Large search-field trigger for hero sections (implies wide). */
+  hero?: boolean;
+  /** Listen for Ctrl/⌘+K. Only one instance per page should, or several dialogs open at once. */
+  hotkey?: boolean;
   className?: string;
 };
 
@@ -32,7 +36,14 @@ function isMac() {
   return typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 }
 
-export function SearchCommand({ links, searchEvents = true, wide = false, className }: Props) {
+export function SearchCommand({
+  links,
+  searchEvents = true,
+  wide = false,
+  hero = false,
+  hotkey = true,
+  className,
+}: Props) {
   const { t } = useI18n();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -44,6 +55,7 @@ export function SearchCommand({ links, searchEvents = true, wide = false, classN
 
   // Ctrl/⌘ + K opens the palette from anywhere.
   useEffect(() => {
+    if (!hotkey) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
@@ -52,16 +64,16 @@ export function SearchCommand({ links, searchEvents = true, wide = false, classN
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [hotkey]);
 
   useEffect(() => {
     if (!open) setQuery('');
   }, [open]);
 
   const term = debounced.trim();
+  // Same query definition as the public events list (shared cache), but only while the palette is open.
   const { data, isFetching } = useQuery({
-    queryKey: ['command-search', term],
-    queryFn: () => fetchEvents({ role: 'public', search: term, eventsPerPage: 6 }),
+    ...eventsListOptions('public', { page: 1, perPage: 6, search: term }),
     enabled: searchEvents && open && term.length >= 2,
     staleTime: 60_000,
   });
@@ -83,7 +95,24 @@ export function SearchCommand({ links, searchEvents = true, wide = false, classN
 
   return (
     <>
-      {wide ? (
+      {hero ? (
+        <button
+          type='button'
+          onClick={() => setOpen(true)}
+          className={cn(
+            'group flex h-14 w-full items-center gap-3 rounded-2xl border border-white/20 bg-white/95 ps-5 pe-2 text-start text-base text-muted-foreground shadow-xl shadow-black/10 backdrop-blur',
+            'transition-[box-shadow,transform] hover:shadow-2xl dark:border-white/10 dark:bg-card/90',
+            'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/40',
+            className,
+          )}
+        >
+          <Search className='size-5 shrink-0 text-primary' />
+          <span className='flex-1 truncate'>{placeholder}</span>
+          <span className='inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors group-hover:bg-primary/90'>
+            {t('ui.search', 'Search')}
+          </span>
+        </button>
+      ) : wide ? (
         <button
           type='button'
           onClick={() => setOpen(true)}

@@ -2,25 +2,26 @@
 import { motion } from 'framer-motion';
 import Image from 'next/image';
 import Link from 'next/link';
+import { ReactNode, memo } from 'react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Download,
+  Edit3,
+  MapPin,
+  RefreshCw,
+  Tag,
+  Trash2,
+  User2,
+  XCircle,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { EventCategory } from '@/types';
-import {
-  Calendar1,
-  MapPin,
-  Tag,
-  User2,
-  Edit3,
-  Trash2,
-  Download,
-  ShieldCheck,
-  Workflow,
-} from 'lucide-react';
-import { ReactNode, memo } from 'react';
 import { ActionMenu } from './ActionMenu';
 import { apiAssetUrl } from '@/lib/assets';
-import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
 import { useFormat } from '@/hooks/useFormat';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 type EventCardProps = {
   event: EventCategory;
@@ -39,6 +40,47 @@ type EventCardProps = {
   onReject?: () => void;
 };
 
+const STATUS_TONE: Record<string, string> = {
+  approved: 'bg-success text-success-foreground',
+  pending: 'bg-warning text-warning-foreground',
+  rejected: 'bg-destructive text-white',
+  upcoming: 'bg-info text-info-foreground',
+  past: 'bg-muted text-muted-foreground',
+};
+
+/** Small round icon button with a tooltip, used over the card image. */
+function IconAction({
+  label,
+  onClick,
+  className,
+  children,
+}: {
+  label: string;
+  onClick?: () => void;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type='button'
+          onClick={onClick}
+          aria-label={label}
+          className={cn(
+            'inline-flex size-8 items-center justify-center rounded-full bg-card/95 shadow-sm ring-1 ring-border backdrop-blur transition-colors hover:bg-card',
+            'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+            className,
+          )}
+        >
+          {children}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 const EventCard = ({
   event,
   href,
@@ -56,191 +98,183 @@ const EventCard = ({
 }: EventCardProps) => {
   const src = apiAssetUrl(event?.image);
   const detailsHref = href || `/events/${event._id}`;
-  const {userRole} = useAuth();
   const { t } = useI18n();
   const fmt = useFormat();
 
+  const when = event.date || event.startDate;
+  const whenDate = when ? new Date(when) : null;
+  const validDate = whenDate && !Number.isNaN(whenDate.getTime()) ? whenDate : null;
+  // `host` is either an id (not useful to show) or a populated object with a name.
+  const hostName = typeof event.host === 'object' && event.host ? event.host.name : undefined;
+  const isManager = role === 'admin' || role === 'host';
+  const showActions = isManager || Boolean(onDownloadInvoice);
+  const priceLabel =
+    typeof event.price === 'number'
+      ? event.price === 0
+        ? t('events.freeLabel', 'FREE')
+        : `${event.price} UE`
+      : null;
+
   return (
     <motion.article
-      role='article'
       aria-labelledby={`event-${event._id}-title`}
       aria-label={ariaLabel || event.title}
-      initial={{ opacity: 0, y: 18 }}
+      initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
-      whileHover={{ y: -6, scale: 1.005 }}
-      whileTap={{ scale: 0.995 }}
-      transition={{ type: 'spring', stiffness: 260, damping: 22 }}
+      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
       className={cn(
-        'group relative overflow-hidden rounded-2xl bg-card/90 backdrop-blur-[1px] border border-primary/15 shadow-sm hover:shadow-xl transition-all',
-        className
+        'group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xs',
+        'transition-[box-shadow,transform,border-color] duration-300 hover:-translate-y-1 hover:border-primary/25 hover:shadow-lg',
+        className,
       )}
     >
-      {/* Role-based Controls */}
-      {(role === 'admin' || role === 'host' || onDownloadInvoice) && (
-        <motion.div
-          initial={{ opacity: 0, y: -6 }}
-          animate={{ opacity: 1, y: 0 }}
-          className='absolute z-20 top-2 end-2'
-        >
-          {actionsMode === 'menu' ? (
-            <ActionMenu
-              role={role || 'user'}
-              onApprove={onApprove}
-              onReject={onReject}
-              onStatusChange={onStatusChange}
-              onEdit={onEdit}
-              onDelete={onDelete}
-              onDownloadInvoice={onDownloadInvoice}
-            />
-          ) : (
-            <div className='flex items-center gap-1 sm:gap-2'>
-              {(role === 'admin' || role === 'host') && (
-                <>
-                  <button
-                    type='button'
-                    onClick={onApprove}
-                    aria-label={t('eventCard.approve', 'Approve')}
-                    className='inline-flex items-center justify-center rounded-full bg-card/90 hover:bg-card text-green-700 dark:text-green-300 ring-1 ring-inset ring-green-200 dark:ring-green-500/30 shadow px-2.5 py-1'
-                  >
-                    <ShieldCheck className='h-4 w-4' />
-                  </button>
-                  <button
-                    type='button'
-                    onClick={onReject}
-                    aria-label={t('eventCard.reject', 'Reject')}
-                    className='inline-flex items-center justify-center rounded-full bg-card/90 hover:bg-card text-red-600 dark:text-red-400 ring-1 ring-inset ring-red-200 dark:ring-red-500/30 shadow px-2.5 py-1'
-                  >
-                    <Workflow className='h-4 w-4 rotate-180' />
-                  </button>
-                  <button
-                    type='button'
-                    onClick={onStatusChange}
-                    aria-label={t('eventCard.changeStatus', 'Change status')}
-                    className='inline-flex items-center justify-center rounded-full bg-card/90 hover:bg-card text-primary ring-1 ring-inset ring-primary/25 shadow px-2.5 py-1'
-                  >
-                    <Workflow className='h-4 w-4' />
-                  </button>
-                  <button
-                    type='button'
-                    onClick={onEdit}
-                    aria-label={t('hostDashboard.edit', 'Edit')}
-                    className='inline-flex items-center justify-center rounded-full bg-card/90 hover:bg-card text-primary ring-1 ring-inset ring-primary/25 shadow px-2.5 py-1'
-                  >
-                      <Edit3 className='h-4 w-4' />
-                      <Link href={`/${userRole}/events/${event._id}/edit`}>
-                      </Link>
-                  </button>
-                  <button
-                    type='button'
-                    onClick={onDelete}
-                    aria-label={t('hostDashboard.delete', 'Delete')}
-                    className='inline-flex items-center justify-center rounded-full bg-card/90 hover:bg-card text-red-600 dark:text-red-400 ring-1 ring-inset ring-red-200 dark:ring-red-500/30 shadow px-2.5 py-1'
-                  >
-                    <Trash2 className='h-4 w-4' />
-                  </button>
-                </>
-              )}
-              <button
-                type='button'
-                onClick={onDownloadInvoice}
-                aria-label={t('eventCard.downloadInvoice', 'Download invoice')}
-                className='inline-flex items-center justify-center rounded-full bg-primary hover:bg-primary/90 text-primary-foreground shadow px-2.5 py-1'
-              >
-                <Download className='h-4 w-4' />
-              </button>
-            </div>
-          )}
-        </motion.div>
-      )}
       {/* Image */}
-      <div className='relative h-44 sm:h-52 w-full overflow-hidden'>
+      <div className='relative aspect-[16/10] w-full overflow-hidden bg-muted'>
         <Image
           src={src}
           alt={event.title || t('eventCard.eventImage', 'Event image')}
           fill
-          sizes='(max-width: 640px) 100vw, 33vw'
-          className='object-cover transition-transform duration-500 group-hover:scale-105'
-          priority={false}
+          sizes='(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw'
+          className='object-cover transition-transform duration-700 group-hover:scale-105'
         />
-        <div className='absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent' />
+        <div className='absolute inset-0 bg-gradient-to-t from-black/55 via-black/5 to-transparent' />
 
-        {/* Top badges */}
-        <div className='absolute top-2 start-2 flex items-center gap-2'>
-          {typeof event.price === 'number' ? (
-            <span className='rounded-md bg-primary/90 px-2 py-0.5 text-xs font-semibold text-white shadow'>
-              {event.price === 0 ? t('events.freeLabel', 'FREE') : `${event.price} UE`}
+        {/* Date block */}
+        {validDate && (
+          <div className='absolute start-3 top-3 flex w-14 flex-col items-center overflow-hidden rounded-xl bg-card/95 text-center shadow-sm ring-1 ring-black/5 backdrop-blur'>
+            <span className='w-full bg-primary py-0.5 text-[10px] font-semibold tracking-wide text-primary-foreground uppercase'>
+              {fmt.month(validDate)}
             </span>
-          ) : null}
-          {event.category?.name ? (
-            <span className='inline-flex items-center gap-1 rounded-md bg-card/90 px-2 py-0.5 text-xs font-medium text-primary ring-1 ring-inset ring-primary/25'>
-              <Tag className='h-3 w-3' /> {event.category.name}
+            <span className='py-1 text-xl leading-none font-bold text-foreground'>{validDate.getDate()}</span>
+          </div>
+        )}
+
+        {/* Actions */}
+        {showActions && (
+          <div className='absolute end-3 top-3 z-10'>
+            {actionsMode === 'menu' ? (
+              <ActionMenu
+                role={role || 'user'}
+                onApprove={onApprove}
+                onReject={onReject}
+                onStatusChange={onStatusChange}
+                onEdit={onEdit}
+                onDelete={onDelete}
+                onDownloadInvoice={onDownloadInvoice}
+              />
+            ) : (
+              <div className='flex items-center gap-1.5'>
+                {isManager && onApprove && (
+                  <IconAction label={t('eventCard.approve', 'Approve')} onClick={onApprove} className='text-success'>
+                    <CheckCircle2 className='size-4' />
+                  </IconAction>
+                )}
+                {isManager && onReject && (
+                  <IconAction label={t('eventCard.reject', 'Reject')} onClick={onReject} className='text-destructive'>
+                    <XCircle className='size-4' />
+                  </IconAction>
+                )}
+                {isManager && onStatusChange && (
+                  <IconAction label={t('eventCard.changeStatus', 'Change status')} onClick={onStatusChange} className='text-primary'>
+                    <RefreshCw className='size-4' />
+                  </IconAction>
+                )}
+                {isManager && onEdit && (
+                  <IconAction label={t('hostDashboard.edit', 'Edit')} onClick={onEdit} className='text-primary'>
+                    <Edit3 className='size-4' />
+                  </IconAction>
+                )}
+                {isManager && onDelete && (
+                  <IconAction label={t('hostDashboard.delete', 'Delete')} onClick={onDelete} className='text-destructive'>
+                    <Trash2 className='size-4' />
+                  </IconAction>
+                )}
+                {onDownloadInvoice && (
+                  <IconAction
+                    label={t('eventCard.downloadInvoice', 'Download invoice')}
+                    onClick={onDownloadInvoice}
+                    className='bg-primary text-primary-foreground ring-primary hover:bg-primary/90'
+                  >
+                    <Download className='size-4' />
+                  </IconAction>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Bottom badges over the image */}
+        <div className='absolute inset-x-3 bottom-3 flex flex-wrap items-center gap-1.5'>
+          {priceLabel && (
+            <span className='rounded-full bg-card/95 px-2.5 py-0.5 text-xs font-bold text-primary shadow-sm backdrop-blur'>
+              {priceLabel}
             </span>
-          ) : null}
-          {event.status ? (
+          )}
+          {event.status && (
             <span
               className={cn(
-                'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset shadow',
-                event.status === 'approved' &&
-                  'bg-green-600/90 text-white ring-green-300/60 dark:ring-green-500/30',
-                event.status === 'pending' &&
-                  'bg-amber-500/90 text-white ring-amber-300/60 dark:ring-amber-500/30',
-                event.status === 'rejected' &&
-                  'bg-red-600/90 text-white ring-red-300/60 dark:ring-red-500/30'
+                'rounded-full px-2.5 py-0.5 text-xs font-semibold shadow-sm',
+                STATUS_TONE[event.status] ?? 'bg-muted text-muted-foreground',
               )}
             >
-              {t(
-                `eventCard.status_${event.status}`,
-                String(event.status).toUpperCase(),
-              )}
+              {t(`eventCard.status_${event.status}`, String(event.status))}
             </span>
-          ) : null}
+          )}
         </div>
       </div>
 
       {/* Body */}
-      <div className='p-4 sm:p-5 bg-gradient-to-b from-card/90 via-card to-primary/5'>
+      <div className='flex flex-1 flex-col p-5'>
+        {event.category?.name && (
+          <span className='mb-2 inline-flex items-center gap-1 text-xs font-semibold text-primary'>
+            <Tag className='size-3.5' />
+            {event.category.name}
+          </span>
+        )}
         <Link
           href={detailsHref}
+          className='rounded-md focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50'
           aria-label={t('eventCard.viewDetailsFor', 'View details for {title}', { title: event.title || '' })}
         >
           <h3
+            dir='auto'
             id={`event-${event._id}-title`}
-            className='text-base sm:text-lg font-semibold tracking-tight text-primary line-clamp-2 hover:underline underline-offset-4'
+            className='line-clamp-2 text-lg leading-snug font-semibold tracking-tight text-foreground transition-colors group-hover:text-primary'
           >
             {event.title}
           </h3>
         </Link>
-        <p className='mt-2 line-clamp-2 text-xs sm:text-sm text-muted-foreground'>
-          {event.description}
-        </p>
+        {event.description && (
+          <p dir='auto' className='mt-2 line-clamp-2 text-start text-sm leading-relaxed text-muted-foreground'>
+            {event.description}
+          </p>
+        )}
 
-        <div className='mt-4 grid grid-cols-1 xs:grid-cols-2 gap-2 text-xs sm:text-sm text-foreground'>
-          <div className='inline-flex items-center gap-2'>
-            <Calendar1 className='h-4 w-4 text-primary' />
-            <span>
-              {event.date
-                ? fmt.date(event.date)
-                : `${fmt.date(event.startDate)} - ${fmt.date(event.endDate)}`}
-            </span>
-          </div>
-          <div className='inline-flex items-center gap-2'>
-            <MapPin className='h-4 w-4 text-primary' />
+        <ul className='mt-4 space-y-1.5 text-sm text-muted-foreground'>
+          <li className='flex items-center gap-2'>
+            <MapPin className='size-4 shrink-0 text-primary/80' />
             <span className='truncate'>{event.location}</span>
-          </div>
-          {event.host ? (
-            <div className='inline-flex items-center gap-2'>
-              <User2 className='h-4 w-4 text-primary' />
-              <span className='truncate'>{String(event.host)}</span>
-            </div>
-          ) : null}
-        </div>
+          </li>
+          {!event.date && event.startDate && event.endDate && (
+            <li className='truncate ps-6 text-xs'>
+              {fmt.date(event.startDate)} – {fmt.date(event.endDate)}
+            </li>
+          )}
+          {hostName && (
+            <li className='flex items-center gap-2'>
+              <User2 className='size-4 shrink-0 text-primary/80' />
+              <span className='truncate'>{hostName}</span>
+            </li>
+          )}
+        </ul>
 
-        <div className='mt-4 flex items-center justify-between'>
+        <div className='mt-auto flex items-center justify-between gap-3 pt-5'>
           <Link
             href={detailsHref}
-            className='inline-flex items-center rounded-full bg-gradient-to-r from-purple-600 to-pink-600 px-4 py-2 text-xs sm:text-sm font-medium text-white shadow hover:brightness-110 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all'
+            className='inline-flex items-center gap-1.5 rounded-full text-sm font-semibold text-primary transition-colors hover:text-primary/80 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50'
           >
             {t('eventCard.viewDetails', 'View Details')}
+            <ArrowLeft className='size-4 transition-transform group-hover:-translate-x-0.5 ltr:rotate-180 ltr:group-hover:translate-x-0.5' />
           </Link>
           {footer}
         </div>

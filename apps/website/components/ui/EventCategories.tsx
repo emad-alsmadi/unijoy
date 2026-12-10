@@ -1,66 +1,70 @@
-﻿// components/EventCategories.tsx
-"use client";
-import { Music, Code, Microscope, Theater, Mic2, PartyPopper, CalendarDays, Gamepad } from 'lucide-react';
+﻿'use client';
+import Link from 'next/link';
+import { motion } from 'framer-motion';
+import {
+  ArrowLeft,
+  CalendarDays,
+  Code,
+  Gamepad,
+  Microscope,
+  Mic2,
+  Music,
+  PartyPopper,
+  Theater,
+  type LucideIcon,
+} from 'lucide-react';
 import { useI18n } from '@/context/I18nContext';
-const categories = [
-    { icon: <Music size={28} />, key: "musicEvents", label: "Music Events" },
-    { icon: <Code size={28} />, key: "coding", label: "Coding" },
-    { icon: <Microscope size={28} />, key: "science", label: "Science" },
-    { icon: <Theater size={28} />, key: "cultural", label: "Cultural" }
+import { SectionHeading } from '@/components/shared/SectionHeading';
+
+type Interest = { icon: LucideIcon; key: string; label: string; tint: string };
+
+// Tints use the chart tokens so they follow light / dark mode.
+const INTERESTS: Interest[] = [
+  { icon: Music, key: 'musicEvents', label: 'Music Events', tint: 'text-chart-1 bg-chart-1/10' },
+  { icon: Code, key: 'coding', label: 'Coding', tint: 'text-chart-2 bg-chart-2/10' },
+  { icon: Microscope, key: 'science', label: 'Science', tint: 'text-chart-3 bg-chart-3/10' },
+  { icon: Theater, key: 'cultural', label: 'Cultural', tint: 'text-chart-4 bg-chart-4/10' },
+  { icon: Mic2, key: 'conferences', label: 'Conferences', tint: 'text-chart-5 bg-chart-5/10' },
+  { icon: CalendarDays, key: 'workshops', label: 'Workshops', tint: 'text-chart-1 bg-chart-1/10' },
+  { icon: PartyPopper, key: 'annualCelebration', label: 'Annual Celebration', tint: 'text-chart-4 bg-chart-4/10' },
+  { icon: Gamepad, key: 'games', label: 'Games', tint: 'text-chart-2 bg-chart-2/10' },
 ];
 
 export default function EventCategories() {
   const { t } = useI18n();
-    return (
-
-        <section className="relative py-12 bg-gradient-to-br from-primary/5 to-blue-50 dark:to-blue-500/10">
-            {/* Top Curve Divider */}
-            <div className="absolute -top-[1px] start-0 end-0">
-                <svg viewBox="0 0 1440 80" className="w-full h-20">
-                    <path d="M0,32 C240,64 480,0 720,16 C960,32 1200,96 1440,64 L1440,0 L0,0 Z" className="fill-background" />
-                </svg>
-            </div>
-
-            <div className="max-w-6xl mx-auto px-4 grid grid-cols-2 sm:grid-cols-4 gap-6 text-center">
-                {categories.map((cat, index) => (
-                    <div key={index} className="flex flex-col items-center text-primary hover:text-primary cursor-pointer transition-colors">
-                        <div className="mb-2">{cat.icon}</div>
-                        <p className="font-semibold">{t(`eventCategories.${cat.key}`, cat.label)}</p>
-                    </div>
-                ))}
-            </div>
-
-            <div className="container my-8 mx-auto">
-                <div className={`w-full max-w-7xl mx-auto flex flex-wrap justify-center gap-2 sm:gap-4`}>
-                    <div className="flex items-center bg-card/90 backdrop-blur-sm px-4 py-2 rounded-full border border-primary/15 shadow-sm">
-                        <Music className="w-5 h-5 text-primary me-2" />
-                        <span>{t('eventCategories.musicEvents', 'Music Events')}</span>
-                    </div>
-                    <div className="flex items-center bg-card/90 backdrop-blur-sm px-4 py-2 rounded-full border border-primary/15 shadow-sm">
-                        <Mic2 className="w-5 h-5 text-primary me-2" />
-                        <span>{t('eventCategories.conferences', 'Conferences')}</span>
-                    </div>
-                    <div className="flex items-center bg-card/90 backdrop-blur-sm px-4 py-2 rounded-full border border-pink-100 dark:border-pink-500/30 shadow-sm">
-                        <CalendarDays className="w-5 h-5 text-pink-600 dark:text-pink-400 me-2" />
-                        <span>{t('eventCategories.workshops', 'Workshops')}</span>
-                    </div>
-                    <div className="flex items-center bg-card/90 backdrop-blur-sm px-4 py-2 rounded-full border border-primary/15 shadow-sm">
-                        <PartyPopper className="w-5 h-5 text-primary me-2" />
-                        <span>{t('eventCategories.annualCelebration', 'Annual Celebration')}</span>
-                    </div>
-                    <div className="flex items-center bg-card/90 backdrop-blur-sm px-4 py-2 rounded-full border border-blue-100 dark:border-blue-500/30 shadow-sm">
-                        <Gamepad className="w-5 h-5 text-blue-600 dark:text-blue-400 me-2" />
-                        <span>{t('eventCategories.games', 'Games')}</span>
-                    </div>
-                </div>
-            </div>
-
-            {/* Bottom Curve Divider */}
-            <div className="absolute -bottom-[1px] start-0 end-0">
-                <svg viewBox="0 0 1440 80" className="w-full h-20 rotate-180">
-                    <path d="M0,32 C240,64 480,0 720,16 C960,32 1200,96 1440,64 L1440,0 L0,0 Z" className="fill-background" />
-                </svg>
-            </div>
-        </section>
-    );
+  return (
+    <section className='bg-background py-16 sm:py-20'>
+      <div className='mx-auto max-w-7xl px-4 sm:px-6 lg:px-8'>
+        <SectionHeading
+          eyebrow={t('ui.home.interestsEyebrow', 'Something for everyone')}
+          title={t('ui.home.interestsTitle', 'What are you into?')}
+          description={t('ui.home.interestsText', 'From live music to hackathons — campus life has a lot going on.')}
+        />
+        <div className='grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4'>
+          {INTERESTS.map((it, i) => (
+            <motion.div
+              key={it.key}
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: '-40px' }}
+              transition={{ delay: i * 0.04, duration: 0.35 }}
+            >
+              <Link
+                href='/events'
+                className='group flex h-full items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md sm:p-5'
+              >
+                <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${it.tint}`}>
+                  <it.icon className='size-5' />
+                </span>
+                <span className='flex-1 text-sm font-semibold text-foreground sm:text-base'>
+                  {t(`eventCategories.${it.key}`, it.label)}
+                </span>
+                <ArrowLeft className='size-4 text-muted-foreground opacity-0 transition-all group-hover:opacity-100 ltr:rotate-180' />
+              </Link>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
 }

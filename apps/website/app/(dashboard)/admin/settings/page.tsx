@@ -37,13 +37,13 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import SystemSettingsSection from '@/components/admin/settings/SystemSettingsSection';
 import PaymentSettingsSection from '@/components/admin/settings/PaymentSettingsSection';
 import NotificationsSection from '@/components/admin/settings/NotificationsSection';
 import AnalyticsLogsSection from '@/components/admin/settings/AnalyticsLogsSection';
 import AdvancedSettingsSection from '@/components/admin/settings/AdvancedSettingsSection';
 import { useI18n } from '@/context/I18nContext';
+import { PageHeader } from '@/components/shared/PageHeader';
 import ErrorBoundary from '@/components/errors/ErrorBoundary';
 
 // تعريف مخطط Zod لنموذج المستخدم
@@ -445,55 +445,36 @@ const AdminSettingsPage = () => {
   };
 
   return (
-    <div className='min-h-screen bg-gradient-to-br from-muted to-muted p-6'>
+    <div className='mx-auto max-w-7xl'>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
         className='max-w-7xl mx-auto'
       >
-        <motion.div
-          className='bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl shadow-xl p-6 text-white mb-6'
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.1 }}
-        >
-          <div className='flex items-center justify-between'>
-            <div>
-              <h1 className='text-2xl font-bold flex items-center gap-3'>
-                <Settings className='text-white' size={28} />
-                {t('adminSettings.adminControlPanel', 'Admin Control Panel')}
-              </h1>
-              <p className='mt-2 opacity-90'>{t('adminSettings.manageAdvancedSettingsForThe', 'Manage advanced settings for the UniJoy platform')}</p>
+        <PageHeader
+          icon={Settings}
+          title={t('adminSettings.adminControlPanel', 'Admin Control Panel')}
+          description={t('adminSettings.manageAdvancedSettingsForThe', 'Manage advanced settings for the UniJoy platform')}
+        />
+        <div className='mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3'>
+            <div className='rounded-2xl border border-border bg-card p-5 shadow-xs'>
+              <p className='text-sm text-muted-foreground'>{t('adminSettings.users', 'Users')}</p>
+              <p className='mt-1 text-2xl font-bold tabular-nums'>{users.length}</p>
             </div>
-            <Avatar className='border-2 border-white'>
-              <AvatarFallback className='bg-primary'>SA</AvatarFallback>
-            </Avatar>
-          </div>
-
-          <div className='grid grid-cols-3 gap-4 mt-8'>
-            <div className='bg-white/10 p-4 rounded-lg'>
-              <p className='text-sm opacity-80'>{t('adminSettings.users', 'Users')}</p>
-              <p className='text-2xl font-bold mt-1'>{users.length}</p>
+            <div className='rounded-2xl border border-border bg-card p-5 shadow-xs'>
+              <p className='text-sm text-muted-foreground'>{t('common.active', 'Active')}</p>
+              <p className='mt-1 text-2xl font-bold tabular-nums'>{users.filter((u) => u.status === 'active').length}</p>
             </div>
-            <div className='bg-white/10 p-4 rounded-lg'>
-              <p className='text-sm opacity-80'>{t('common.active', 'Active')}</p>
-              <p className='text-2xl font-bold mt-1'>
-                {users.filter((u) => u.status === 'active').length}
-              </p>
+            <div className='rounded-2xl border border-border bg-card p-5 shadow-xs'>
+              <p className='text-sm text-muted-foreground'>{t('adminSettings.admins', 'Admins')}</p>
+              <p className='mt-1 text-2xl font-bold tabular-nums'>{users.filter((u) => u.role === 'admin').length}</p>
             </div>
-            <div className='bg-white/10 p-4 rounded-lg'>
-              <p className='text-sm opacity-80'>{t('adminSettings.admins', 'Admins')}</p>
-              <p className='text-2xl font-bold mt-1'>
-                {users.filter((u) => u.role === 'admin').length}
-              </p>
-            </div>
-          </div>
-        </motion.div>
+        </div>
 
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
           <Tabs defaultValue='system' className='w-full'>
-            <TabsList className='mb-4'>
+            <TabsList className='mb-4 h-auto w-full justify-start overflow-x-auto sm:w-fit'>
               <TabsTrigger value='system'>{t('adminSettings.system', 'System')}</TabsTrigger>
               <TabsTrigger value='payment'>{t('adminSettings.payments', 'Payments')}</TabsTrigger>
               <TabsTrigger value='notifications'>{t('adminSettings.notifications', 'Notifications')}</TabsTrigger>

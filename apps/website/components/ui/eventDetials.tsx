@@ -1,19 +1,20 @@
 ﻿'use client';
 import Image from 'next/image';
 import Link from 'next/link';
+import { motion } from 'framer-motion';
 import {
-  CalendarDays,
-  Locate,
-  Users,
-  Ticket,
+  ArrowLeft,
   Building,
-  Layers,
-  UserCircle,
-  CheckCircle2,
-  XCircle,
-  Loader2,
   CalendarCheck2,
+  CalendarDays,
+  Clock,
+  Layers,
+  MapPin,
   ScanLine,
+  Ticket,
+  UserCircle,
+  Users,
+  type LucideIcon,
 } from 'lucide-react';
 import { EventCategory } from '@/types';
 import { Button } from '@/components/ui/button';
@@ -21,170 +22,169 @@ import { UserRole } from '@/context/AuthContext';
 import { apiAssetUrl } from '@/lib/assets';
 import { useI18n } from '@/context/I18nContext';
 import { useFormat } from '@/hooks/useFormat';
+import { cn } from '@/lib/utils';
 import RegistrationPanel from '@/components/events/RegistrationPanel';
 
-const EventDetails = ({
-  event,
-  userRole,
-}: {
-  event: EventCategory;
-  userRole: UserRole;
-}) => {
+const STATUS_TONE: Record<string, string> = {
+  approved: 'bg-success text-success-foreground',
+  pending: 'bg-warning text-warning-foreground',
+  rejected: 'bg-destructive text-white',
+  upcoming: 'bg-info text-info-foreground',
+  past: 'bg-muted text-muted-foreground',
+};
+
+function SummaryRow({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: React.ReactNode }) {
+  return (
+    <div className='flex items-start gap-3'>
+      <span className='flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary'>
+        <Icon className='size-[18px]' />
+      </span>
+      <div className='min-w-0'>
+        <p className='text-xs text-muted-foreground'>{label}</p>
+        <p className='font-semibold break-words'>{value}</p>
+      </div>
+    </div>
+  );
+}
+
+const EventDetails = ({ event, userRole }: { event: EventCategory; userRole: UserRole }) => {
   const { t } = useI18n();
   const fmt = useFormat();
   const src = apiAssetUrl(event?.image);
+  const hostName =
+    (typeof event.host === 'string' ? undefined : event.host?.name) || undefined;
+  const price = event.price === 0 || event.price == null ? t('events.freeLabel', 'FREE') : `${event.price} UE`;
 
   return (
-    <div className='min-h-screen bg-card'>
-      {/* Preview card on top */}
-      <section className='bg-gradient-to-r from-pink-500 to-purple-700 text-white py-10 px-6'>
-        <div className='max-w-5xl mx-auto'>
-          <div className='overflow-hidden rounded-2xl bg-white/10 backdrop-blur border border-white/20 shadow-xl'>
-            <div className='flex flex-col lg:flex-row items-stretch'>
-              <div className='w-full lg:w-1/2'>
-                <Image
-                  src={src}
-                  alt={event.title}
-                  width={640}
-                  height={420}
-                  className='h-full w-full object-cover'
-                  priority
-                />
-              </div>
-              <div className='w-full lg:w-1/2 p-6 lg:p-8'>
-                <h1 className='text-3xl font-bold mb-2'>{event.title}</h1>
-                <p className='mb-6 text-sm/relaxed opacity-90 line-clamp-3'>
-                  {event.description}
-                </p>
-                <ul className='space-y-3 text-sm'>
-                  <li className='flex items-center'>
-                    <Locate className='w-4 h-4 me-2' />
-                    <span>{event.location}</span>
-                  </li>
-                  <li className='flex items-center'>
-                    <CalendarDays className='w-4 h-4 me-2' />
-                    <span>
-                      {fmt.date(event.date)} • {event.time}
-                    </span>
-                  </li>
-                  <li className='flex items-center'>
-                    <Ticket className='w-4 h-4 me-2' />
-                    <span>
-                      {event.price === 0 ? t('events.freeLabel', 'FREE') : `${event.price} UE`}
-                    </span>
-                  </li>
-                  <li className='flex items-center'>
-                    <Users className='w-4 h-4 me-2' />
-                    <span>
-                      {t('eventDetails.capacity', 'Capacity: {count}', { count: event.capacity })}
-                    </span>
-                  </li>
-                </ul>
-              </div>
+    <div className='bg-background pb-16'>
+      {/* Hero */}
+      <section className='relative isolate h-72 overflow-hidden sm:h-96'>
+        <Image src={src} alt={event.title} fill priority sizes='100vw' className='-z-10 object-cover' />
+        <div aria-hidden className='absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/40 to-black/10' />
+        <div className='mx-auto flex h-full max-w-7xl flex-col justify-end px-4 pb-10 text-white sm:px-6 lg:px-8'>
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }}>
+            <div className='mb-3 flex flex-wrap items-center gap-2'>
+              {event.category?.name && (
+                <span className='rounded-full bg-white/15 px-3 py-1 text-xs font-semibold ring-1 ring-white/25 backdrop-blur'>
+                  {event.category.name}
+                </span>
+              )}
+              {event.status && (
+                <span className={cn('rounded-full px-3 py-1 text-xs font-semibold', STATUS_TONE[event.status] ?? 'bg-muted text-muted-foreground')}>
+                  {t(`eventCard.status_${event.status}`, String(event.status))}
+                </span>
+              )}
             </div>
-          </div>
+            <h1 className='max-w-3xl text-3xl leading-tight font-extrabold tracking-tight sm:text-4xl lg:text-5xl'>
+              {event.title}
+            </h1>
+            <p className='mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-white/85 sm:text-base'>
+              <span className='inline-flex items-center gap-1.5'>
+                <CalendarDays className='size-4' />
+                {fmt.date(event.date || event.startDate)}
+              </span>
+              <span className='inline-flex items-center gap-1.5'>
+                <MapPin className='size-4' />
+                {event.location}
+              </span>
+            </p>
+          </motion.div>
         </div>
       </section>
 
-      {/* Booking form below */}
-      <section className='px-6 py-10'>
-        <div className='max-w-3xl mx-auto'>
-          {userRole === 'user' && <RegistrationPanel event={event} />}
+      <div className='mx-auto grid max-w-7xl gap-8 px-4 pt-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:px-8'>
+        {/* Main column */}
+        <div className='min-w-0 space-y-8'>
+          <section className='rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-8'>
+            <h2 className='text-lg font-semibold'>{t('ui.event.about', 'About this event')}</h2>
+            <p dir='auto' className='mt-3 leading-relaxed whitespace-pre-line text-muted-foreground'>
+              {event.description}
+            </p>
+          </section>
+
+          {userRole === 'user' && (
+            <div id='booking' className='scroll-mt-24'>
+              <RegistrationPanel event={event} />
+            </div>
+          )}
 
           {userRole === 'host' && (
-            <div className='flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-primary/15 bg-card p-6 shadow-sm'>
+            <section className='flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-primary/20 bg-primary/5 p-6'>
               <div>
-                <h2 className='text-lg font-semibold text-primary'>
-                  {t('checkIn.title', 'Check-in at the door')}
-                </h2>
+                <h2 className='text-lg font-semibold'>{t('checkIn.title', 'Check-in at the door')}</h2>
                 <p className='mt-1 text-sm text-muted-foreground'>
                   {t('checkIn.subtitle', 'Scan or type attendee ticket codes.')}
                 </p>
               </div>
-              <Button asChild className='bg-primary text-primary-foreground hover:bg-primary/90'>
+              <Button asChild className='h-11 rounded-xl'>
                 <Link href={`/host/events/${event._id}/check-in`}>
-                  <ScanLine className='h-4 w-4' aria-hidden />
+                  <ScanLine aria-hidden />
                   {t('checkIn.open', 'Open check-in')}
                 </Link>
               </Button>
-            </div>
+            </section>
           )}
 
-          {/* Additional event details for context */}
-          <div className='mt-10 space-y-6'>
-            <h3 className='text-lg font-semibold text-primary'>
-              {t('eventDetails.moreDetails', 'More Details')}
-            </h3>
-            <div className='grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm'>
-              <div className='flex items-center'>
-                <Building className='w-4 h-4 me-2 text-primary' />
-                <span>
-                  {t('eventDetails.hall', 'Hall: {value}', {
-                    value: event.hall?.name || t('eventDetails.notSpecified', 'Not specified'),
-                  })}
-                </span>
-              </div>
-              <div className='flex items-center'>
-                <Layers className='w-4 h-4 me-2 text-primary' />
-                <span>
-                  {t('eventDetails.category', 'Category: {value}', {
-                    value: event.category?.name || t('eventDetails.uncategorized', 'Uncategorized'),
-                  })}
-                </span>
-              </div>
-              <div className='flex items-center'>
-                <UserCircle className='w-4 h-4 me-2 text-primary' />
-                <span>
-                  {t('eventDetails.host', 'Host: {value}', {
-                    value:
-                      (typeof event.host === 'string'
-                        ? event.host
-                        : event.host?.name || event.host?._id) || '—',
-                  })}
-                </span>
-              </div>
-              <div className='flex items-center'>
-                {event.status === 'approved' && (
-                  <CheckCircle2 className='w-4 h-4 me-2 text-green-600 dark:text-green-400' />
-                )}
-                {event.status === 'pending' && (
-                  <Loader2 className='w-4 h-4 me-2 text-yellow-500 animate-spin' />
-                )}
-                {event.status === 'rejected' && (
-                  <XCircle className='w-4 h-4 me-2 text-red-600 dark:text-red-400' />
-                )}
-                <span>{t('eventDetails.status', 'Status: {value}', { value: event.status })}</span>
-              </div>
-              <div className='flex items-center'>
-                <CalendarCheck2 className='w-4 h-4 me-2 text-primary' />
-                <span>
-                  {t('eventDetails.starts', 'Starts: {value}', {
-                    value: fmt.date(event.startDate),
-                  })}
-                </span>
-              </div>
-              <div className='flex items-center'>
-                <CalendarCheck2 className='w-4 h-4 me-2 text-primary' />
-                <span>
-                  {t('eventDetails.ends', 'Ends: {value}', {
-                    value: fmt.date(event.endDate),
-                  })}
-                </span>
-              </div>
+          <section className='rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-8'>
+            <h2 className='text-lg font-semibold'>{t('eventDetails.moreDetails', 'More Details')}</h2>
+            <dl className='mt-5 grid gap-5 sm:grid-cols-2'>
+              <SummaryRow
+                icon={Building}
+                label={t('common.hall', 'Hall')}
+                value={event.hall?.name || t('eventDetails.notSpecified', 'Not specified')}
+              />
+              <SummaryRow
+                icon={Layers}
+                label={t('common.category', 'Category')}
+                value={event.category?.name || t('eventDetails.uncategorized', 'Uncategorized')}
+              />
+              {hostName && <SummaryRow icon={UserCircle} label={t('common.host', 'Host')} value={hostName} />}
+              <SummaryRow icon={CalendarCheck2} label={t('ui.event.starts', 'Starts')} value={fmt.date(event.startDate)} />
+              <SummaryRow icon={CalendarCheck2} label={t('ui.event.ends', 'Ends')} value={fmt.date(event.endDate)} />
+            </dl>
+            <p className='mt-6 border-t border-border pt-4 text-xs text-muted-foreground'>
+              {t('eventDetails.createdAt', 'Created at: {value}', { value: fmt.dateTime(event.createdAt) })}
+              {' · '}
+              {t('eventDetails.updatedAt', 'Updated at: {value}', { value: fmt.dateTime(event.updatedAt) })}
+            </p>
+          </section>
+        </div>
+
+        {/* Sticky summary */}
+        <aside className='lg:sticky lg:top-[calc(var(--header-h)+1.5rem)] lg:h-fit'>
+          <div className='overflow-hidden rounded-2xl border border-border bg-card shadow-sm'>
+            <div className='bg-brand-gradient px-6 py-5 text-white'>
+              <p className='text-xs text-white/75'>{t('common.price', 'Price')}</p>
+              <p className='text-3xl font-extrabold'>{price}</p>
             </div>
-            <div className='text-xs text-muted-foreground'>
-              {t('eventDetails.createdAt', 'Created at: {value}', {
-                value: fmt.dateTime(event.createdAt),
-              })}{' '}
-              <br />
-              {t('eventDetails.updatedAt', 'Updated at: {value}', {
-                value: fmt.dateTime(event.updatedAt),
-              })}
+            <div className='space-y-5 p-6'>
+              <SummaryRow icon={CalendarDays} label={t('common.date', 'Date')} value={fmt.date(event.date || event.startDate)} />
+              {event.time && <SummaryRow icon={Clock} label={t('common.time', 'Time')} value={event.time} />}
+              <SummaryRow icon={MapPin} label={t('common.location', 'Location')} value={event.location} />
+              <SummaryRow icon={Users} label={t('common.capacity', 'Capacity')} value={event.capacity} />
+              {userRole === 'user' && (
+                <Button asChild size='lg' className='h-12 w-full rounded-xl text-base font-semibold'>
+                  <a href='#booking'>
+                    <Ticket />
+                    {t('ui.event.goToBooking', 'Book or view your ticket')}
+                  </a>
+                </Button>
+              )}
+              {!userRole && (
+                <Button asChild size='lg' className='h-12 w-full rounded-xl text-base font-semibold'>
+                  <Link href='/auth/login'>{t('ui.event.signInToBook', 'Sign in to book')}</Link>
+                </Button>
+              )}
+              <Button asChild variant='ghost' className='w-full'>
+                <Link href={userRole === 'admin' ? '/admin/events' : userRole === 'host' ? '/host/events' : '/events'}>
+                  <ArrowLeft className='ltr:rotate-180' />
+                  {t('ui.status.backToEvents', 'Back to events')}
+                </Link>
+              </Button>
             </div>
           </div>
-        </div>
-      </section>
-
+        </aside>
+      </div>
     </div>
   );
 };

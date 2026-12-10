@@ -5,6 +5,8 @@ import dynamic from 'next/dynamic';
 import { useEventsList } from '@/features/events/hooks';
 import { HOST_EVENTS_WITH_ATTENDEES } from '@/features/events/queries';
 import { useI18n } from '@/context/I18nContext';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { UserRoundCheck } from 'lucide-react';
 
 const SearchInput = dynamic(() => import('@/components/ui/SearchInput'));
 import { DataTable, type ColumnDef } from '@/components/ui/DataTable';
@@ -49,13 +51,13 @@ export default function HostRegisteredUsersClient() {
   if (isError) return <NotFound message={(error as Error)?.message || t('events.errorTitle', 'Error')} />;
 
   return (
-    <div className='max-w-6xl mx-auto p-6 space-y-6'>
-      <div className='flex items-center justify-between gap-4 flex-wrap'>
-        <motion.h1 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className='text-2xl font-bold text-primary'>
-          {t('admin.sidebar.registeredUsers', 'Registered Users')}
-        </motion.h1>
-        <SearchInput name='Users' searchQuery={search} setSearchQuery={setSearch} setCurrentPage={() => {}} />
-      </div>
+    <div className='mx-auto max-w-6xl space-y-6'>
+      <PageHeader
+        icon={UserRoundCheck}
+        title={t('admin.sidebar.registeredUsers', 'Registered Users')}
+        description={t('ui.dashboard.registeredDesc', 'Who registered for each of your events.')}
+        actions={<SearchInput name='Users' searchQuery={search} setSearchQuery={setSearch} setCurrentPage={() => {}} />}
+      />
 
       {filtered?.length === 0 ? (
         <NotFound message={t('events.notFound', 'No events found')} />
@@ -65,13 +67,13 @@ export default function HostRegisteredUsersClient() {
             <motion.div key={ev._id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
               <Card className='p-4'>
                 <div className='flex items-center justify-between mb-4'>
-                  <h2 className='text-lg font-semibold text-primary'>{ev.title}</h2>
+                  <h2 className='text-lg font-semibold'>{ev.title}</h2>
                   <span className='text-sm text-muted-foreground'>
                     {t('halls.total', 'Total: {count}', { count: ev.registeredUsers?.length || 0 })}
                   </span>
                 </div>
                 {(ev.registeredUsers || []).length === 0 ? (
-                  <NotFound message={t('hostRegisteredUsers.noneForEvent', 'No registered users for this event')} />
+                  <NotFound variant='inline' message={t('hostRegisteredUsers.noneForEvent', 'No registered users for this event')} />
                 ) : (
                   <DataTable
                     columns={columns}

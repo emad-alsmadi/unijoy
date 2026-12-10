@@ -31,6 +31,8 @@ import {
 } from '@/components/ui/select';
 import { AddHallDialog } from '@/components/dialog/AddHallDialog';
 import { useI18n } from '@/context/I18nContext';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { University } from 'lucide-react';
 import { DashboardPageSkeleton } from '@/components/skeletons';
 
 export default function AdminHallsClient({
@@ -147,6 +149,16 @@ export default function AdminHallsClient({
 
   return (
     <div className='max-w-7xl mx-auto p-6 space-y-6'>
+      <PageHeader
+        icon={University}
+        title={t('admin.sidebar.hall', 'Halls')}
+        description={t('ui.dashboard.hallsDesc', 'Venues, their capacity and availability.')}
+        actions={
+          <Button onClick={() => setIsAddDialogOpen(true)} className='gap-2'>
+            <Plus className='h-4 w-4' /> {t('adminHalls.addHall', 'Add Hall')}
+          </Button>
+        }
+      />
       <div className='flex justify-between items-center gap-4 flex-wrap'>
         <SearchInput
           name='Hall'
@@ -183,12 +195,6 @@ export default function AdminHallsClient({
               <SelectItem value='>200'>200+</SelectItem>
             </SelectContent>
           </Select>
-          <Button
-            onClick={() => setIsAddDialogOpen(true)}
-            className='gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white rounded-full'
-          >
-            <Plus className='h-4 w-4' /> {t('adminHalls.addHall', 'Add Hall')}
-          </Button>
         </div>
       </div>
 
@@ -196,7 +202,7 @@ export default function AdminHallsClient({
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl-grid-cols-4 gap-6'
+          className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6'
         >
           {currentHalls?.map((hall, index) => (
             <HallCard

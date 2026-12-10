@@ -92,7 +92,7 @@ export default function EditProfilePage() {
   };
 
   return (
-    <div className='min-h-screen bg-gradient-to-br from-card to-primary/10 p-6 flex items-center justify-center'>
+    <div className='flex items-center justify-center px-4 py-10'>
       <motion.div
         initial={{ opacity: 0, y: 40 }}
         animate={{ opacity: 1, y: 0 }}
@@ -241,7 +241,7 @@ export default function EditProfilePage() {
               type='submit'
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.97 }}
-              className={`w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold py-3 rounded-lg transition-all ${
+              className={`w-full bg-primary hover:bg-primary/90 text-white font-bold py-3 rounded-lg transition-all ${
                 loading ? 'opacity-80' : 'hover:shadow-lg'
               }`}
               disabled={loading}

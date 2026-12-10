@@ -1,11 +1,17 @@
 'use client';
 
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
+import { AlertTriangle, BadgeCheck, Loader2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { useSearchParams, useRouter } from 'next/navigation';
-import { useEffect, useRef } from 'react';
 import { useConfirmPayment } from '@/features/registrations/hooks';
 import { useI18n } from '@/context/I18nContext';
+import { Button } from '@/components/ui/button';
+import { StatusScreen } from '@/components/shared/StatusScreen';
+
+type Phase = 'confirming' | 'success' | 'error';
 
 export default function PaymentSuccessClient() {
   const { t } = useI18n();
@@ -13,6 +19,8 @@ export default function PaymentSuccessClient() {
   const router = useRouter();
   const { toast } = useToast();
   const searchParams = useSearchParams();
+  const [phase, setPhase] = useState<Phase>('confirming');
+  const [message, setMessage] = useState<string | null>(null);
 
   const sessionId = searchParams.get('session_id');
   const eventId = searchParams.get('eventId');
@@ -26,12 +34,11 @@ export default function PaymentSuccessClient() {
     if (!token || started.current) return;
     started.current = true;
 
-    const fail = (msg: string) =>
-      toast({
-        title: t('payment.paymentSucceeded', 'Payment succeeded'),
-        description: msg,
-        className: 'bg-red-600 text-white border-0',
-      });
+    const fail = (msg: string) => {
+      setPhase('error');
+      setMessage(msg);
+      toast({ title: t('payment.paymentSucceeded', 'Payment succeeded'), description: msg, variant: 'destructive' });
+    };
 
     if (!eventId || !sessionId) {
       fail(t('payment.missingPaymentSessionOrEvent', 'Missing payment session or event ID.'));
@@ -43,13 +50,12 @@ export default function PaymentSuccessClient() {
       { eventId, sessionId },
       {
         onSuccess: (data) => {
-          toast({
-            title: t('payment.paymentSuccessfully', 'Payment successfully'),
-            description:
-              data?.message ||
-              t('payment.yourPaymentWasSuccessfulAnd', '✅ Your payment was successful, and you have been registered for the event!'),
-            className: 'bg-green-500 text-white',
-          });
+          const msg =
+            data?.message ||
+            t('payment.yourPaymentWasSuccessfulAnd', '✅ Your payment was successful, and you have been registered for the event!');
+          setPhase('success');
+          setMessage(msg);
+          toast({ title: t('payment.paymentSuccessfully', 'Payment successfully'), description: msg });
           setTimeout(() => router.push('/'), 1500);
         },
         onError: (error) =>
@@ -61,9 +67,49 @@ export default function PaymentSuccessClient() {
     );
   }, [sessionId, eventId, token, toast, router, t, confirmPayment]);
 
+  if (phase === 'success') {
+    return (
+      <StatusScreen
+        icon={BadgeCheck}
+        tone='success'
+        title={t('payment.paymentSuccessful', 'Payment Successful')}
+        description={message}
+        actions={
+          <Button asChild className='h-11 rounded-full px-6'>
+            <Link href='/user/events'>{t('ui.myEvents', 'My events')}</Link>
+          </Button>
+        }
+      />
+    );
+  }
+
+  if (phase === 'error') {
+    return (
+      <StatusScreen
+        icon={AlertTriangle}
+        tone='warning'
+        title={t('ui.status.paymentNeedsAttention', 'We could not confirm your booking')}
+        description={message}
+        actions={
+          <>
+            <Button asChild className='h-11 rounded-full px-6'>
+              <Link href='/contact'>{t('links.contact', 'Contact')}</Link>
+            </Button>
+            <Button asChild variant='outline' className='h-11 rounded-full px-6'>
+              <Link href='/user/events'>{t('ui.myEvents', 'My events')}</Link>
+            </Button>
+          </>
+        }
+      />
+    );
+  }
+
   return (
-    <div className='min-h-screen flex items-center justify-center flex-col text-center p-4'>
-      <h1 className='text-3xl font-bold mb-4 text-green-600 dark:text-green-400'>{t('payment.paymentSuccessful', 'Payment Successful')}</h1>
-    </div>
+    <StatusScreen
+      icon={Loader2}
+      busy
+      title={t('ui.status.confirmingPayment', 'Confirming your booking…')}
+      description={t('ui.status.confirmingPaymentDesc', 'Your payment went through. We are registering you for the event — this takes a few seconds.')}
+    />
   );
 }

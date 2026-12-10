@@ -31,7 +31,8 @@ export function AppSidebar() {
   const { userRole, detailsProfile, logout } = useAuth();
   const { setOpenMobile, isMobile } = useSidebar();
 
-  const isAdmin = userRole === 'admin';
+  // The console is chosen by the URL (/admin vs /host); the cookie role arrives a tick later.
+  const isAdmin = pathname.startsWith('/admin') || (!pathname.startsWith('/host') && userRole === 'admin');
   // Host's "home" entry points back to the public site; it is listed separately below.
   const items = (isAdmin ? adminSidbarItems : hostSidbarItems).filter((i) => i.href !== '/');
   const closeOnMobile = () => {

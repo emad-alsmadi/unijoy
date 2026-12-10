@@ -1,7 +1,7 @@
 'use client';
 import { useToast } from '@/hooks/use-toast';
 import React, { useState, useEffect, useMemo } from 'react';
-import { Plus, Gift, DollarSign } from 'lucide-react';
+import { Plus, PlusCircle, Gift, DollarSign } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { EventCategory } from '@/types';
 import Link from 'next/link';
@@ -12,7 +12,6 @@ import { StatCard } from '@/components/ui/StatCard';
 import { Check, X, Clock, Activity } from 'lucide-react';
 import RoleChart from '@/components/admin/users/RoleChart';
 import SignupTrendChart from '@/components/admin/users/SignupTrendChart';
-import { Card } from '@/components/ui/Card';
 import {
   useDeleteEvent,
   useDownloadEventReport,
@@ -184,16 +183,26 @@ export default function HostEventsClient({ perPage }: { perPage: number }) {
     return <NotFound message={(error as Error)?.message || t('events.errorTitle', 'Error')} />;
 
   return (
-    <main className='bg-card min-h-screen relative overflow-hidden'>
-      <Card className='bg-gradient-to-r from-purple-900 to-pink-900 text-white'>
-        <div className='p-6 flex flex-col gap-2'>
-          <h2 className='text-2xl font-bold'>{t('hostDashboard.welcomeBack', 'Welcome back, Host!')}</h2>
-          <p className='opacity-90'>
-            {t('hostEvents.manageSubtitle', 'Manage your events, track status, and create new experiences.')}
-          </p>
+    <div className='relative mx-auto max-w-7xl'>
+      <section className='relative overflow-hidden rounded-2xl bg-brand-gradient p-6 text-white shadow-md sm:p-8'>
+        <div aria-hidden className='bg-grid absolute inset-0 text-white opacity-15' />
+        <div className='relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
+          <div>
+            <h1 className='text-2xl font-bold'>{t('hostDashboard.welcomeBack', 'Welcome back, Host!')}</h1>
+            <p className='mt-1 text-white/85'>
+              {t('hostEvents.manageSubtitle', 'Manage your events, track status, and create new experiences.')}
+            </p>
+          </div>
+          <Link
+            href='/create'
+            className='inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-primary shadow-sm transition-colors hover:bg-white/90'
+          >
+            <PlusCircle className='size-4' />
+            {t('ui.dashboard.newEvent', 'New event')}
+          </Link>
         </div>
-      </Card>
-      <div className='max-w-6xl mx-auto px-4 relative'>
+      </section>
+      <div className='relative'>
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -244,7 +253,7 @@ export default function HostEventsClient({ perPage }: { perPage: number }) {
                 }}
                 className={`relative px-4 py-2 rounded-full text-sm font-medium transition-all ring-1 ring-primary/25 hover:ring-primary/60 ${
                   activeFilter === f
-                    ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow'
+                    ? 'bg-primary text-white shadow'
                     : 'bg-card text-primary hover:bg-primary/10'
                 }`}
               >
@@ -261,7 +270,7 @@ export default function HostEventsClient({ perPage }: { perPage: number }) {
               }}
               className={`flex justify-center items-center relative px-4 py-2 rounded-full text-sm font-medium transition-all ring-1 ring-primary/25 hover:ring-primary/60 ${
                 isFree
-                  ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow'
+                  ? 'bg-primary text-white shadow'
                   : 'bg-card text-primary hover:bg-primary/10'
               }`}
             >
@@ -276,9 +285,9 @@ export default function HostEventsClient({ perPage }: { perPage: number }) {
                 if (!isPrice) setIsFree(false);
                 setCurrentPage(1);
               }}
-              className={`flex justify_center items-center relative px-4 py-2 rounded-full text-sm font-medium transition-all ring-1 ring-primary/25 hover:ring-primary/60 ${
+              className={`flex justify-center items-center relative px-4 py-2 rounded-full text-sm font-medium transition-all ring-1 ring-primary/25 hover:ring-primary/60 ${
                 isPrice
-                  ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow'
+                  ? 'bg-primary text-white shadow'
                   : 'bg-card text-primary hover:bg-primary/10'
               }`}
             >
@@ -344,7 +353,7 @@ export default function HostEventsClient({ perPage }: { perPage: number }) {
           href='/create'
           className='fixed bottom-6 end-6 z-40'
         >
-          <span className='inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-lg px-5 py-3'>
+          <span className='inline-flex items-center gap-2 rounded-full bg-primary hover:bg-primary/90 text-white shadow-lg px-5 py-3'>
             <Plus className='h-5 w-5' /> {t('hostEvents.createEvent', 'Create Event')}
           </span>
         </Link>
@@ -358,6 +367,6 @@ export default function HostEventsClient({ perPage }: { perPage: number }) {
           onConfirm={handleDelete}
         />
       </div>
-    </main>
+    </div>
   );
 }

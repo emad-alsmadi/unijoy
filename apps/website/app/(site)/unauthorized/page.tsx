@@ -1,21 +1,38 @@
 'use client';
 import Link from 'next/link';
+import { ShieldX } from 'lucide-react';
 import { useI18n } from '@/context/I18nContext';
+import { useAuth } from '@/context/AuthContext';
+import { Button } from '@/components/ui/button';
+import { StatusScreen } from '@/components/shared/StatusScreen';
+import { ROLE_HOME } from '@/components/shared/UserMenu';
 
 export default function UnauthorizedPage() {
   const { t } = useI18n();
-    return (
-        <div className="flex min-h-screen flex-col items-center justify-center bg-card px-4 text-center">
-            <h1 className="text-4xl font-bold text-red-600 dark:text-red-400">{t('unauthorized.unauthorizedAccess', '🚫 Unauthorized Access')}</h1>
-            <p className="mt-4 text-muted-foreground">
-                {t('unauthorized.youDoNotHavePermission', 'You do not have permission to view this page.')}
-            </p>
-            <Link
-                href="/"
-                className="mt-6 inline-block rounded bg-blue-600 px-6 py-2 text-white hover:bg-blue-700"
-            >
-                {t('common.backToHome', 'Return to Home')}
+  const { userRole } = useAuth();
+  const home = (userRole && ROLE_HOME[userRole]) || '/';
+
+  return (
+    <StatusScreen
+      icon={ShieldX}
+      tone='destructive'
+      code='403'
+      title={t('ui.status.unauthorizedTitle', 'You can’t open this page')}
+      description={t('unauthorized.youDoNotHavePermission', 'You do not have permission to view this page.')}
+      actions={
+        <>
+          <Button asChild className='h-11 rounded-full px-6'>
+            <Link href={home}>
+              {userRole ? t('ui.status.goToMyArea', 'Go to my area') : t('common.backToHome', 'Back to home')}
             </Link>
-        </div>
-    );
+          </Button>
+          {!userRole && (
+            <Button asChild variant='outline' className='h-11 rounded-full px-6'>
+              <Link href='/auth/login'>{t('common.login', 'Log in')}</Link>
+            </Button>
+          )}
+        </>
+      }
+    />
+  );
 }

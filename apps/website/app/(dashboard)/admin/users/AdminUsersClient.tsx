@@ -42,6 +42,8 @@ import StatCard from '@/components/admin/users/StatCard';
 import ErrorState from '@/components/ui/ErrorState';
 import NotFound from '@/components/ui/NotFound';
 import { useI18n } from '@/context/I18nContext';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { UsersRound } from 'lucide-react';
 import { DashboardPageSkeleton } from '@/components/skeletons';
 
 const RoleChart = dynamic(() => import('@/components/admin/users/RoleChart'), {
@@ -431,13 +433,18 @@ export default function AdminUsersClient() {
     );
 
   return (
-    <div className='min-h-screen bg-gradient-to-br from-primary/5 to-blue-100 dark:to-blue-500/10 p-6'>
+    <div className='mx-auto max-w-7xl'>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
         className='max-w-7xl mx-auto'
       >
+        <PageHeader
+          icon={UsersRound}
+          title={t('admin.sidebar.users', 'Users')}
+          description={t('ui.dashboard.usersDesc', 'Approve hosts, manage roles and follow sign-ups.')}
+        />
         {/* Stats */}
         <motion.div
           initial={{ opacity: 0 }}

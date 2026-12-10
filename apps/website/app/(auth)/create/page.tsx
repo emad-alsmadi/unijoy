@@ -121,7 +121,7 @@ const CreateEventPage = () => {
   }
 
   return (
-    <div className='min-h-screen bg-gradient-to-br from-muted via-primary/10 to-card relative overflow-hidden p-4'>
+    <div className='relative overflow-hidden bg-muted/40 px-4 py-8'>
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 0.3, scale: 1 }}

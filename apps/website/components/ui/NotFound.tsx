@@ -1,33 +1,33 @@
 'use client';
-import { motion } from 'framer-motion';
-import { Frown } from 'lucide-react';
+import Link from 'next/link';
+import { CalendarX2 } from 'lucide-react';
 import { useI18n } from '@/context/I18nContext';
+import { Button } from '@/components/ui/button';
+import { StatusScreen } from '@/components/shared/StatusScreen';
 
-const NotFound = ({ message }: { message: string }) => {
+/** "Not found / failed to load" state used inside event pages. */
+const NotFound = ({ message, variant = 'page' }: { message: string; variant?: 'page' | 'inline' }) => {
   const { t } = useI18n();
+  if (variant === 'inline') {
+    return (
+      <div className='flex flex-col items-center gap-2 rounded-xl border border-dashed border-border px-4 py-8 text-center'>
+        <CalendarX2 className='size-6 text-muted-foreground' aria-hidden />
+        <p className='text-sm text-muted-foreground'>{message}</p>
+      </div>
+    );
+  }
   return (
-    <div className='min-h-screen flex flex-col items-center justify-center px-6'>
-      <motion.div
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.6 }}
-        className='text-center'
-      >
-        <Frown className='w-20 h-20 text-primary mx-auto mb-6 animate-bounce' />
-        <h1 className='text-3xl font-bold text-primary mb-2'>{message}</h1>
-        <p className='text-muted-foreground mb-6'>
-          {t('notFound.theEventYouAreLooking', 'The event you are looking for might be deleted or unavailable.')}
-        </p>
-        <motion.a
-          href='/'
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          className='inline-block bg-primary text-primary-foreground px-6 py-3 rounded-lg shadow-md hover:bg-primary/90 transition-all'
-        >
-          {t('common.backToHome', 'Back to Home')}
-        </motion.a>
-      </motion.div>
-    </div>
+    <StatusScreen
+      icon={CalendarX2}
+      tone='neutral'
+      title={message}
+      description={t('notFound.theEventYouAreLooking', 'The event you are looking for might be deleted or unavailable.')}
+      actions={
+        <Button asChild className='h-11 rounded-full px-6'>
+          <Link href='/'>{t('common.backToHome', 'Back to Home')}</Link>
+        </Button>
+      }
+    />
   );
 };
 

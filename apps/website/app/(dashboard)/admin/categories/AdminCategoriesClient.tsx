@@ -19,6 +19,8 @@ import {
   useDeleteCategory,
 } from '@/features/categories/hooks';
 import { useI18n } from '@/context/I18nContext';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { Building2 } from 'lucide-react';
 import { DashboardPageSkeleton } from '@/components/skeletons';
 
 const SearchInput = dynamic(() => import('@/components/ui/SearchInput'));
@@ -147,7 +149,17 @@ export default function AdminCategoriesClient({
     );
 
   return (
-    <div className='p-6 space-y-6'>
+    <div className='mx-auto max-w-7xl space-y-6'>
+      <PageHeader
+        icon={Building2}
+        title={t('admin.sidebar.hostCategories', 'Host categories')}
+        description={t('ui.dashboard.categoriesDesc', 'Faculties, clubs and organisations that can host events.')}
+        actions={
+          <Button onClick={() => setIsAddDialogOpen(true)}>
+            {t('adminCategories.addHostCategory', '+ Add Host Category')}
+          </Button>
+        }
+      />
       <div className='flex flex-col md:flex-row justify-between items-center gap-4'>
         <SearchInput
           name='Host Categories'
@@ -156,14 +168,6 @@ export default function AdminCategoriesClient({
           setCurrentPage={() => setCurrentPage(1)}
         />
         <div className='flex justify-between items-center'>
-          <div className='flex justify-end'>
-            <Button
-              className='me-4 bg-primary'
-              onClick={() => setIsAddDialogOpen(true)}
-            >
-              {t('adminCategories.addHostCategory', '+ Add Host Category')}
-            </Button>
-          </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button

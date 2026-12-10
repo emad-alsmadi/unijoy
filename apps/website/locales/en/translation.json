@@ -1124,16 +1124,32 @@
       "subline": "Concerts, workshops, hackathons and cultural nights — find them, book them, host them."
     },
     "browseEvents": "Browse events",
+    "contact": {
+      "mailHint": "Your email app will open with the message ready to send.",
+      "message": "Message"
+    },
     "dashboard": {
       "adminConsole": "Admin console",
+      "categoriesDesc": "Faculties, clubs and organisations that can host events.",
       "checkIn": "Check-in",
       "details": "Details",
+      "eventsDesc": "Review, approve and manage every event on the platform.",
+      "hallsDesc": "Venues, their capacity and availability.",
       "hostConsole": "Host console",
       "menu": "Menu",
       "newEvent": "New event",
       "overview": "Overview",
       "quickActions": "Quick actions",
+      "registeredDesc": "Who registered for each of your events.",
+      "usersDesc": "Approve hosts, manage roles and follow sign-ups.",
       "viewSite": "View site"
+    },
+    "event": {
+      "about": "About this event",
+      "ends": "Ends",
+      "goToBooking": "Book or view your ticket",
+      "signInToBook": "Sign in to book",
+      "starts": "Starts"
     },
     "events": "Events",
     "footer": {
@@ -1146,6 +1162,21 @@
       "explore": "Explore",
       "madeFor": "Made for students, by students.",
       "platform": "UniJoy"
+    },
+    "home": {
+      "chipQr": "QR tickets",
+      "chipWaitlist": "Smart waitlist",
+      "howEyebrow": "How it works",
+      "howTitle": "From discovery to the front door",
+      "interestsEyebrow": "Something for everyone",
+      "interestsText": "From live music to hackathons — campus life has a lot going on.",
+      "interestsTitle": "What are you into?",
+      "step1Text": "Browse events by date, category and venue, or search for what you like.",
+      "step1Title": "Discover",
+      "step2Text": "Register in a tap — free events instantly, paid ones with a secure checkout.",
+      "step2Title": "Book",
+      "step3Text": "Your ticket lives in \"My events\". The host scans it at the door.",
+      "step3Title": "Show your QR"
     },
     "language": "Language",
     "mainNavigation": "Main navigation",
@@ -1160,11 +1191,29 @@
     "openMenu": "Open menu",
     "pages": "Pages",
     "preferences": "Preferences",
+    "profile": {
+      "account": "Account",
+      "overview": "Overview",
+      "resetHint": "Forgot your current password? We can email you a reset link instead."
+    },
     "search": "Search",
     "searching": "Searching…",
     "searchPagesPlaceholder": "Search pages…",
     "searchPlaceholder": "Search events and pages…",
     "signUp": "Sign up",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "status": {
+      "backToEvents": "Back to events",
+      "confirmingPayment": "Confirming your booking…",
+      "confirmingPaymentDesc": "Your payment went through. We are registering you for the event — this takes a few seconds.",
+      "goToMyArea": "Go to my area",
+      "notCharged": "You have not been registered for the event.",
+      "paymentNeedsAttention": "We could not confirm your booking",
+      "pendingStep1": "Your request has been received",
+      "pendingStep2": "An administrator reviews your organisation",
+      "pendingStep3": "You can sign in and publish events once approved",
+      "pendingTitle": "Your account is under review",
+      "unauthorizedTitle": "You can’t open this page"
+    }
   }
 }

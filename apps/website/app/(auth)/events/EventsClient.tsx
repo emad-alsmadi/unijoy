@@ -204,7 +204,7 @@ export default function EventsClient({ perPage }: { perPage: number }) {
             objectFit='cover'
             className='brightness-75'
           />
-          <div className='absolute inset-0 bg-gradient-to-br from-purple-900/80 via-indigo-900/60 to-pink-900/40' />
+          <div className='absolute inset-0 bg-brand-gradient opacity-90' />
           <FloatingBlobs />
         </div>
 
@@ -217,7 +217,7 @@ export default function EventsClient({ perPage }: { perPage: number }) {
           <motion.h1
             animate={{ backgroundPosition: ['0% 50%', '100% 50%', '0% 50%'] }}
             transition={{ duration: 6, repeat: Infinity }}
-            className='text-5xl md:text-7xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-pink-400 via-purple-400 to-indigo-400 mb-6'
+            className='text-5xl md:text-7xl font-bold text-white mb-6'
           >
             {t('events.heroTitle', 'All Events')}
           </motion.h1>

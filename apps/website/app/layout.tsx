@@ -19,7 +19,10 @@ const plexArabic = localFont({
   ],
   variable: '--font-arabic',
   display: 'swap',
-  fallback: ['Tahoma', 'Arial', 'sans-serif'],
+  // These files hold Arabic glyphs only, so Latin text falls through to Inter.
+  // No (Arial-based) fallback here, or Latin text would stop at it before reaching Inter.
+  adjustFontFallback: false,
+  fallback: [],
 });
 const inter = localFont({
   src: './fonts/inter-latin-wght-normal.woff2',

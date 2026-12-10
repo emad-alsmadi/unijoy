@@ -68,6 +68,8 @@ import NotFound from '@/components/ui/NotFound';
 import { useI18n } from '@/context/I18nContext';
 import { useFormat } from '@/hooks/useFormat';
 import { DashboardPageSkeleton } from '@/components/skeletons';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { CalendarRange } from 'lucide-react';
 
 export default function AdminEventsClient({ perPage }: { perPage: number }) {
   const { t } = useI18n();
@@ -206,8 +208,13 @@ export default function AdminEventsClient({ perPage }: { perPage: number }) {
   }
 
   return (
-    <main className='bg-card min-h-screen relative py-10'>
-      <div className='max-w-8xl mx-auto px-8 relative'>
+    <div className='mx-auto max-w-7xl'>
+      <div className='relative'>
+        <PageHeader
+          icon={CalendarRange}
+          title={t('admin.sidebar.events', 'Events')}
+          description={t('ui.dashboard.eventsDesc', 'Review, approve and manage every event on the platform.')}
+        />
         {/* Stats */}
         <motion.div
           initial={{ opacity: 0 }}
@@ -239,9 +246,9 @@ export default function AdminEventsClient({ perPage }: { perPage: number }) {
           <div>
             <RoleChart
               data={[
-                { label: t('common.approved', 'Approved'), value: approvedCount, color: '#16a34a' },
-                { label: t('common.pending', 'Pending'), value: pendingCount, color: '#f59e0b' },
-                { label: t('common.rejected', 'Rejected'), value: rejectedCount, color: '#ef4444' },
+                { label: t('common.approved', 'Approved'), value: approvedCount, color: 'var(--success)' },
+                { label: t('common.pending', 'Pending'), value: pendingCount, color: 'var(--warning)' },
+                { label: t('common.rejected', 'Rejected'), value: rejectedCount, color: 'var(--destructive)' },
               ]}
             />
           </div>
@@ -294,7 +301,7 @@ export default function AdminEventsClient({ perPage }: { perPage: number }) {
               className={`relative flex items-center gap-2 px-4 py-2 rounded-full border-2 transition-all duration-300 ${
                 isFree
                   ? 'border-primary/30 bg-primary text-primary-foreground'
-                  : 'border-white/10 bg-purple-900 text-white'
+                  : 'border-border bg-card text-foreground hover:bg-muted'
               }`}
             >
               <Gift className='h-4 w-4' />
@@ -311,7 +318,7 @@ export default function AdminEventsClient({ perPage }: { perPage: number }) {
               className={`relative flex items-center gap-2 px-4 py-2 rounded-full border-2 transition-all duration-300 ${
                 isPrice
                   ? 'border-primary/30 bg-primary text-primary-foreground'
-                  : 'border-white/10 bg-purple-900 text-white'
+                  : 'border-border bg-card text-foreground hover:bg-muted'
               }`}
             >
               <DollarSign className='h-4 w-4' />
@@ -348,7 +355,7 @@ export default function AdminEventsClient({ perPage }: { perPage: number }) {
             </PopoverContent>
           </Popover>
 
-          <Button className='bg-gradient-to-r from-purple-800 to-pink-700'>
+          <Button className='bg-brand-gradient'>
             <Plus className='text-white' />
             <Link href='/create'>{t('common.createEvents', 'Create Events')}</Link>
           </Button>
@@ -430,7 +437,7 @@ export default function AdminEventsClient({ perPage }: { perPage: number }) {
                 ? t('common.tryDifferentSearch', 'Try a different search term')
                 : t('common.createFirstEvent', 'Create your first event to get started')}
             </p>
-            <Button className='bg-gradient-to-r from-purple-800 to-pink-700'>
+            <Button className='bg-brand-gradient'>
               <Plus className='text-white' />
               <Link href='/create'>{t('common.createEvents', 'Create Events')}</Link>
             </Button>
@@ -468,6 +475,6 @@ export default function AdminEventsClient({ perPage }: { perPage: number }) {
           setSelectedEvent(null);
         }}
       />
-    </main>
+    </div>
   );
 }

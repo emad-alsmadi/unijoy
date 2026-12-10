@@ -52,9 +52,11 @@ function useCrumbs() {
 const DashboardHeader = () => {
   const { userRole } = useAuth();
   const { t } = useI18n();
+  const pathname = usePathname();
   const crumbs = useCrumbs();
 
-  const items = userRole === 'admin' ? adminSidbarItems : hostSidbarItems;
+  const isAdmin = pathname.startsWith('/admin') || (!pathname.startsWith('/host') && userRole === 'admin');
+  const items = isAdmin ? adminSidbarItems : hostSidbarItems;
   const links: QuickLink[] = items.map((i) => ({ href: i.href, label: t(i.label), icon: i.icon }));
 
   return (
@@ -91,7 +93,7 @@ const DashboardHeader = () => {
 
       <div className='flex items-center gap-1'>
         <SearchCommand links={links} searchEvents={false} wide className='hidden md:inline-flex' />
-        <SearchCommand links={links} searchEvents={false} className='md:hidden' />
+        <SearchCommand links={links} searchEvents={false} hotkey={false} className='md:hidden' />
         <ThemeToggle />
         <LanguageSwitcher className='hidden sm:inline-flex' />
         <Separator orientation='vertical' className='mx-1 hidden data-[orientation=vertical]:h-5 sm:block' />

@@ -232,7 +232,7 @@ const HostDashboard = () => {
     >
       {/* Header */}
       <motion.div variants={itemVariants}>
-        <Card className='bg-gradient-to-r from-purple-800 to-pink-700 text-white shadow-xl'>
+        <Card className='bg-brand-gradient text-white shadow-xl'>
           <div className='p-6'>
             <motion.h2 className='text-2xl md:text-3xl font-bold mb-2'>
               {t('hostDashboard.welcomeBack', 'Welcome back, Host!')}
@@ -375,7 +375,7 @@ const HostDashboard = () => {
         </Popover>
 
         {/* Create Event */}
-        <Button className='bg-gradient-to-r from-purple-800 to-pink-700'>
+        <Button className='bg-brand-gradient'>
           <Plus className='text-white'></Plus>
           <Link href='/create'>{t('hostDashboard.createEvents', 'Create Events')}</Link>
         </Button>
@@ -396,7 +396,7 @@ const HostDashboard = () => {
                   whileHover='hover'
                   className='relative group'
                 >
-                  <Card className='bg-gradient-to-r from-purple-800 to-pink-700 hover:shadow-lg transition-shadow'>
+                  <Card className='bg-brand-gradient hover:shadow-lg transition-shadow'>
                     <CardHeader className='pb-3'>
                       <div className='flex justify-between items-start'>
                         <CardTitle className='text-lg font-bold'>
