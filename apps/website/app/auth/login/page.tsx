@@ -7,11 +7,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
-import { apiLogin } from '@/lib/api/api';
-import { resendVerification } from '@/lib/api/auth';
-import { ApiError } from '@/lib/api/base';
+import { useLogin, useResendVerification } from '@/features/auth/hooks';
+import { HOME_BY_ROLE } from '@/features/auth/types';
+import { ApiError } from '@/lib/errors';
 import { loginFormSchema } from '@/lib/validation/loginSchema';
 import {
   Form,
@@ -32,26 +31,24 @@ import {
 import { Button } from '@/components/ui/button';
 
 const Login = () => {
-  const { token, login } = useAuth();
   const { toast } = useToast();
   const router = useRouter();
   const { t } = useI18n();
   const [error, setError] = useState<string | null>(null);
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
   const [resendStatus, setResendStatus] = useState<string | null>(null);
-  const [resending, setResending] = useState(false);
+  // Starts the session on success (and clears the cache of any previous account).
+  const signIn = useLogin();
+  const resendLink = useResendVerification();
+  const resending = resendLink.isPending;
 
-  const resend = async () => {
+  const resend = () => {
     if (!unverifiedEmail) return;
-    setResending(true);
-    try {
-      const res = await resendVerification(unverifiedEmail);
-      setResendStatus(res.message);
-    } catch (err: unknown) {
-      setResendStatus((err as Error)?.message || t('events.unexpectedError', 'An unexpected error occurred.'));
-    } finally {
-      setResending(false);
-    }
+    resendLink.mutate(unverifiedEmail, {
+      onSuccess: (res) => setResendStatus(res.message),
+      onError: (err) =>
+        setResendStatus(err?.message || t('events.unexpectedError', 'An unexpected error occurred.')),
+    });
   };
 
   const form = useForm<z.infer<typeof loginFormSchema>>({
@@ -59,37 +56,37 @@ const Login = () => {
     defaultValues: { email: '', password: '' },
   });
 
-  const onSubmit = async (values: z.infer<typeof loginFormSchema>) => {
+  const onSubmit = (values: z.infer<typeof loginFormSchema>) => {
     setError(null);
     setUnverifiedEmail(null);
-    try {
-      await apiLogin(values, {
-        token,
-        login: (role: string, tk: string, userId: string) =>
-          login(role as 'user' | 'host' | 'admin', tk, userId),
-        toast,
-        push: router.push,
-      });
-    } catch (err: unknown) {
-      // Correct password, but the email address is not confirmed yet.
-      if (err instanceof ApiError && err.code === 'EMAIL_NOT_VERIFIED') {
-        setUnverifiedEmail(values.email);
-        setResendStatus(null);
-        return;
-      }
-      const message =
-        (err as { message?: string })?.message ||
-        t('events.unexpectedError', 'An unexpected error occurred.');
-      setError(message);
-      toast({
-        title: t('events.errorTitle', 'Error'),
-        description: message,
-        variant: 'destructive',
-      });
-    }
+    signIn.mutate(values, {
+      onSuccess: (data) => {
+        toast({
+          title: 'Login Successful',
+          description: data.message || ' Thank you for Login',
+          className: 'bg-green-600 text-white border-0',
+        });
+        setTimeout(() => router.push(HOME_BY_ROLE[data.role] ?? '/'), 500);
+      },
+      onError: (err) => {
+        // Correct password, but the email address is not confirmed yet.
+        if (err instanceof ApiError && err.code === 'EMAIL_NOT_VERIFIED') {
+          setUnverifiedEmail(values.email);
+          setResendStatus(null);
+          return;
+        }
+        const message = err?.message || t('events.unexpectedError', 'An unexpected error occurred.');
+        setError(message);
+        toast({
+          title: t('events.errorTitle', 'Error'),
+          description: message,
+          variant: 'destructive',
+        });
+      },
+    });
   };
 
-  const submitting = form.formState.isSubmitting;
+  const submitting = signIn.isPending;
 
   return (
     <>

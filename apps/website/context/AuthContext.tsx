@@ -12,8 +12,9 @@ import {
   useEffect,
 } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiError, post, setSessionEndedHandler } from '@/lib/api/base';
+import { ApiError, setSessionEndedHandler } from '@/lib/api/base';
 import { profileOptions } from '@/features/account/queries';
+import { logout as revokeToken, logoutAll as revokeAllTokens } from '@/features/auth/api';
 import { useI18n } from '@/context/I18nContext';
 
 export type UserRole = 'user' | 'host' | 'admin' | null;
@@ -139,7 +140,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // Revoke the token on the server so it cannot be reused (best effort:
     // signing out locally must work even when the API is unreachable).
     if (current) {
-      post('/auth/logout', undefined, { token: current }).catch(() => {});
+      revokeToken(current).catch(() => {});
     }
   };
 
@@ -156,7 +157,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const logoutAll = async () => {
     const current = token || Cookies.get('token');
     if (current) {
-      await post('/auth/logout-all', undefined, { token: current });
+      await revokeAllTokens(current);
     }
     clearLocalSession();
     router.push('/auth/login');

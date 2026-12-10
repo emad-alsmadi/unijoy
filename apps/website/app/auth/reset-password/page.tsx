@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ArrowLeft, KeyRound, Mail, MailCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { API_BASE_URL } from '@/lib/api/base';
+import { useRequestPasswordReset } from '@/features/auth/hooks';
 import { useI18n } from '@/context/I18nContext';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -15,41 +15,28 @@ export default function ResetPasswordPage() {
   const { t } = useI18n();
 
   const [email, setEmail] = useState('');
-  const [loading, setLoading] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const requestReset = useRequestPasswordReset();
+  const loading = requestReset.isPending;
 
-  const handleReset = async (e?: React.FormEvent) => {
+  const handleReset = (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!email) return;
-    setLoading(true);
-    try {
-      const response = await fetch(`${API_BASE_URL}/auth/reset-password`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
-
-      const data = await response.json();
-      if (response.ok) {
+    requestReset.mutate(email, {
+      onSuccess: (data) => {
         toast({
           title: t('resetPassword.successTitle', 'Success'),
-          description: data.message || t('resetPassword.thankYou', 'Thank you for Login'),
+          description: data?.message || t('resetPassword.thankYou', 'Thank you for Login'),
         });
         setSentTo(email);
-      } else {
-        throw Error(data?.message);
-      }
-    } catch (error: unknown) {
-      toast({
-        title: t('resetPassword.failedTitle', 'Failed'),
-        description:
-          (error as { message?: string })?.message ||
-          t('events.unexpectedError', 'An unexpected error occurred.'),
-        variant: 'destructive',
-      });
-    } finally {
-      setLoading(false);
-    }
+      },
+      onError: (error) =>
+        toast({
+          title: t('resetPassword.failedTitle', 'Failed'),
+          description: error?.message || t('events.unexpectedError', 'An unexpected error occurred.'),
+          variant: 'destructive',
+        }),
+    });
   };
 
   if (sentTo) {

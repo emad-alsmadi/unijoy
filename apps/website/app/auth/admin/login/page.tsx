@@ -8,9 +8,8 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { useToast } from '@/hooks/use-toast';
 import { useI18n } from '@/context/I18nContext';
-import { useAuth } from '@/context/AuthContext';
-import { post } from '@/lib/api/base';
-import type { LoginResponse } from '@/lib/api/auth';
+import { useLogin } from '@/features/auth/hooks';
+import { ApiError } from '@/lib/errors';
 import {
   Form,
   FormControl,
@@ -36,44 +35,41 @@ const LoginAdmin = () => {
   const { toast } = useToast();
   const router = useRouter();
   const { t } = useI18n();
-  const { login } = useAuth();
+  // This page is for admins only: the hook starts no session for other roles.
+  const signIn = useLogin('admin');
   const [error, setError] = useState<string | null>(null);
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: { email: '', password: '' },
   });
 
-  const onSubmit = async (values: z.infer<typeof formSchema>) => {
+  const onSubmit = (values: z.infer<typeof formSchema>) => {
     setError(null);
-    try {
-      const data = await post<LoginResponse>('/auth/login', values);
-
-      // This page is for admins only: do not start a session for other roles.
-      if (data.role !== 'admin') {
-        const msg = t('adminLogin.notAdmin', 'This account is not an administrator account.');
+    signIn.mutate(values, {
+      onSuccess: () => {
+        toast({
+          title: t('adminLogin.successTitle', 'Login Successful'),
+          description: t('adminLogin.successDesc', 'You have been logged in successfully'),
+          duration: 3000,
+        });
+        router.push('/admin/dashboard');
+      },
+      onError: (err) => {
+        if (err instanceof ApiError && err.code === 'ROLE_NOT_ALLOWED') {
+          const msg = t('adminLogin.notAdmin', 'This account is not an administrator account.');
+          setError(msg);
+          toast({ variant: 'destructive', title: t('adminLogin.failedTitle', 'Failed!'), description: msg });
+          return;
+        }
+        const msg = err?.message || t('adminLogin.invalidCreds', 'Invalid email or password');
         setError(msg);
-        toast({ variant: 'destructive', title: t('adminLogin.failedTitle', 'Failed!'), description: msg });
-        return;
-      }
-
-      login('admin', data.token, data.userId);
-      toast({
-        title: t('adminLogin.successTitle', 'Login Successful'),
-        description: t('adminLogin.successDesc', 'You have been logged in successfully'),
-        duration: 3000,
-      });
-      router.push('/admin/dashboard');
-    } catch (err: unknown) {
-      const msg =
-        (err as { message?: string })?.message ||
-        t('adminLogin.invalidCreds', 'Invalid email or password');
-      setError(msg);
-      toast({
-        title: t('adminLogin.loginFailedTitle', 'Login Failed'),
-        description: msg,
-        variant: 'destructive',
-      });
-    }
+        toast({
+          title: t('adminLogin.loginFailedTitle', 'Login Failed'),
+          description: msg,
+          variant: 'destructive',
+        });
+      },
+    });
   };
 
   return (
@@ -136,7 +132,7 @@ const LoginAdmin = () => {
             )}
           />
           <SubmitButton
-            loading={form.formState.isSubmitting}
+            loading={signIn.isPending}
             loadingText={t('auth.signingIn', 'Signing in...')}
           >
             {t('auth.signIn', 'Sign In')}

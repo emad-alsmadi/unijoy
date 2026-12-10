@@ -21,11 +21,11 @@ const eslintConfig = [
   {
     // Data fetching lives in features/<domain>/ (api.ts + React Query hooks).
     // Pages and components only render: they use the feature hooks, never the HTTP client.
-    // "warn" while the pages are migrated feature by feature; "error" once done.
+    // Every page is migrated: a direct API call in UI code now fails the lint (and CI).
     files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}"],
     rules: {
       "no-restricted-imports": [
-        "warn",
+        "error",
         {
           patterns: [
             {
@@ -37,7 +37,7 @@ const eslintConfig = [
         },
       ],
       "no-restricted-globals": [
-        "warn",
+        "error",
         {
           name: "fetch",
           message: "Use the API functions of '@/features/<domain>/api' through their React Query hooks.",

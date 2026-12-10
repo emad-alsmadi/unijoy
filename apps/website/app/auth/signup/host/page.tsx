@@ -11,7 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
 import { useAllCategories } from '@/features/categories/hooks';
-import { post } from '@/lib/api/base';
+import { useSignup } from '@/features/auth/hooks';
 import { strongPasswordSchema } from '@/lib/validation/passwordSchema';
 import { cn } from '@/lib/utils';
 import {
@@ -64,8 +64,9 @@ const STEP_FIELDS: (keyof HostValues)[][] = [
 const HostRegisterForm = () => {
   const { toast } = useToast();
   const router = useRouter();
-  const { setUserId } = useAuth();
   const { t } = useI18n();
+  // Remembers the new user id for the "pending approval" page.
+  const register = useSignup();
 
   const { data: categories = [], isPending: loadingCategories } = useAllCategories();
   const [step, setStep] = useState(0);
@@ -86,29 +87,26 @@ const HostRegisterForm = () => {
     if (ok) setStep(1);
   };
 
-  const onSubmit = async (values: HostValues) => {
+  const onSubmit = (values: HostValues) => {
     setError(null);
-    try {
-      const data = await post<{ message?: string; userId: string }>(`/auth/signup`, {
-        ...values,
-        role: 'host',
-      });
-      if (data) {
-        toast({
-          title: t('signup.successTitle', '🎉 Registration Successful!'),
-          description: data.message,
-        });
-        setUserId(data.userId);
-        // Hosts confirm their email first; an admin then reviews the request.
-        router.push(`/auth/verify-email?sent=1&email=${encodeURIComponent(values.email)}`);
-      }
-    } catch (err: unknown) {
-      const msg =
-        (err as { message?: string })?.message ||
-        t('events.unexpectedError', 'An unexpected error occurred.');
-      setError(msg);
-      toast({ title: t('signup.failedTitle', 'Registration Failed'), description: msg, variant: 'destructive' });
-    }
+    register.mutate(
+      { ...values, role: 'host' },
+      {
+        onSuccess: (data) => {
+          toast({
+            title: t('signup.successTitle', '🎉 Registration Successful!'),
+            description: data?.message,
+          });
+          // Hosts confirm their email first; an admin then reviews the request.
+          router.push(`/auth/verify-email?sent=1&email=${encodeURIComponent(values.email)}`);
+        },
+        onError: (err) => {
+          const msg = err?.message || t('events.unexpectedError', 'An unexpected error occurred.');
+          setError(msg);
+          toast({ title: t('signup.failedTitle', 'Registration Failed'), description: msg, variant: 'destructive' });
+        },
+      },
+    );
   };
 
   // If the server rejects a step-1 field, jump back so the message is visible.
@@ -313,7 +311,7 @@ const HostRegisterForm = () => {
                     <ArrowLeft className='rtl:rotate-180' />
                     {t('common.back', 'Back')}
                   </Button>
-                  <SubmitButton loading={form.formState.isSubmitting} className='flex-1'>
+                  <SubmitButton loading={register.isPending} className='flex-1'>
                     {t('hostSignup.completeRegistration', 'Complete Registration')}
                   </SubmitButton>
                 </div>

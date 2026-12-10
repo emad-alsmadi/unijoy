@@ -7,7 +7,7 @@ import { Loader2, MailCheck, MailWarning, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AuthHeading, FormAlert, IconInput, SubmitButton } from '@/components/auth/AuthUI';
 import { useI18n } from '@/context/I18nContext';
-import { resendVerification, verifyEmail } from '@/lib/api/auth';
+import { useResendVerification, useVerifyEmail } from '@/features/auth/hooks';
 
 type State = 'verifying' | 'verified' | 'failed' | 'sent';
 
@@ -23,35 +23,33 @@ function VerifyEmail() {
   const [state, setState] = useState<State>(token ? 'verifying' : 'sent');
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState(params.get('email') || '');
-  const [resending, setResending] = useState(false);
   const [resent, setResent] = useState<string | null>(null);
   const started = useRef(false);
+  const confirmEmail = useVerifyEmail();
+  const resendLink = useResendVerification();
+  const resending = resendLink.isPending;
 
   useEffect(() => {
     // Links work once: never send the token twice (React dev mode runs effects twice).
     if (!token || started.current) return;
     started.current = true;
-    verifyEmail(token)
-      .then(() => setState('verified'))
-      .catch((err: unknown) => {
-        setError((err as Error)?.message || t('verifyEmail.invalidLink', 'This verification link is invalid or has expired.'));
+    confirmEmail.mutate(token, {
+      onSuccess: () => setState('verified'),
+      onError: (err) => {
+        setError(err?.message || t('verifyEmail.invalidLink', 'This verification link is invalid or has expired.'));
         setState('failed');
-      });
-  }, [token, t]);
+      },
+    });
+  }, [token, t, confirmEmail]);
 
-  const resend = async (e: React.FormEvent) => {
+  const resend = (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
-    setResending(true);
     setError(null);
-    try {
-      const res = await resendVerification(email.trim());
-      setResent(res.message);
-    } catch (err: unknown) {
-      setError((err as Error)?.message || t('events.unexpectedError', 'An unexpected error occurred.'));
-    } finally {
-      setResending(false);
-    }
+    resendLink.mutate(email.trim(), {
+      onSuccess: (res) => setResent(res.message),
+      onError: (err) => setError(err?.message || t('events.unexpectedError', 'An unexpected error occurred.')),
+    });
   };
 
   if (state === 'verifying') {

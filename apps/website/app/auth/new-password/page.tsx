@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Link2Off, Lock, ShieldCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { post } from '@/lib/api/base';
+import { useSetNewPassword } from '@/features/auth/hooks';
 import { messageKey, useI18n } from '@/context/I18nContext';
 import { strongPasswordSchema } from '@/lib/validation/passwordSchema';
 import { Label } from '@/components/ui/label';
@@ -22,9 +22,10 @@ function NewPasswordForm() {
 
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const saveNewPassword = useSetNewPassword();
+  const loading = saveNewPassword.isPending;
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!resetToken) {
       return toast({
@@ -42,23 +43,21 @@ function NewPasswordForm() {
     }
     setError('');
 
-    setLoading(true);
-    try {
-      const data = await post<{ message?: string }>('/auth/new-password', {
-        password,
-        token: resetToken,
-      });
-      toast({ title: t('resetPassword.successTitle', 'Success'), description: data?.message });
-      router.push('/auth/login');
-    } catch (err: unknown) {
-      toast({
-        title: t('events.errorTitle', 'Error'),
-        description: (err as { message?: string })?.message,
-        variant: 'destructive',
-      });
-    } finally {
-      setLoading(false);
-    }
+    saveNewPassword.mutate(
+      { token: resetToken, password },
+      {
+        onSuccess: (data) => {
+          toast({ title: t('resetPassword.successTitle', 'Success'), description: data?.message });
+          router.push('/auth/login');
+        },
+        onError: (err) =>
+          toast({
+            title: t('events.errorTitle', 'Error'),
+            description: err?.message,
+            variant: 'destructive',
+          }),
+      },
+    );
   };
 
   if (!resetToken) {

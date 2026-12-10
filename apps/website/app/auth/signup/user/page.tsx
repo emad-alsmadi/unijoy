@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useI18n } from '@/context/I18nContext';
-import { post } from '@/lib/api/base';
+import { useSignup } from '@/features/auth/hooks';
 import { strongPasswordSchema } from '@/lib/validation/passwordSchema';
 import {
   Form,
@@ -39,35 +39,37 @@ const UserRegisterForm = () => {
   const router = useRouter();
   const { t } = useI18n();
   const [error, setError] = useState<string | null>(null);
+  const register = useSignup();
 
   const form = useForm<z.infer<typeof studentSchema>>({
     resolver: zodResolver(studentSchema),
     defaultValues: { name: '', email: '', password: '' },
   });
 
-  const onSubmit = async (values: z.infer<typeof studentSchema>) => {
+  const onSubmit = (values: z.infer<typeof studentSchema>) => {
     setError(null);
-    try {
-      const data = await post<{ message?: string }>(`/auth/signup`, { ...values, role: 'user' });
-      if (data) {
-        toast({
-          title: t('signup.successTitle', '🎉 Registration Successful!'),
-          description: data.message,
-        });
-        // The account must be confirmed from the emailed link before signing in.
-        router.push(`/auth/verify-email?sent=1&email=${encodeURIComponent(values.email)}`);
-      }
-    } catch (err: unknown) {
-      const msg =
-        (err as { message?: string })?.message ||
-        t('events.unexpectedError', 'An unexpected error occurred.');
-      setError(msg);
-      toast({
-        title: t('signup.failedTitle', 'Registration Failed'),
-        description: msg,
-        variant: 'destructive',
-      });
-    }
+    register.mutate(
+      { ...values, role: 'user' },
+      {
+        onSuccess: (data) => {
+          toast({
+            title: t('signup.successTitle', '🎉 Registration Successful!'),
+            description: data?.message,
+          });
+          // The account must be confirmed from the emailed link before signing in.
+          router.push(`/auth/verify-email?sent=1&email=${encodeURIComponent(values.email)}`);
+        },
+        onError: (err) => {
+          const msg = err?.message || t('events.unexpectedError', 'An unexpected error occurred.');
+          setError(msg);
+          toast({
+            title: t('signup.failedTitle', 'Registration Failed'),
+            description: msg,
+            variant: 'destructive',
+          });
+        },
+      },
+    );
   };
 
   return (
@@ -145,7 +147,7 @@ const UserRegisterForm = () => {
           />
 
           <SubmitButton
-            loading={form.formState.isSubmitting}
+            loading={register.isPending}
             loadingText={t('signup.processing', 'Processing...')}
           >
             {t('signup.createAccount', 'Create Account')}
